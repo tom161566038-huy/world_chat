@@ -26,6 +26,7 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
   /** 最近去过的房间（进入房间时写入，首页只读一次）。 */
   const [recent] = useState(() => loadRecentRooms())
   const [occupancy, setOccupancy] = useState<Record<string, number>>({})
+  const [vibes, setVibes] = useState<Record<string, string>>({})
   const [userRooms, setUserRooms] = useState<Room[]>([])
   const [hotLoaded, setHotLoaded] = useState(false)
 
@@ -36,6 +37,7 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
       if (cancelled || !data) return
       setUserRooms(data.rooms)
       setOccupancy(data.occupancy)
+      setVibes(data.vibes ?? {})
       setHotLoaded(true)
     })
     return () => {
@@ -103,6 +105,7 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
             {hotRooms.map(({ room, count }) => {
               const meta = roomMeta(lang, room.slug, room)
               const isHot = count > 0
+              const vibe = vibes[room.slug]
               const cover = room.theme ? `url(/themes/${room.theme}-thumb.jpg)` : undefined
               const rowClass = [
                 "room-row",
@@ -128,6 +131,7 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
                         ) : null}
                       </span>
                       <span className="room-topic">{meta.topic}</span>
+                      {vibe ? <span className="room-vibe">{vibe}</span> : null}
                       <span className="room-meta">
                         <span
                           className={

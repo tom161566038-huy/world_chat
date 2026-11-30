@@ -34,12 +34,27 @@ export interface CreateRoomInput {
   memberNames?: string[]
 }
 
+/**
+ * 房间氛围摘要缓存（阶段 21）：目录 DO 键 `vibe:{slug}`。
+ * text 只在 AI 成功时更新；refreshedAt 每次尝试（含失败）都推进，
+ * 用于 30 分钟节流——失败也不要马上重烧 Neurons。
+ */
+export interface RoomVibeRecord {
+  text: string
+  refreshedAt: number
+}
+
 /** GET /api/rooms 的响应。 */
 export interface RoomsListResponse {
   /** 尚未关闭的自建房间（closesAt 在未来）。 */
   rooms: Room[]
   /** slug -> 当前在房人数，内置房间与自建房间都在内。 */
   occupancy: Record<string, number>
+  /**
+   * slug -> 一句话氛围摘要（阶段 21）。只有已成功生成过的房间才有条目；
+   * AI 失败时列表仍照常返回，不含该键或保留旧文案——前端缺省不渲染。
+   */
+  vibes?: Record<string, string>
 }
 
 /** Room DO → 目录 DO 的在房人数上报。 */
