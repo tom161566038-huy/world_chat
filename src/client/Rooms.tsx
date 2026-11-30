@@ -136,20 +136,38 @@ export default function Rooms({
 
   function roomRow(room: Room, titleText: string, topicText: string, meta?: string) {
     const count = occupancy[room.slug] ?? 0
+    const isHot = count > 0
+    // 自建房主题封面：列表 API 带 theme，用缩略图虚化透出（上传大图只在房内）
+    const cover = room.theme ? `url(/themes/${room.theme}-thumb.jpg)` : undefined
+    const rowClass = [
+      "room-row",
+      isHot ? "room-row--occupied room-row--hot" : "",
+      cover ? "room-row--themed" : "",
+    ]
+      .filter(Boolean)
+      .join(" ")
     return (
       <li key={room.slug}>
-        <div className={count > 0 ? "room-row room-row--occupied" : "room-row"}>
+        <div
+          className={rowClass}
+          style={cover ? ({ "--room-cover": cover } as React.CSSProperties) : undefined}
+        >
           <button className="room-item" onClick={() => onEnter(room.slug)}>
             <span className="room-title">
               {titleText}
               {room.ai ? <span className="ai-badge">AI</span> : null}
+              {isHot ? (
+                <span className="fire-badge" aria-label={t(lang, "hotBadge")}>
+                  {t(lang, "hotBadge")}
+                </span>
+              ) : null}
             </span>
             <span className="room-topic">{topicText}</span>
             <span className="room-meta">
               <span
-                className={count > 0 ? "occ-badge occ-badge--live" : "occ-badge occ-badge--empty"}
+                className={isHot ? "occ-badge occ-badge--live" : "occ-badge occ-badge--empty"}
               >
-                {count > 0
+                {isHot
                   ? t(lang, "occupants", { count: String(count) })
                   : t(lang, "occupantsEmpty")}
               </span>
@@ -158,13 +176,13 @@ export default function Rooms({
           </button>
           {/* 空房间的右侧按钮换成邀请口吻（复制仍是同一条 /r/<slug> 链接） */}
           <button
-            className={count > 0 ? "copy-link" : "copy-link copy-link--invite"}
+            className={isHot ? "copy-link" : "copy-link copy-link--invite"}
             onClick={() => copyRoomLink(room.slug)}
             title={roomLink(room.slug)}
           >
             {copiedSlug === room.slug
               ? t(lang, "copied")
-              : count > 0
+              : isHot
                 ? t(lang, "copyLink")
                 : t(lang, "inviteFriend")}
           </button>

@@ -3,7 +3,7 @@
 // - 静态资源（/assets/、图标等带哈希/不变的文件）：缓存优先 + 后台更新
 // - 不缓存 WebSocket 和跨域请求；离线发消息/翻译不在本阶段范围
 // v4：阶段 19B 搭子/动态/礼物/打招呼，升缓存名让旧客户端换新壳
-const CACHE = "worldchat-shell-v4"
+const CACHE = "worldchat-shell-v5"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

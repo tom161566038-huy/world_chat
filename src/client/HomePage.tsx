@@ -99,25 +99,52 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
       <div className="rooms">
         <h2>{t(lang, "hotRoomsHeading")}</h2>
         {hotLoaded ? (
-          <div className="recent-chips">
+          <ul className="room-card-list">
             {hotRooms.map(({ room, count }) => {
               const meta = roomMeta(lang, room.slug, room)
+              const isHot = count > 0
+              const cover = room.theme ? `url(/themes/${room.theme}-thumb.jpg)` : undefined
+              const rowClass = [
+                "room-row",
+                isHot ? "room-row--occupied room-row--hot" : "",
+                cover ? "room-row--themed" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")
               return (
-                <button
-                  key={room.slug}
-                  className={count > 0 ? "recent-chip recent-chip--hot" : "recent-chip"}
-                  onClick={() => onEnter(room.slug)}
-                >
-                  {meta.title}
-                  <span className="hot-count">
-                    {count > 0
-                      ? t(lang, "occupants", { count: String(count) })
-                      : t(lang, "occupantsEmpty")}
-                  </span>
-                </button>
+                <li key={room.slug}>
+                  <div
+                    className={rowClass}
+                    style={cover ? ({ "--room-cover": cover } as React.CSSProperties) : undefined}
+                  >
+                    <button className="room-item" onClick={() => onEnter(room.slug)}>
+                      <span className="room-title">
+                        {meta.title}
+                        {room.ai ? <span className="ai-badge">AI</span> : null}
+                        {isHot ? (
+                          <span className="fire-badge" aria-label={t(lang, "hotBadge")}>
+                            {t(lang, "hotBadge")}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="room-topic">{meta.topic}</span>
+                      <span className="room-meta">
+                        <span
+                          className={
+                            isHot ? "occ-badge occ-badge--live" : "occ-badge occ-badge--empty"
+                          }
+                        >
+                          {isHot
+                            ? t(lang, "occupants", { count: String(count) })
+                            : t(lang, "occupantsEmpty")}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </li>
               )
             })}
-          </div>
+          </ul>
         ) : (
           <p className="load-error">{t(lang, "homeEmptyHot")}</p>
         )}

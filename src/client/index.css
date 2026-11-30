@@ -25,9 +25,10 @@
   --veil: rgba(255, 252, 248, 0.3);
   --veil-accent: rgba(232, 238, 244, 0.34);
 
-  /* 圆角：小组件 8px、卡片/表单 12px，全站统一 */
+  /* 圆角：小组件 8px、卡片/表单 12px、长条房间卡 16px */
   --radius-s: 8px;
   --radius-m: 12px;
+  --radius-l: 16px;
 
   /* 字体栈：不引外链字体，衬线只给品牌名 / 页面主标题 */
   --font-serif: "Iowan Old Style", "Palatino Linotype", "Songti SC",
@@ -264,28 +265,30 @@ h1 {
   color: var(--accent);
 }
 
-/* 房间列表行：进入按钮 + 复制分享链接 */
+/* 房间列表行：进入按钮 + 复制分享链接（侧钮与长条卡中线对齐，不再被拉满高） */
 .room-row {
   display: flex;
   gap: 8px;
-  align-items: stretch;
+  align-items: center;
 }
 
 .room-row .room-item {
   flex: 1;
 }
 
-/* 次按钮档：极浅底、暮蓝字（复制链接） */
+/* 次按钮档：极浅底、暮蓝字（复制链接）；与长条卡同圆角 */
 .copy-link {
   flex-shrink: 0;
-  padding: 0 12px;
+  align-self: center;
+  padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-s);
+  border-radius: var(--radius-l);
   background: var(--bg-elevated);
   color: var(--accent);
   font-size: 13px;
   cursor: pointer;
   transition: border-color 0.15s ease;
+  white-space: nowrap;
 }
 
 .copy-link:hover {
@@ -516,7 +519,8 @@ h1 {
   line-height: 1.7;
 }
 
-.rooms ul {
+.rooms ul,
+.room-card-list {
   list-style: none;
   padding: 0;
   display: flex;
@@ -524,19 +528,23 @@ h1 {
   gap: 12px;
 }
 
-/* 房间卡片 */
+/* 房间卡片（阶段 20）：长条圆角 */
 .room-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   width: 100%;
-  padding: 16px;
+  min-height: 88px;
+  padding: 18px 20px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-l);
   background: var(--bg-elevated);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s ease;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .room-item:hover {
@@ -547,11 +555,58 @@ h1 {
   font-size: 16px;
   font-weight: 600;
   color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .room-topic {
   font-size: 13px;
   color: var(--ink-secondary);
+}
+
+/* 人气「火」标志：有人在房时显示，暖色胶囊，不用 emoji */
+.fire-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+
+/* 有主题的自建房：虚化缩略图透出封面，上覆暖纱保可读（要一眼有氛围） */
+.room-row--themed .room-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--room-cover);
+  background-size: cover;
+  background-position: center;
+  filter: blur(10px);
+  transform: scale(1.08);
+  opacity: 0.72;
+  z-index: -2;
+  pointer-events: none;
+}
+
+.room-row--themed .room-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg-elevated) 58%, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.room-row--themed .room-item {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
 }
 
 /* 次按钮档（文字按钮）：无底、暮蓝字，悬停一条细下划线，全站一致 */
@@ -1682,7 +1737,7 @@ select,
   animation: wc-heartbeat 0.6s ease-in-out;
 }
 
-/* 房间卡片：悬停浮起 + 柔影；有人的房间一条暖色顶边，扫一眼就能挑热房 */
+/* 房间卡片：悬停浮起 + 柔影；热房再抬高一点，扫一眼就能挑 */
 .room-item {
   transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -1694,6 +1749,22 @@ select,
 
 .room-row--occupied .room-item {
   border-top: 2px solid #d99aa8;
+}
+
+/* 人气房在同列表里视觉上「浮」更高一点（排序已按人数上浮） */
+.room-row--hot .room-item {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(28, 25, 21, 0.1);
+}
+
+.room-row--hot .room-item:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 26px rgba(28, 25, 21, 0.12);
+}
+
+:root[data-theme="dark"] .room-item:hover,
+:root[data-theme="dark"] .room-row--hot .room-item {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
 }
 
 .recent-chip {
@@ -1786,6 +1857,8 @@ select,
   }
 
   .room-item:hover,
+  .room-row--hot .room-item,
+  .room-row--hot .room-item:hover,
   .recent-chip:hover,
   .match-overlay-enter:hover {
     transform: none;
