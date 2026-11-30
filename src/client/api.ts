@@ -4,7 +4,15 @@
  * 阶段 18 起兼管全局档案/照片墙/收件箱（目录 DO 单实例，按需 HTTP 拉取）。
  */
 import type { CreateRoomInput, RoomApiErrorCode, RoomsListResponse } from "../shared/roomDirectory"
-import type { GlobalProfile, InboxResponse, Room } from "../shared/types"
+import type {
+  BuddiesResponse,
+  FeedPost,
+  FeedResponse,
+  GiftRecord,
+  GlobalProfile,
+  InboxResponse,
+  Room,
+} from "../shared/types"
 import type { WalletState } from "../shared/wallet"
 
 const VISITOR_KEY = "worldchat:visitorId"
@@ -306,5 +314,200 @@ export async function checkIn(visitorId: string): Promise<CheckinOutcome> {
     return { ok: false, code: body?.error ?? "bad_request" }
   } catch {
     return { ok: false, code: "network" }
+  }
+}
+
+// ── 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）────────────────────
+
+/** GET /api/buddies：我关注的人 + 关注我的人；失败返回 null（UI 提示重试）。 */
+export async function fetchBuddies(visitorId: string): Promise<BuddiesResponse | null> {
+  try {
+    const res = await fetch(`/api/buddies?visitor=${encodeURIComponent(visitorId)}`)
+    if (!res.ok) return null
+    return (await res.json()) as BuddiesResponse
+  } catch {
+    return null
+  }
+}
+
+export type SimpleActionOutcome = { ok: true } | { ok: false; code: string }
+
+/** POST /api/follow：单向关注（快照名由调用方传当时显示名）。 */
+export async function followUser(
+  targetId: string,
+  name: string,
+  countryCode?: string,
+): Promise<SimpleActionOutcome> {
+  try {
+    const res = await fetch("/api/follow", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ followerId: getVisitorId(), followeeId: targetId, name, countryCode }),
+    })
+    if (res.ok) return { ok: true }
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+/** POST /api/unfollow：取关。 */
+export async function unfollowUser(targetId: string): Promise<SimpleActionOutcome> {
+  try {
+    const res = await fetch("/api/unfollow", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ followerId: getVisitorId(), followeeId: targetId }),
+    })
+    if (res.ok) return { ok: true }
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+/** GET /api/rel：我是否关注了 target；null = 拉取失败（操作条按未知处理）。 */
+export async function fetchRelationship(targetId: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(
+      `/api/rel?visitor=${encodeURIComponent(getVisitorId())}&target=${encodeURIComponent(targetId)}`,
+    )
+    if (!res.ok) return null
+    return ((await res.json()) as { following?: boolean }).following ?? false
+  } catch {
+    return null
+  }
+}
+
+/** GET /api/feed：全站帖子流（最新在前）；失败返回 null。 */
+export async function fetchFeed(): Promise<FeedResponse | null> {
+  try {
+    const res = await fetch("/api/feed")
+    if (!res.ok) return null
+    return (await res.json()) as FeedResponse
+  } catch {
+    return null
+  }
+}
+
+export type PostOutcome =
+  | { ok: true; post: FeedPost; rewarded: boolean }
+  | { ok: false; code: string }
+
+/** POST /api/feed：发帖（每日限 5、前 3 帖有奖，判奖全在服务端）。 */
+export async function createPost(
+  text: string,
+  meta: { name: string; countryCode?: string; avatar?: string },
+): Promise<PostOutcome> {
+  try {
+    const res = await fetch("/api/feed", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId: getVisitorId(), text, ...meta }),
+    })
+    const body = (await res.json().catch(() => null)) as
+      | { ok?: boolean; post?: FeedPost; rewarded?: boolean; error?: string }
+      | null
+    if (res.ok && body?.ok && body.post) {
+      return { ok: true, post: body.post, rewarded: body.rewarded === true }
+    }
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+/** POST /api/feed-delete：只删得了自己的帖。 */
+export async function deletePost(postId: string): Promise<SimpleActionOutcome> {
+  try {
+    const res = await fetch("/api/feed-delete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId: getVisitorId(), postId }),
+    })
+    if (res.ok) return { ok: true }
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+export type GiftOutcome = { ok: true } | { ok: false; code: string }
+
+/** POST /api/gift：送礼三档（5/20/100 全额到账，扣款校验在服务端）。 */
+export async function sendGift(
+  toId: string,
+  amount: number,
+  fromName: string,
+): Promise<GiftOutcome> {
+  try {
+    const res = await fetch("/api/gift", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ fromId: getVisitorId(), toId, amount, fromName }),
+    })
+    if (res.ok) return { ok: true }
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+export type GreetOutcome = { ok: true } | { ok: false; code: string }
+
+/** POST /api/greet：打招呼（发起花 5✦ 附一句话，≤60 字），带发起者快照名。 */
+export async function sendGreet(
+  toId: string,
+  text: string,
+  meta: { name: string; countryCode?: string },
+): Promise<GreetOutcome> {
+  try {
+    const res = await fetch("/api/greet", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ fromId: getVisitorId(), toId, fromName: meta.name, countryCode: meta.countryCode, text }),
+    })
+    if (res.ok) return { ok: true }
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+export type GreetRespondOutcome =
+  | { ok: true; slug: string }
+  | { ok: false; code: string }
+
+/** POST /api/greet/respond：回应打招呼（免费），成功返回建成的私聊房 slug。 */
+export async function respondGreet(greetId: string): Promise<GreetRespondOutcome> {
+  try {
+    const res = await fetch("/api/greet/respond", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId: getVisitorId(), greetId }),
+    })
+    const body = (await res.json().catch(() => null)) as
+      | { ok?: boolean; slug?: string; error?: string }
+      | null
+    if (res.ok && body?.ok && body.slug) return { ok: true, slug: body.slug }
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+/** GET /api/user/{uuid}/gifts：某人收到的礼物（主页礼物段）；失败返回 null。 */
+export async function fetchUserGifts(visitorId: string): Promise<GiftRecord[] | null> {
+  try {
+    const res = await fetch(`/api/user/${encodeURIComponent(visitorId)}/gifts`)
+    if (!res.ok) return null
+    return ((await res.json()) as { gifts?: GiftRecord[] }).gifts ?? null
+  } catch {
+    return null
   }
 }

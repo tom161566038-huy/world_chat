@@ -99,7 +99,7 @@ export interface GlobalPhoto {
 export interface InboxEntry {
   /** 键后缀（时间戳:uuid），列表渲染 key 用。 */
   id: string
-  kind: "visit" | "liked_you" | "match"
+  kind: "visit" | "liked_you" | "match" | "gift" | "greet"
   at: number
   /** 发起者显示名快照；liked_you 匿名通知存空串。 */
   name: string
@@ -107,6 +107,88 @@ export interface InboxEntry {
   /** kind = match 时的 2 人私聊限时房（24 小时，到期销毁）。 */
   matchSlug?: string
   matchWithName?: string
+  /** kind = gift：礼物星币数（5/20/100）。 */
+  amount?: number
+  /** kind = gift/greet：发起者 visitorId（点开对方主页用）。 */
+  fromId?: string
+  /** kind = greet：打招呼记录 id（回应时定位 greet 键）。 */
+  greetId?: string
+  /** kind = greet：发起者附的一句话（≤60 字快照）。 */
+  greetText?: string
+  /** kind = greet：对方已回应（原条目就地改写，不另落新条）。 */
+  answered?: boolean
+}
+
+// ── 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）────────────────────
+
+/**
+ * 关注记录：`fing:{follower}:{followee}` 与 `fer:{followee}:{follower}`
+ * 双写同值。名字/国旗为关注当时的快照（事后改昵称不改旧记录，不造假底线）。
+ */
+export interface FollowRecord {
+  at: number
+  name: string
+  countryCode?: string
+}
+
+/** 关注列表条目（GET /buddies 返回）：目录 DO 从键名解析出对方 userId。 */
+export interface FollowEntry {
+  userId: string
+  name: string
+  countryCode?: string
+  at: number
+}
+
+/** GET /api/buddies 的响应：我关注的人 + 关注我的人（各前 50，新的在前）。 */
+export interface BuddiesResponse {
+  following: FollowEntry[]
+  fans: FollowEntry[]
+}
+
+/**
+ * 动态帖子（阶段 19B）：纯文字 ≤280 字，全站滚动保留最近 300 条。
+ * avatar 只在预设色时落盘（绝不存头像 dataURL，与收件箱同一底线）。
+ */
+export interface FeedPost {
+  id: string
+  userId: string
+  name: string
+  countryCode?: string
+  avatar?: string
+  text: string
+  at: number
+}
+
+/** GET /api/feed 的响应：最新在前。 */
+export interface FeedResponse {
+  posts: FeedPost[]
+}
+
+/** 礼物记录（gift:{toId}:{ts}:{uuid}）：全额到账，amount ∈ {5,20,100}。 */
+export interface GiftRecord {
+  id: string
+  fromId: string
+  toId: string
+  fromName: string
+  amount: number
+  at: number
+}
+
+/** 打招呼记录（greet:{toId}:{ts}:{uuid}）：回应时覆盖写同键置 answered。 */
+export interface GreetRecord {
+  id: string
+  fromId: string
+  toId: string
+  fromName: string
+  countryCode?: string
+  /** 附的一句话（≤60 字）。 */
+  text: string
+  at: number
+  status: "pending" | "answered"
+  /** 对应收件箱条目 id（回应时就地改写该条为 answered）。 */
+  notifId: string
+  /** 回应后建成的 24h 私聊房 slug。 */
+  slug?: string
 }
 
 /** 收件箱里的心动私聊会话（阶段 18）：来自目录 DO 的 mroom:{slug} 成员索引。 */

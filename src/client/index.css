@@ -2300,3 +2300,412 @@ select,
     animation: none;
   }
 }
+
+/* ── 阶段 19B：关注体系 / 动态 / 礼物 / 打招呼 ─────────────────── */
+
+/* 搭子 tab：两段列表 */
+.buddies-section {
+  margin-top: 16px;
+}
+
+.buddies-section h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--ink-secondary);
+}
+
+.buddies-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.buddies-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease;
+}
+
+.buddies-main:hover {
+  border-color: var(--accent);
+}
+
+.buddies-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.buddies-time {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.buddies-unfollow {
+  flex: none;
+  padding: 6px 12px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.buddies-unfollow:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.buddies-empty {
+  margin: 4px 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+/* 动态 tab：发帖框 */
+.feed-composer {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+}
+
+.feed-composer-input {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.feed-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.feed-composer-count {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.feed-composer-submit {
+  padding: 8px 18px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: #f9f7f2;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.feed-composer-submit:disabled {
+  background: var(--line);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.feed-composer-submit:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.feed-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+/* 动态 tab：帖子流 */
+.feed-list {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feed-card {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+}
+
+.feed-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.feed-card-author {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.feed-card-time {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.feed-card-delete {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.feed-card-text {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.feed-empty {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+/* 他人主页操作条（阶段 19B）：关注 / 打招呼 / 送礼 */
+.profile-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.profile-action-btn {
+  flex: 1;
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.profile-action-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.profile-action-btn:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.profile-action-btn--on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.profile-action-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+/* 送礼弹层（操作条下方就地展开） */
+.gift-sheet,
+.greet-sheet {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  animation: wc-pop-in 0.2s ease;
+}
+
+.gift-sheet h4,
+.greet-sheet h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.gift-sheet-balance {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.gift-sheet-options {
+  display: flex;
+  gap: 8px;
+}
+
+.gift-sheet-btn {
+  flex: 1;
+  padding: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gift-sheet-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.gift-sheet-btn:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.greet-sheet-input {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.greet-sheet-hint {
+  margin: 8px 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.greet-sheet-btn {
+  width: 100%;
+  padding: 10px 0;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: #f9f7f2;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.greet-sheet-btn:disabled {
+  background: var(--line);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.greet-sheet-btn:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+/* 主页「收到的礼物」段 */
+.gifts-section {
+  margin-top: 16px;
+}
+
+.gifts-section h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.gift-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  font-size: 14px;
+}
+
+.gift-row-kind {
+  flex: none;
+  color: var(--accent);
+}
+
+.gift-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gift-row-time {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* 收件箱：打招呼附话引文与回应按钮 */
+.inbox-row--greet {
+  align-items: flex-start;
+}
+
+.inbox-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inbox-quote {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  word-break: break-word;
+}
+
+.inbox-quote--done {
+  color: var(--ink-muted);
+}
+
+.inbox-respond {
+  flex: none;
+  padding: 6px 12px;
+  font-size: 13px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: #f9f7f2;
+  cursor: pointer;
+}
+
+.inbox-error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #b0566b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-sheet,
+  .greet-sheet {
+    animation: none;
+  }
+}

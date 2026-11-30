@@ -42,12 +42,19 @@ export function nextStreak(
   return 1
 }
 
+/**
+ * 流水原因（阶段 19A 打卡入账；阶段 19B 扩消费与发帖奖励）：
+ * post_bonus = 发帖每日前 3 帖的 +2✦；gift_send/greet_send = 送礼/打招呼
+ * 扣款；gift_recv = 对方全额到账。
+ */
+export type WalletReason = "checkin" | "post_bonus" | "gift_send" | "gift_recv" | "greet_send"
+
 /** 钱包流水条目（balhist:{visitorId}:{ts}:{uuid}，滚动 50 条，读回 20 条）。 */
 export interface WalletHistoryEntry {
   at: number
   delta: number
   balanceAfter: number
-  reason: "checkin"
+  reason: WalletReason
   /** 领取时的美东日 key。 */
   day: string
 }

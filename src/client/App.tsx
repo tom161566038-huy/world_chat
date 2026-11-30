@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react"
 import { BUILTIN_ROOMS } from "../shared/rooms"
-import type { Profile, Room } from "../shared/types"
+import type { Profile, Room, RoomMemberProfile } from "../shared/types"
 import { deleteMyProfile, fetchCountryCode, getVisitorId, lookupRoom, resetVisitorId } from "./api"
+import BuddiesPage from "./BuddiesPage"
 import Chat from "./Chat"
 import Docs from "./Docs"
+import FeedPage from "./FeedPage"
 import HomePage from "./HomePage"
 import Landing from "./Landing"
 import MePage from "./MePage"
+import ProfileHome from "./ProfileHome"
 import Rooms from "./Rooms"
 import Settings from "./Settings"
 import TabBar from "./TabBar"
 import { detectLanguage, htmlLangOf, roomMeta, t } from "./i18n"
-import { clearProfile, createGuestProfile, loadProfile, saveProfile } from "./profile"
+import { clearProfile, createGuestProfile, displayNameOf, loadProfile, saveProfile } from "./profile"
 import { navigate, useRoute } from "./router"
 
 function NoticePage({ title, body, backLabel }: { title: string; body: string; backLabel: string }) {
@@ -22,21 +25,6 @@ function NoticePage({ title, body, backLabel }: { title: string; body: string; b
       <button className="link" onClick={() => navigate("/rooms")}>
         {backLabel}
       </button>
-    </main>
-  )
-}
-
-/**
- * 搭子 / 动态占位页（阶段 19A）：诚实的空态——只有标题与一句说明，
- * 不放假内容、不放按钮式 CTA；真正的功能在 19B。
- */
-function PlaceholderPage({ title, body }: { title: string; body: string }) {
-  return (
-    <main className="setup">
-      <div className="placeholder">
-        <h1>{title}</h1>
-        <p className="subtitle">{body}</p>
-      </div>
     </main>
   )
 }
@@ -136,6 +124,12 @@ export default function App() {
   const route = useRoute()
   const [profile, setProfile] = useState<Profile | null>(() => loadProfile())
   const [settingsOpen, setSettingsOpen] = useState(false)
+  /**
+   * 大厅侧的主页 overlay（阶段 19B）：搭子/动态列表点人开主页。最小构造
+   * { userId, displayName }，displayName 用列表快照兜底（权威展示面由
+   * ProfileHome 自己拉 /api/user 合并）。
+   */
+  const [profileTarget, setProfileTarget] = useState<RoomMemberProfile | null>(null)
   /** 国家码只在每次拿到档案后拉一次；识别失败不清已有国家码。 */
   const geoFetched = useRef(false)
 
@@ -241,11 +235,22 @@ export default function App() {
           onResetProfile={resetIdentity}
         />
       )
-    } else if (route.name === "buddies" || route.name === "feed") {
+    } else if (route.name === "buddies") {
       page = (
-        <PlaceholderPage
-          title={t(uiLang, route.name === "buddies" ? "buddiesPlaceholderTitle" : "feedPlaceholderTitle")}
-          body={t(uiLang, route.name === "buddies" ? "buddiesPlaceholderBody" : "feedPlaceholderBody")}
+        <BuddiesPage
+          profile={profile}
+          onOpenProfile={(member) =>
+            setProfileTarget({ userId: member.userId, displayName: member.displayName, ...(member.countryCode ? { countryCode: member.countryCode } : {}) })
+          }
+        />
+      )
+    } else if (route.name === "feed") {
+      page = (
+        <FeedPage
+          profile={profile}
+          onOpenProfile={(member) =>
+            setProfileTarget({ userId: member.userId, displayName: member.displayName, ...(member.countryCode ? { countryCode: member.countryCode } : {}) })
+          }
         />
       )
     } else {
@@ -262,6 +267,22 @@ export default function App() {
       <div className="tab-shell">
         {page}
         <TabBar active={route.name} language={uiLang} />
+        {/* 大厅侧主页 overlay（阶段 19B）：非自己时带操作条（关注/打招呼/送礼） */}
+        {profileTarget && (
+          <ProfileHome
+            member={profileTarget}
+            language={uiLang}
+            isSelf={profileTarget.userId === getVisitorId()}
+            visits={null}
+            onBack={() => setProfileTarget(null)}
+            onEditProfile={() => {
+              setProfileTarget(null)
+              setSettingsOpen(true)
+            }}
+            viewerName={displayNameOf(profile)}
+            viewerCountry={profile.countryCode}
+          />
+        )}
         {settingsOpen && (
           <Settings
             profile={profile}

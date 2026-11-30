@@ -72,3 +72,15 @@ export type RoomApiErrorCode =
   | "quota_exhausted"
   /** 阶段 19A：今天的打卡星币已经领过了 */
   | "already_claimed"
+  /** 阶段 19B：星币余额不足（送礼/打招呼扣款失败） */
+  | "insufficient_balance"
+  /** 阶段 19B：对自己操作（关注/送礼/打招呼自己） */
+  | "self_action"
+  /** 阶段 19B：已经关注过对方 */
+  | "already_following"
+  /** 阶段 19B：取消关注时并没有关注关系 */
+  | "not_following"
+  /** 阶段 19B：今天的发帖数已用完（每日 5 帖上限） */
+  | "daily_limit"
+  /** 阶段 19B：这条打招呼已经被回应过了 */
+  | "greet_answered"

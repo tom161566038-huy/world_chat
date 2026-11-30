@@ -12,8 +12,15 @@ import {
 import { isRoomThemeId, type RoomThemeId } from "../../shared/roomThemes"
 import { BUILTIN_ROOM_IDS } from "../../shared/rooms"
 import type {
+  BuddiesResponse,
+  FeedPost,
+  FeedResponse,
+  FollowEntry,
+  FollowRecord,
+  GiftRecord,
   GlobalPhoto,
   GlobalProfile,
+  GreetRecord,
   InboxEntry,
   InboxResponse,
   MatchConversation,
@@ -24,6 +31,7 @@ import {
   nextStreak,
   type CheckinRecord,
   type WalletHistoryEntry,
+  type WalletReason,
   type WalletState,
 } from "../../shared/wallet"
 import { findSpam } from "./moderation"
@@ -118,6 +126,30 @@ const BAL_PREFIX = "bal:"
 const CHECKIN_PREFIX = "checkin:"
 const BALHIST_PREFIX = "balhist:"
 
+/**
+ * 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）。全部存这份单实例目录 DO，
+ * 全走 HTTP 按需拉取（Worker 转发，visitorId 即凭证），join 热路径零变化。
+ * - fing:{follower}:{followee} / fer:{followee}:{follower} → FollowRecord
+ *   （双键族同值双写；列表分别 prefix `fing:{me}:` / `fer:{me}:`，上限
+ *   MAX_FOLLOWING=200 / MAX_FANS=500 trim）；
+ * - post:{时间戳左补零}:{uuid} → FeedPost（全站滚动 300 条，纯时间序）；
+ * - postday:{美东日}:{visitorId} → 当日发帖数（限 5、前 3 帖有奖判定），
+ *   写时顺手删前一日键（仿 modQuota）；
+ * - gift:{toId}:{ts}:{uuid} → GiftRecord（按收礼人滚动 50 条）；
+ * - greet:{toId}:{ts}:{uuid} → GreetRecord（按收件人滚动 50 条，回应时
+ *   覆盖写同键置 answered）；
+ * - frate:/grate:{visitorId} → 关注/打招呼滑动窗口（30 次/60s、6 次/60s）。
+ * 名字/国旗均为事件当时快照，绝不存头像 dataURL（不造假底线）。
+ */
+const FING_PREFIX = "fing:"
+const FER_PREFIX = "fer:"
+const POST_PREFIX = "post:"
+const POSTDAY_PREFIX = "postday:"
+const GIFT_PREFIX = "gift:"
+const GREET_PREFIX = "greet:"
+const FRATE_PREFIX = "frate:"
+const GRATE_PREFIX = "grate:"
+
 /** 每人收件箱滚动保留条数（新的顶掉旧的）。 */
 const MAX_NOTIFS = 50
 /** 收件箱写入限流（对每个目标）：60 秒最多 10 条。 */
@@ -134,6 +166,31 @@ const MAX_MODLOG = 200
 /** 每人钱包流水滚动保留条数（新的顶掉旧的）；读回最近 20 条。 */
 const MAX_BALHIST = 50
 const WALLET_HISTORY_READ = 20
+
+/** 阶段 19B：关注 / 粉丝 / 帖子 / 礼物 / 打招呼的滚动保留上限与读取条数。 */
+const MAX_FOLLOWING = 200
+const MAX_FANS = 500
+const BUDDIES_READ = 50
+const MAX_POSTS = 300
+const FEED_READ = 50
+const MAX_GIFTS = 50
+const GIFTS_READ = 20
+const MAX_GREETS = 50
+/** 发帖：正文 ≤280 字；每日限 5 帖；每日前 3 帖各奖 +2✦。 */
+const POST_MAX_CHARS = 280
+const POST_DAILY_LIMIT = 5
+const POST_BONUS_DAILY = 3
+const POST_BONUS_AMOUNT = 2
+/** 打招呼：附话 ≤60 字，发起固定花 5✦（对方回应免费）。 */
+const GREET_MAX_CHARS = 60
+const GREET_COST = 5
+/** 礼物三档（全额到账：花 N✦ 对方收 N✦）。 */
+const GIFT_AMOUNTS: readonly number[] = [5, 20, 100]
+/** 关注限流：60 秒最多 30 次；打招呼限流：60 秒最多 6 次（5✦ 之外再加一道）。 */
+const FOLLOW_RATE_MAX = 30
+const FOLLOW_RATE_WINDOW_MS = 60_000
+const GREET_RATE_MAX = 6
+const GREET_RATE_WINDOW_MS = 60_000
 
 /** 全局档案文本字段限长（与房间档案 sanitizeProfile 的口径一致）。 */
 const GLOBAL_FIELD_MAX = {
@@ -241,6 +298,26 @@ export class RoomDirectoryDurableObject implements DurableObject {
       return this.wallet(url.searchParams.get("visitorId") ?? "")
     }
     if (request.method === "POST" && url.pathname === "/checkin") return this.checkin(request)
+    // 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）：只由 Worker 转发
+    if (request.method === "POST" && url.pathname === "/follow") return this.follow(request)
+    if (request.method === "POST" && url.pathname === "/unfollow") return this.unfollow(request)
+    if (request.method === "GET" && url.pathname === "/buddies") {
+      return this.buddies(url.searchParams.get("visitorId") ?? "")
+    }
+    if (request.method === "GET" && url.pathname === "/rel") {
+      return this.relationship(url.searchParams.get("visitorId") ?? "", url.searchParams.get("target") ?? "")
+    }
+    if (request.method === "GET" && url.pathname === "/feed") return this.feedList()
+    if (request.method === "POST" && url.pathname === "/feed") return this.feedPost(request)
+    if (request.method === "POST" && url.pathname === "/feed-delete") return this.feedDelete(request)
+    if (request.method === "GET" && url.pathname === "/gifts") {
+      return this.gifts(url.searchParams.get("visitorId") ?? "")
+    }
+    if (request.method === "POST" && url.pathname === "/gift") return this.gift(request)
+    if (request.method === "POST" && url.pathname === "/greet") return this.greet(request)
+    if (request.method === "POST" && url.pathname === "/greet-respond") {
+      return this.greetRespond(request)
+    }
     if (request.method === "POST" && url.pathname === "/mod-log") return this.saveModLog(request)
     if (request.method === "GET" && url.pathname === "/admin/avatars") return this.adminAvatars()
     if (request.method === "GET" && url.pathname === "/admin/avatar-image") {
@@ -769,6 +846,33 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     const notifs = await this.state.storage.list({ prefix: `${NOTIF_PREFIX}${visitorId}:` })
     for (const key of notifs.keys()) deletions.push(this.state.storage.delete(key))
+    // 阶段 19B：关注双向键、收到的礼物/招呼、限流窗口与发帖计数键。
+    // 保留我送出的礼物/招呼（存于别人名下，是对方收到的真实事件，
+    // 快照名先例同 createdByName）。
+    const myPrefixes = [FING_PREFIX, FER_PREFIX, GREET_PREFIX, GIFT_PREFIX]
+    for (const prefix of myPrefixes) {
+      const own = await this.state.storage.list({ prefix: `${prefix}${visitorId}:` })
+      for (const key of own.keys()) deletions.push(this.state.storage.delete(key))
+    }
+    deletions.push(
+      this.state.storage.delete(`${FRATE_PREFIX}${visitorId}`),
+      this.state.storage.delete(`${GRATE_PREFIX}${visitorId}`),
+      this.state.storage.delete(`${POSTDAY_PREFIX}${easternDateKey()}:${visitorId}`),
+      this.state.storage.delete(`${POSTDAY_PREFIX}${easternDateKey(Date.now() - 86_400_000)}:${visitorId}`),
+    )
+    // 别人名下指向我的关注键：全局扫 fing:/fer: 尾段=me（键量=用户数×上限，
+    // 当前小流量可接受，不做反向索引）
+    for (const prefix of [FING_PREFIX, FER_PREFIX]) {
+      const all = await this.state.storage.list({ prefix })
+      for (const key of all.keys()) {
+        if (key.endsWith(`:${visitorId}`)) deletions.push(this.state.storage.delete(key))
+      }
+    }
+    // 自己发的帖子（全站 ≤300 条，全扫代价可控）
+    const posts = await this.state.storage.list<FeedPost>({ prefix: POST_PREFIX })
+    for (const [key, post] of posts) {
+      if (post.userId === visitorId) deletions.push(this.state.storage.delete(key))
+    }
     // 参与中的私聊房索引：只删索引（房间本身随 24 小时限时自然销毁）
     const mrooms = await this.state.storage.list<MRoomRecord>({ prefix: MROOM_PREFIX })
     for (const [key, record] of mrooms) {
@@ -779,34 +883,23 @@ export class RoomDirectoryDurableObject implements DurableObject {
   }
 
   /**
-   * POST /notify：Room DO 的 fire-and-forget 事件落收件箱（阶段 18）。
-   * 只收白名单 kind；liked_you 匿名（name 置空）；每目标限流 10 条/分、
-   * 滚动保留 50 条。绝不生成假事件——调用方只传真实发生的事。
+   * 收件箱写入（阶段 18，阶段 19B 从 notify() 抽出供 gift/greet 共用）：
+   * 每目标限流 10 条/分 → 清洗快照字段 → 落键 → 滚动保留 50 条。
+   * 目标限流满时返回 null（调用方决定是否把失败上抛——greet/gift 的主
+   * 操作已成功时通知丢了可以接受，greet 发起路径会先写通知再扣款避免
+   * 孤儿扣款）。绝不生成假事件——调用方只传真实发生的事。
    */
-  private async notify(request: Request): Promise<Response> {
-    let body: { visitorId?: string; entry?: Partial<InboxEntry> }
-    try {
-      body = JSON.parse(await request.text()) as typeof body
-    } catch {
-      return errorResponse("bad_request", 400)
-    }
-    const visitorId = (body.visitorId ?? "").trim()
-    const entry = body.entry
-    const kind = entry?.kind
-    if (
-      !isValidVisitorId(visitorId) ||
-      !entry ||
-      (kind !== "visit" && kind !== "liked_you" && kind !== "match")
-    ) {
-      return errorResponse("bad_request", 400)
-    }
-
+  private async writeInboxEntry(
+    targetId: string,
+    entry: Partial<InboxEntry> & { kind: InboxEntry["kind"] },
+  ): Promise<InboxEntry | null> {
     const now = Date.now()
-    const rateKey = `${MERATE_PREFIX}${visitorId}`
+    const rateKey = `${MERATE_PREFIX}${targetId}`
     const window = await this.loadWindow(rateKey, now, NOTIFY_RATE_WINDOW_MS)
-    if (window.length >= NOTIFY_RATE_MAX) return errorResponse("rate_limited", 429)
+    if (window.length >= NOTIFY_RATE_MAX) return null
     await this.state.storage.put(rateKey, [...window, now])
 
+    const kind = entry.kind
     const id = `${String(now).padStart(16, "0")}:${crypto.randomUUID()}`
     const record: InboxEntry = {
       id,
@@ -821,12 +914,30 @@ export class RoomDirectoryDurableObject implements DurableObject {
         ? { matchSlug: entry.matchSlug }
         : {}),
       ...(kind === "match" ? { matchWithName: this.cleanField(entry.matchWithName, 20) ?? "" } : {}),
+      // 礼物（阶段 19B）：星币数只收三档白名单
+      ...(kind === "gift" && typeof entry.amount === "number" && GIFT_AMOUNTS.includes(entry.amount)
+        ? { amount: entry.amount }
+        : {}),
+      // 礼物/打招呼带发起者 visitorId（点开对方主页用），必须是合法 UUID
+      ...((kind === "gift" || kind === "greet") &&
+      typeof entry.fromId === "string" &&
+      isValidVisitorId(entry.fromId)
+        ? { fromId: entry.fromId }
+        : {}),
+      ...(kind === "greet"
+        ? {
+            greetId: typeof entry.greetId === "string" && /^[0-9]{16}:[0-9a-f-]{36}$/.test(entry.greetId)
+              ? entry.greetId
+              : "",
+            greetText: this.cleanField(entry.greetText, GREET_MAX_CHARS) ?? "",
+          }
+        : {}),
     }
-    await this.state.storage.put(`${NOTIF_PREFIX}${visitorId}:${id}`, record)
+    await this.state.storage.put(`${NOTIF_PREFIX}${targetId}:${id}`, record)
 
     // 滚动保留最近 MAX_NOTIFS 条
     const entries = await this.state.storage.list<InboxEntry>({
-      prefix: `${NOTIF_PREFIX}${visitorId}:`,
+      prefix: `${NOTIF_PREFIX}${targetId}:`,
       reverse: true,
       limit: MAX_NOTIFS + 1,
     })
@@ -834,6 +945,32 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (keys.length > MAX_NOTIFS) {
       await Promise.all(keys.slice(MAX_NOTIFS).map((key) => this.state.storage.delete(key)))
     }
+    return record
+  }
+
+  /**
+   * POST /notify：Room DO 的 fire-and-forget 事件落收件箱（阶段 18）。
+   * 只收白名单 kind（阶段 19B 加 gift/greet：礼物与打招呼也是真实事件）。
+   */
+  private async notify(request: Request): Promise<Response> {
+    let body: { visitorId?: string; entry?: Partial<InboxEntry> }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const visitorId = (body.visitorId ?? "").trim()
+    const entry = body.entry
+    const kind = entry?.kind
+    if (
+      !isValidVisitorId(visitorId) ||
+      !entry ||
+      (kind !== "visit" && kind !== "liked_you" && kind !== "match" && kind !== "gift" && kind !== "greet")
+    ) {
+      return errorResponse("bad_request", 400)
+    }
+    const written = await this.writeInboxEntry(visitorId, entry as Partial<InboxEntry> & { kind: InboxEntry["kind"] })
+    if (!written) return errorResponse("rate_limited", 429)
     return new Response(null, { status: 204 })
   }
 
@@ -916,6 +1053,67 @@ export class RoomDirectoryDurableObject implements DurableObject {
     return json(await this.walletState(visitorId))
   }
 
+  /** 钱包流水只留最近 MAX_BALHIST 条（checkin/credit/debit 共用的收口）。 */
+  private async trimBalhist(visitorId: string): Promise<void> {
+    const entries = await this.state.storage.list({
+      prefix: `${BALHIST_PREFIX}${visitorId}:`,
+      reverse: true,
+      limit: MAX_BALHIST + 1,
+    })
+    const keys = [...entries.keys()]
+    if (keys.length > MAX_BALHIST) {
+      await Promise.all(keys.slice(MAX_BALHIST).map((key) => this.state.storage.delete(key)))
+    }
+  }
+
+  /** 记一笔流水键（credit/debit 共用），滚动 trim 由调用方（trimBalhist）收口。 */
+  private async putBalhist(
+    id: string,
+    now: number,
+    delta: number,
+    balanceAfter: number,
+    reason: WalletReason,
+  ): Promise<void> {
+    const key = `${BALHIST_PREFIX}${id}:${String(now).padStart(16, "0")}:${crypto.randomUUID()}`
+    await this.state.storage.put<WalletHistoryEntry>(key, {
+      at: now,
+      delta,
+      balanceAfter,
+      reason,
+      day: easternDateKey(now),
+    })
+  }
+
+  /**
+   * 星币入账（阶段 19B 抽取）：余额 +delta、落流水、trim。全部在目录 DO
+   * 单线程内完成，无跨 DO 转账；调用方负责业务校验。
+   */
+  private async credit(id: string, delta: number, reason: WalletReason, now = Date.now()): Promise<void> {
+    const balance = ((await this.state.storage.get<number>(`${BAL_PREFIX}${id}`)) ?? 0) + delta
+    await this.state.storage.put(`${BAL_PREFIX}${id}`, balance)
+    await this.putBalhist(id, now, delta, balance, reason)
+    await this.trimBalhist(id)
+  }
+
+  /**
+   * 星币扣款（阶段 19B 抽取）：余额不足返回 null（调用方映射
+   * insufficient_balance），足够则扣款 + 落流水（delta 为负）+ trim。
+   */
+  private async debit(
+    id: string,
+    amount: number,
+    reason: WalletReason,
+    now = Date.now(),
+  ): Promise<number | null> {
+    const balance = (await this.state.storage.get<number>(`${BAL_PREFIX}${id}`)) ?? 0
+    if (balance < amount) return null
+    const next = balance - amount
+    await this.state.storage.put(`${BAL_PREFIX}${id}`, next)
+    await this.putBalhist(id, now, -amount, next, reason)
+    await this.trimBalhist(id)
+    return next
+  }
+
   /**
    * POST /checkin：每日打卡领星币（阶段 19A）。DO 单线程 + 先读后写的
    * check-then-write 天然原子：今日已领 409 already_claimed；奖励曲线与
@@ -940,31 +1138,402 @@ export class RoomDirectoryDurableObject implements DurableObject {
 
     const streak = nextStreak(record, today, yesterday)
     const reward = checkinReward(streak)
-    const balance = ((await this.state.storage.get<number>(`${BAL_PREFIX}${visitorId}`)) ?? 0) + reward
-    const id = `${String(now).padStart(16, "0")}:${crypto.randomUUID()}`
-    await Promise.all([
-      this.state.storage.put(`${BAL_PREFIX}${visitorId}`, balance),
-      this.state.storage.put<CheckinRecord>(`${CHECKIN_PREFIX}${visitorId}`, { lastDay: today, streak }),
-      this.state.storage.put<WalletHistoryEntry>(`${BALHIST_PREFIX}${visitorId}:${id}`, {
-        at: now,
-        delta: reward,
-        balanceAfter: balance,
-        reason: "checkin",
-        day: today,
-      }),
-    ])
-
-    // 滚动保留最近 MAX_BALHIST 条（仿 notify() 的收口写法）
-    const entries = await this.state.storage.list({
-      prefix: `${BALHIST_PREFIX}${visitorId}:`,
-      reverse: true,
-      limit: MAX_BALHIST + 1,
+    await this.state.storage.put<CheckinRecord>(`${CHECKIN_PREFIX}${visitorId}`, {
+      lastDay: today,
+      streak,
     })
-    const keys = [...entries.keys()]
-    if (keys.length > MAX_BALHIST) {
-      await Promise.all(keys.slice(MAX_BALHIST).map((key) => this.state.storage.delete(key)))
-    }
+    await this.credit(visitorId, reward, "checkin", now)
     return json({ ok: true, wallet: await this.walletState(visitorId) }, 201)
+  }
+
+  // ── 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）────────────────────
+
+  /** 国旗快照清洗：两位字母大写，识别失败不带（与档案 sanitize 同口径）。 */
+  private snapshotCountry(value: unknown): string | undefined {
+    if (typeof value !== "string") return undefined
+    const cc = value.trim().toUpperCase()
+    return /^[A-Z]{2}$/.test(cc) && cc !== "XX" && cc !== "T1" ? cc : undefined
+  }
+
+  /**
+   * POST /follow：单向关注（无需同意），fing/fer 双键族同值双写。
+   * AI 伙伴与非法 id 过不了 UUID 校验；重复关注 already_following；
+   * 关注上限 MAX_FOLLOWING=200（满了按限流拒绝）。
+   */
+  private async follow(request: Request): Promise<Response> {
+    let body: { followerId?: string; followeeId?: string; name?: string; countryCode?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const followerId = (body.followerId ?? "").trim()
+    const followeeId = (body.followeeId ?? "").trim()
+    if (!isValidVisitorId(followerId) || !isValidVisitorId(followeeId)) {
+      return errorResponse("bad_request", 400)
+    }
+    if (followerId === followeeId) return errorResponse("self_action", 400)
+
+    const now = Date.now()
+    const rateKey = `${FRATE_PREFIX}${followerId}`
+    const window = await this.loadWindow(rateKey, now, FOLLOW_RATE_WINDOW_MS)
+    if (window.length >= FOLLOW_RATE_MAX) return errorResponse("rate_limited", 429)
+    await this.state.storage.put(rateKey, [...window, now])
+
+    const fingKey = `${FING_PREFIX}${followerId}:${followeeId}`
+    if (await this.state.storage.get(fingKey)) return errorResponse("already_following", 409)
+    const mine = await this.state.storage.list({ prefix: `${FING_PREFIX}${followerId}:` })
+    if (mine.size >= MAX_FOLLOWING) return errorResponse("rate_limited", 429)
+    // 对方粉丝上限（防把别人灌成 500+ 粉的垃圾 magnet）
+    const theirs = await this.state.storage.list({ prefix: `${FER_PREFIX}${followeeId}:` })
+    if (theirs.size >= MAX_FANS) return errorResponse("rate_limited", 429)
+
+    const record: FollowRecord = {
+      at: now,
+      name: this.cleanField(body.name, 20) ?? "无名氏",
+      ...(this.snapshotCountry(body.countryCode) ? { countryCode: this.snapshotCountry(body.countryCode) } : {}),
+    }
+    await Promise.all([
+      this.state.storage.put<FollowRecord>(fingKey, record),
+      this.state.storage.put<FollowRecord>(`${FER_PREFIX}${followeeId}:${followerId}`, record),
+    ])
+    return new Response(null, { status: 204 })
+  }
+
+  /** POST /unfollow：双向删键；本来就没关注 → not_following。 */
+  private async unfollow(request: Request): Promise<Response> {
+    let body: { followerId?: string; followeeId?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const followerId = (body.followerId ?? "").trim()
+    const followeeId = (body.followeeId ?? "").trim()
+    if (!isValidVisitorId(followerId) || !isValidVisitorId(followeeId)) {
+      return errorResponse("bad_request", 400)
+    }
+    const fingKey = `${FING_PREFIX}${followerId}:${followeeId}`
+    if (!(await this.state.storage.get(fingKey))) return errorResponse("not_following", 404)
+    await Promise.all([
+      this.state.storage.delete(fingKey),
+      this.state.storage.delete(`${FER_PREFIX}${followeeId}:${followerId}`),
+    ])
+    return new Response(null, { status: 204 })
+  }
+
+  /** GET /buddies：我关注的人 + 关注我的人（各前 50，新的在前）。 */
+  private async buddies(me: string): Promise<Response> {
+    if (!isValidVisitorId(me)) return errorResponse("bad_request", 400)
+    const toEntries = async (prefix: string): Promise<FollowEntry[]> => {
+      const entries = await this.state.storage.list<FollowRecord>({
+        prefix,
+        reverse: true,
+        limit: BUDDIES_READ,
+      })
+      return [...entries].map(([key, record]) => ({
+        userId: key.slice(prefix.length),
+        name: record.name,
+        ...(record.countryCode ? { countryCode: record.countryCode } : {}),
+        at: record.at,
+      }))
+    }
+    const response: BuddiesResponse = {
+      following: await toEntries(`${FING_PREFIX}${me}:`),
+      fans: await toEntries(`${FER_PREFIX}${me}:`),
+    }
+    return json(response)
+  }
+
+  /** GET /rel?visitorId=&target=：操作条状态——我是否关注了 target。 */
+  private async relationship(me: string, target: string): Promise<Response> {
+    if (!isValidVisitorId(me) || !isValidVisitorId(target)) return errorResponse("bad_request", 400)
+    const following = (await this.state.storage.get(`${FING_PREFIX}${me}:${target}`)) !== undefined
+    return json({ following })
+  }
+
+  /** GET /feed：全站帖子流（最新在前，最多 50 条，纯时间序无推荐算法）。 */
+  private async feedList(): Promise<Response> {
+    const entries = await this.state.storage.list<FeedPost>({
+      prefix: POST_PREFIX,
+      reverse: true,
+      limit: FEED_READ,
+    })
+    const response: FeedResponse = { posts: [...entries.values()] }
+    return json(response)
+  }
+
+  /**
+   * POST /feed：发帖。正文 ≤280 字 + findSpam；每日限 5 帖（美东日界，
+   * 写时顺手删前一日计数键）；每日前 3 帖各奖 +2✦（credit post_bonus）。
+   * 全站滚动保留 300 条；avatar 只在预设色时落盘（绝不存 dataURL）。
+   */
+  private async feedPost(request: Request): Promise<Response> {
+    let body: { visitorId?: string; name?: string; countryCode?: string; avatar?: string; text?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const visitorId = (body.visitorId ?? "").trim()
+    if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
+    const text = this.cleanField(body.text, POST_MAX_CHARS)
+    if (!text) return errorResponse("bad_request", 400)
+    if (findSpam(text)) return errorResponse("filtered", 400)
+
+    const now = Date.now()
+    const today = easternDateKey(now)
+    const dayKey = `${POSTDAY_PREFIX}${today}:${visitorId}`
+    const count = (await this.state.storage.get<number>(dayKey)) ?? 0
+    if (count >= POST_DAILY_LIMIT) return errorResponse("daily_limit", 429)
+    const rewarded = count < POST_BONUS_DAILY
+
+    const id = `${String(now).padStart(16, "0")}:${crypto.randomUUID()}`
+    const avatar = typeof body.avatar === "string" && isPresetAvatarColor(body.avatar) ? body.avatar : undefined
+    const post: FeedPost = {
+      id,
+      userId: visitorId,
+      name: this.cleanField(body.name, 20) ?? "无名氏",
+      ...(this.snapshotCountry(body.countryCode) ? { countryCode: this.snapshotCountry(body.countryCode) } : {}),
+      ...(avatar ? { avatar } : {}),
+      text,
+      at: now,
+    }
+    await this.state.storage.put<FeedPost>(`${POST_PREFIX}${id}`, post)
+    await this.state.storage.put(dayKey, count + 1)
+    // 顺手删前一日发帖计数键（美东日界滚动，仿 modQuota）
+    await this.state.storage.delete(`${POSTDAY_PREFIX}${easternDateKey(now - 86_400_000)}:${visitorId}`)
+
+    // 滚动保留全站最近 MAX_POSTS 条
+    const entries = await this.state.storage.list({ prefix: POST_PREFIX, reverse: true, limit: MAX_POSTS + 1 })
+    const keys = [...entries.keys()]
+    if (keys.length > MAX_POSTS) {
+      await Promise.all(keys.slice(MAX_POSTS).map((key) => this.state.storage.delete(key)))
+    }
+
+    if (rewarded) await this.credit(visitorId, POST_BONUS_AMOUNT, "post_bonus", now)
+    return json({ ok: true, post, rewarded }, 201)
+  }
+
+  /** POST /feed-delete：删自己的帖；别人帖 forbidden，帖不存在 not_found。 */
+  private async feedDelete(request: Request): Promise<Response> {
+    let body: { visitorId?: string; postId?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const visitorId = (body.visitorId ?? "").trim()
+    const postId = (body.postId ?? "").trim()
+    if (!isValidVisitorId(visitorId) || !/^[0-9]{16}:[0-9a-f-]{36}$/.test(postId)) {
+      return errorResponse("bad_request", 400)
+    }
+    const key = `${POST_PREFIX}${postId}`
+    const post = await this.state.storage.get<FeedPost>(key)
+    if (!post) return errorResponse("not_found", 404)
+    if (post.userId !== visitorId) return errorResponse("forbidden", 403)
+    await this.state.storage.delete(key)
+    return new Response(null, { status: 204 })
+  }
+
+  /** GET /gifts?visitorId=：我收到的礼物（主页礼物段，前 20 条，新的在前）。 */
+  private async gifts(me: string): Promise<Response> {
+    if (!isValidVisitorId(me)) return errorResponse("bad_request", 400)
+    const entries = await this.state.storage.list<GiftRecord>({
+      prefix: `${GIFT_PREFIX}${me}:`,
+      reverse: true,
+      limit: GIFTS_READ,
+    })
+    return json({ gifts: [...entries.values()] })
+  }
+
+  /**
+   * POST /gift：送礼三档 5/20/100，全额到账（花 N✦ 对方收 N✦）。
+   * debit 失败 = insufficient_balance 且零副作用；成功后落 gift 键
+   * （按收礼人滚动 50 条）+ 收件箱 gift 通知。全在 DO 单线程内完成。
+   */
+  private async gift(request: Request): Promise<Response> {
+    let body: { fromId?: string; toId?: string; amount?: number; fromName?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const fromId = (body.fromId ?? "").trim()
+    const toId = (body.toId ?? "").trim()
+    const amount = body.amount
+    if (!isValidVisitorId(fromId) || !isValidVisitorId(toId)) return errorResponse("bad_request", 400)
+    if (fromId === toId) return errorResponse("self_action", 400)
+    if (typeof amount !== "number" || !GIFT_AMOUNTS.includes(amount)) {
+      return errorResponse("bad_request", 400)
+    }
+    const fromName = this.cleanField(body.fromName, 20) ?? "无名氏"
+
+    const now = Date.now()
+    if ((await this.debit(fromId, amount, "gift_send", now)) === null) {
+      return errorResponse("insufficient_balance", 409)
+    }
+    await this.credit(toId, amount, "gift_recv", now)
+    const record: GiftRecord = {
+      id: crypto.randomUUID(),
+      fromId,
+      toId,
+      fromName,
+      amount,
+      at: now,
+    }
+    const key = `${GIFT_PREFIX}${toId}:${String(now).padStart(16, "0")}:${record.id}`
+    await this.state.storage.put<GiftRecord>(key, record)
+    // 滚动保留收礼人最近 MAX_GIFTS 条
+    const entries = await this.state.storage.list({ prefix: `${GIFT_PREFIX}${toId}:`, reverse: true, limit: MAX_GIFTS + 1 })
+    const keys = [...entries.keys()]
+    if (keys.length > MAX_GIFTS) {
+      await Promise.all(keys.slice(MAX_GIFTS).map((k) => this.state.storage.delete(k)))
+    }
+    await this.writeInboxEntry(toId, { kind: "gift", name: fromName, fromId, amount })
+    return json({ ok: true }, 201)
+  }
+
+  /**
+   * POST /greet：打招呼（星币门槛制）。发起花 5✦ 附一句话（≤60 字）落对方
+   * 收件箱；未回应可重试（同一键族每条新招呼独立）。顺序为 校验 → 限流 →
+   * 余额预检 → 写收件箱（拿 notifId）→ 扣款 → 落 greet 键，任何一步失败
+   * 都不产生孤儿扣款（DO 单线程保证中途无并发插入）。
+   */
+  private async greet(request: Request): Promise<Response> {
+    let body: { fromId?: string; toId?: string; fromName?: string; countryCode?: string; text?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const fromId = (body.fromId ?? "").trim()
+    const toId = (body.toId ?? "").trim()
+    if (!isValidVisitorId(fromId) || !isValidVisitorId(toId)) return errorResponse("bad_request", 400)
+    if (fromId === toId) return errorResponse("self_action", 400)
+    const text = this.cleanField(body.text, GREET_MAX_CHARS)
+    if (!text) return errorResponse("bad_request", 400)
+    const fromName = this.cleanField(body.fromName, 20) ?? "无名氏"
+    const countryCode = this.snapshotCountry(body.countryCode)
+
+    const now = Date.now()
+    const rateKey = `${GRATE_PREFIX}${fromId}`
+    const window = await this.loadWindow(rateKey, now, GREET_RATE_WINDOW_MS)
+    if (window.length >= GREET_RATE_MAX) return errorResponse("rate_limited", 429)
+    await this.state.storage.put(rateKey, [...window, now])
+
+    if (((await this.state.storage.get<number>(`${BAL_PREFIX}${fromId}`)) ?? 0) < GREET_COST) {
+      return errorResponse("insufficient_balance", 409)
+    }
+
+    const gid = `${String(now).padStart(16, "0")}:${crypto.randomUUID()}`
+    const entry = await this.writeInboxEntry(toId, {
+      kind: "greet",
+      name: fromName,
+      ...(countryCode ? { countryCode } : {}),
+      fromId,
+      greetId: gid,
+      greetText: text,
+    })
+    if (!entry) return errorResponse("rate_limited", 429)
+
+    if ((await this.debit(fromId, GREET_COST, "greet_send", now)) === null) {
+      return errorResponse("insufficient_balance", 409)
+    }
+    const record: GreetRecord = {
+      id: gid,
+      fromId,
+      toId,
+      fromName,
+      ...(countryCode ? { countryCode } : {}),
+      text,
+      at: now,
+      status: "pending",
+      notifId: entry.id,
+    }
+    const key = `${GREET_PREFIX}${toId}:${gid}`
+    await this.state.storage.put<GreetRecord>(key, record)
+    // 滚动保留收件人最近 MAX_GREETS 条
+    const entries = await this.state.storage.list({ prefix: `${GREET_PREFIX}${toId}:`, reverse: true, limit: MAX_GREETS + 1 })
+    const keys = [...entries.keys()]
+    if (keys.length > MAX_GREETS) {
+      await Promise.all(keys.slice(MAX_GREETS).map((k) => this.state.storage.delete(k)))
+    }
+    return json({ ok: true }, 201)
+  }
+
+  /**
+   * POST /greet-respond：回应打招呼（免费——5✦ 已由发起方付）。须是发给
+   * 我的 pending 记录；回应时目录 DO 内部调自己的 create() 建双方 24h
+   * 私聊房（system:true + members/memberNames，复用 slug 生成/房间上限/
+   * private/mroom 全套语义）。建房失败（如全站房满）不置 answered，保持
+   * pending 可重试，无孤儿扣款（发起扣款发生在 /greet，与建房解耦）。
+   * 成功后 greet 记录置 answered+slug、原收件箱条目就地改写 answered:true
+   * （不另落新条目）、双方各落一条 kind "match" entry（收件箱「私聊」段
+   * 自动出现，mroom 已由 create() 写好）。
+   */
+  private async greetRespond(request: Request): Promise<Response> {
+    let body: { visitorId?: string; greetId?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const visitorId = (body.visitorId ?? "").trim()
+    const greetId = (body.greetId ?? "").trim()
+    if (!isValidVisitorId(visitorId) || !/^[0-9]{16}:[0-9a-f-]{36}$/.test(greetId)) {
+      return errorResponse("bad_request", 400)
+    }
+    const key = `${GREET_PREFIX}${visitorId}:${greetId}`
+    const record = await this.state.storage.get<GreetRecord>(key)
+    if (!record) return errorResponse("not_found", 404)
+    if (record.status === "answered") return errorResponse("greet_answered", 409)
+
+    const myName = ((await this.state.storage.get<GlobalProfile>(`${USER_PREFIX}${visitorId}`))?.displayName) ?? "无名氏"
+    const createResponse = await this.create(
+      new Request("https://directory/create", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: `${record.fromName} ♥ ${myName}`,
+          durationMinutes: 1440,
+          creatorId: record.fromId,
+          creatorName: myName,
+          system: true,
+          members: [record.fromId, visitorId],
+          memberNames: [record.fromName, myName],
+        }),
+      }),
+    )
+    if (!createResponse.ok) {
+      // 建房失败：保持 pending 可重试（不置 answered、不改收件箱）
+      const err = ((await createResponse.json().catch(() => null)) as { error?: RoomApiErrorCode } | null)?.error
+      return errorResponse(err ?? "too_many_rooms", createResponse.status)
+    }
+    const { room } = (await createResponse.json()) as { room: Room }
+    const slug = room.slug
+
+    await this.state.storage.put<GreetRecord>(key, { ...record, status: "answered", slug })
+
+    // 原收件箱条目就地改写（不另落新条目），前端显示「已回应」静默文案
+    const notifKey = `${NOTIF_PREFIX}${visitorId}:${record.notifId}`
+    const inboxEntry = await this.state.storage.get<InboxEntry>(notifKey)
+    if (inboxEntry) await this.state.storage.put<InboxEntry>(notifKey, { ...inboxEntry, answered: true })
+
+    // 双方各落一条 match entry：收件箱「私聊」段落靠 mroom 自动出现该房
+    await this.writeInboxEntry(visitorId, {
+      kind: "match",
+      name: record.fromName,
+      matchSlug: slug,
+      matchWithName: record.fromName,
+    })
+    await this.writeInboxEntry(record.fromId, {
+      kind: "match",
+      name: myName,
+      matchSlug: slug,
+      matchWithName: myName,
+    })
+    return json({ ok: true, slug }, 201)
   }
 
   /**

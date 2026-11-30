@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState } from "react"
 import type { InboxEntry } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
-import { fetchInbox, getVisitorId, markInboxRead } from "./api"
+import { fetchInbox, getVisitorId, markInboxRead, respondGreet } from "./api"
 import { flagEmoji } from "./profile"
 import { t } from "./i18n"
 
@@ -32,9 +32,22 @@ function EnvelopeButton({
   )
 }
 
+/** 通知类型符号：配对 ♥ / 匿名心动 💐 / 访客 👀 / 礼物 ✦ / 打招呼 ♡。 */
+function entryIcon(kind: InboxEntry["kind"]): string {
+  if (kind === "match") return "♥"
+  if (kind === "liked_you") return "💐"
+  if (kind === "gift") return "✦"
+  if (kind === "greet") return "♡"
+  return "👀"
+}
+
 function entryText(language: LanguageCode, entry: InboxEntry): string {
   if (entry.kind === "visit") return t(language, "inboxVisit", { name: entry.name })
   if (entry.kind === "liked_you") return t(language, "inboxLikedYou")
+  if (entry.kind === "gift") {
+    return t(language, "inboxGift", { name: entry.name, count: String(entry.amount ?? 0) })
+  }
+  if (entry.kind === "greet") return t(language, "inboxGreet", { name: entry.name })
   return t(language, "inboxMatch", { name: entry.matchWithName || entry.name })
 }
 
@@ -55,6 +68,8 @@ export default function InboxPanel({
   const [conversations, setConversations] = useState<
     Array<{ slug: string; withName: string; createdAt: number }>
   >([])
+  /** 回应打招呼失败的提示（成功直接进私聊房）。 */
+  const [respondError, setRespondError] = useState("")
 
   const refresh = useCallback(async () => {
     const data = await fetchInbox(getVisitorId())
@@ -101,11 +116,20 @@ export default function InboxPanel({
                 <p className="inbox-empty">{t(language, "inboxEmpty")}</p>
               ) : (
                 entries.map((entry) => (
-                  <div className="inbox-row" key={entry.id}>
+                  <div className={`inbox-row${entry.kind === "greet" ? " inbox-row--greet" : ""}`} key={entry.id}>
                     <span className="inbox-kind" aria-hidden="true">
-                      {entry.kind === "match" ? "♥" : entry.kind === "liked_you" ? "💐" : "👀"}
+                      {entryIcon(entry.kind)}
                     </span>
-                    <span className="inbox-text">{entryText(language, entry)}</span>
+                    <div className="inbox-main">
+                      <span className="inbox-text">{entryText(language, entry)}</span>
+                      {/* 打招呼附话引文（阶段 19B）：pending 可回应，回应后静默文案 */}
+                      {entry.kind === "greet" && entry.greetText && (
+                        <span className="inbox-quote">「{entry.greetText}」</span>
+                      )}
+                      {entry.kind === "greet" && entry.answered && (
+                        <span className="inbox-quote inbox-quote--done">{t(language, "greetAnsweredText")}</span>
+                      )}
+                    </div>
                     {entry.countryCode && flagEmoji(entry.countryCode) ? (
                       <span className="flag">{flagEmoji(entry.countryCode)}</span>
                     ) : null}
@@ -117,10 +141,49 @@ export default function InboxPanel({
                         minute: "2-digit",
                       })}
                     </span>
+                    {entry.kind === "greet" && !entry.answered && entry.greetId && (
+                      <button
+                        type="button"
+                        className="inbox-respond"
+                        onClick={async () => {
+                          const result = await respondGreet(entry.greetId ?? "")
+                          if (result.ok) {
+                            setOpen(false)
+                            onEnterRoom(result.slug)
+                          } else {
+                            setRespondError(
+                              result.code === "insufficient_balance"
+                                ? t(language, "errInsufficientBalance")
+                                : result.code === "greet_answered"
+                                  ? t(language, "errGreetAnswered")
+                                  : t(language, "errFallback"),
+                            )
+                            await refresh()
+                          }
+                        }}
+                      >
+                        {t(language, "respondGreetBtn")}
+                      </button>
+                    )}
                   </div>
                 ))
               )}
             </div>
+            {respondError && (
+              <p className="inbox-error" role="alert">
+                {respondError}{" "}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    setRespondError("")
+                    void refresh()
+                  }}
+                >
+                  {t(language, "retryBtn")}
+                </button>
+              </p>
+            )}
             {conversations.length > 0 && (
               <div className="inbox-section inbox-section--chats">
                 <h3>{t(language, "inboxChats")}</h3>

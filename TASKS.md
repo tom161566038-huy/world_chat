@@ -654,10 +654,44 @@ nextStreak（null→1 / 昨天→+1 / 更早→1）、checkinReward（1→5、7�
 改 11-25）显示 streak0 + 再打卡归 1 重计；/me /buddies /feed /rooms
 SPA 兜底 200。前端交互回归与 worldchat.chat 线上冒烟待人工复测。
 
-## 阶段 19B（待做）：搭子 / 动态 / 消费
+## 阶段 19B（已完成）：关注体系 + 动态 + 星币礼物 + 打招呼 + 主页操作条
 
-- 搭子 tab：找到聊得来的人（关注体系、打招呼防骚扰开场机制待设计）
-- 动态 tab：纯文字帖子 + 浏览
-- 星币消费：礼物 / 打赏等（19A 只有打卡入账，无消费路径无经济风险）；
-  「他人主页底部操作条」依赖本期关注与虚拟币
+四块一次做完（产品负责人已拍板）：
+- 搭子 tab：关注体系（单向关注无需同意），列表 = 我关注的人 + 关注我的人
+- 动态 tab：纯文字帖子；发帖 +2✦（每日前 3 帖有奖），每日限 5 帖，findSpam 过滤
+- 礼物：全额到账（花 N✦ 对方收 N✦），三档 5/20/100
+- 打招呼：星币门槛制——发起花 5✦ 附一句话（≤60 字）落对方收件箱，
+  对方回应免费，回应后建 24h 私聊房；未回应可重试
+- 他人主页底部操作条：关注 / 打招呼 / 送礼（ProfileHome 非 self 非 embedded）
+
+- [x] shared 层：FollowRecord/FeedPost/GiftRecord/GreetRecord/FollowEntry/
+      BuddiesResponse/FeedResponse 类型；InboxEntry 加 gift/greet kind 与
+      amount/fromId/greetId/greetText/answered；WalletReason 扩展
+      post_bonus/gift_send/gift_recv/greet_send；错误码追加
+      insufficient_balance/self_action/already_following/not_following/
+      daily_limit/greet_answered
+- [x] 目录 DO：抽 trimBalhist/credit/debit/writeInboxEntry 复用；
+      新键族 fing:/fer:/post:/postday:/gift:/greet:/frate:/grate；
+      九条路由（follow/unfollow/buddies/rel/feed GET+POST/feed-delete/
+      gifts/gift/greet/greet-respond）；greet-respond 回应时目录 DO 内部
+      调自己 create() 建私聊房（system:true + members/memberNames + 1440），
+      回应免费，建房失败保持 pending 可重试；notify 白名单加 gift/greet；
+      deleteMe 追删关注/招呼/收礼/帖子/限流键（保留我送出的礼物/招呼）
+- [x] Worker：12 条 /api/* 转发路由（isValidVisitorId 校验后透传）
+- [x] 前端：api.ts 11 个新函数；BuddiesPage/FeedPage 新组件；
+      ProfileHome 操作条三按钮 + 收到的礼物段；InboxPanel gift/greet 分支
+      （greet 行可回应 → 进私聊房）；App.tsx 接线 profileTarget overlay，
+      替换两处占位页；礼物/打招呼弹层
+- [x] i18n 38 键 ×5 语言；CSS BEM 追加；sw.js 升 v4
+- [x] 验证：npm run build 通过；wrangler dev（端口 8790）冒烟 49/49 全绿
+      （follow 正反路径、发帖 3 奖 2 无奖 + daily_limit + filtered、
+      礼物三档 5/20/100 全额到账 + insufficient_balance 无副作用、
+      greet 扣款→回应建房→answered→greet_answered、me/delete 隐私闭环）；
+      前端五 tab 回归待线上复测
+- [x] 提交 + 部署 worldchat.chat 线上冒烟
+
+底线（监督要点）：绝不接真钱（虚拟币只靠打卡/发帖免费发放）；不造假用户
+（帖子/礼物/关注存真实快照名，纯时间序无推荐算法）；存储只用目录 DO
+SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调用
+（findSpam 是词表，Neurons 额度不受影响）。
 

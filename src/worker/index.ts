@@ -553,6 +553,56 @@ export default {
       })
     }
 
+    // ── 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）────────────────
+    // 与钱包同一信任模型：visitorId UUID 即凭证，Worker 只做校验与转发，
+    // 业务校验（限流/余额/快照清洗）全在目录 DO。POST body 原样透传。
+    if (url.pathname === "/api/buddies" && request.method === "GET") {
+      if (!isValidVisitorId(uuidQuery)) return Response.json({ error: "bad_request" }, { status: 400 })
+      return directoryStub(env).fetch(
+        `https://directory/buddies?visitorId=${encodeURIComponent(uuidQuery)}`,
+      )
+    }
+    if (url.pathname === "/api/rel" && request.method === "GET") {
+      const target = url.searchParams.get("target") ?? ""
+      if (!isValidVisitorId(uuidQuery) || !isValidVisitorId(target)) {
+        return Response.json({ error: "bad_request" }, { status: 400 })
+      }
+      return directoryStub(env).fetch(
+        `https://directory/rel?visitorId=${encodeURIComponent(uuidQuery)}&target=${encodeURIComponent(target)}`,
+      )
+    }
+    if (url.pathname === "/api/feed" && request.method === "GET") {
+      return directoryStub(env).fetch("https://directory/feed")
+    }
+    const directoryProxy: Record<string, string> = {
+      "/api/follow": "follow",
+      "/api/unfollow": "unfollow",
+      "/api/feed": "feed",
+      "/api/feed-delete": "feed-delete",
+      "/api/gift": "gift",
+      "/api/greet": "greet",
+      "/api/greet/respond": "greet-respond",
+    }
+    if (request.method === "POST" && directoryProxy[url.pathname]) {
+      return directoryStub(env).fetch(`https://directory/${directoryProxy[url.pathname]}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: await request.text(),
+      })
+    }
+    if (url.pathname === "/api/gifts" && request.method === "GET") {
+      if (!isValidVisitorId(uuidQuery)) return Response.json({ error: "bad_request" }, { status: 400 })
+      return directoryStub(env).fetch(
+        `https://directory/gifts?visitorId=${encodeURIComponent(uuidQuery)}`,
+      )
+    }
+    const userGiftsMatch = /^\/api\/user\/([0-9a-f-]{36})\/gifts$/.exec(url.pathname)
+    if (userGiftsMatch && request.method === "GET") {
+      return directoryStub(env).fetch(
+        `https://directory/gifts?visitorId=${encodeURIComponent(userGiftsMatch[1] ?? "")}`,
+      )
+    }
+
     // 头像审核管理（阶段 18）：鉴权与 /admin/stats 对齐，未配置即 404。
     // GET  /admin/avatars             → 审核日志（最近 200 条）
     // GET  /admin/avatars?visitor=UUID → 该用户当前生效头像原图（复检用）
