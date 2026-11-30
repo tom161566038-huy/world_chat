@@ -17,6 +17,10 @@
   免费层的多语言指令模型（当前 `@cf/zai-org/glm-4.7-flash`；需要 Workers Paid
   的 glm-5.x 不用）；外部付费翻译 / 大模型 API（DeepL 付费、OpenAI、智谱官方
   API 等）一律禁止。GLM 编码助手只用于本机写代码，密钥不得进生产。
+- Workers AI 免费层另用于头像图片审核（产品负责人 2026-11-30 批准）：
+  llava 看图 + glm-4.7-flash 判定（`src/worker/moderation/avatarAi.ts`），
+  与翻译共享每日 Neurons 免费额度，审核侧自设每日配额封顶；
+  fail-closed——审核不可用时头像不落盘，绝不默认放行。
 - 不得把 API 密钥写入仓库。使用 `.dev.vars` / 环境变量，并更新 `.gitignore`。
 - 不得接入没有预算上限说明的付费翻译 API。
 - 每条译文必须能查看原文。

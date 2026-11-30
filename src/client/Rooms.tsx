@@ -9,12 +9,14 @@ import type { RoomThemeId } from "../shared/roomThemes"
 import { BUILTIN_ROOMS } from "../shared/rooms"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { createRoom, fetchRooms, getVisitorId } from "./api"
+import InboxPanel from "./InboxPanel"
 import InstallHint from "./InstallHint"
 import LandingIntro from "./LandingIntro"
 import LanguageSwitcher from "./LanguageSwitcher"
+import ProfileHome from "./ProfileHome"
 import { roomMeta, t } from "./i18n"
 import { ThemePicker } from "./roomThemes"
-import { displayNameOf, flagEmoji } from "./profile"
+import { displayNameOf, flagEmoji, memberOf } from "./profile"
 import { DONATE_CN_URL, DONATE_INTL_URL } from "./links"
 import { loadRecentRooms } from "./recentRooms"
 import { roomLink } from "./router"
@@ -72,6 +74,8 @@ export default function Rooms({
   const [created, setCreated] = useState<Room | null>(null)
   /** 最近去过的房间（进入房间时写入，大厅只读一次）。 */
   const [recent] = useState(() => loadRecentRooms())
+  /** 「我的」展示页（阶段 18）：大厅也能看自己的主页，编辑入口在展示页内。 */
+  const [meOpen, setMeOpen] = useState(false)
 
   const load = useCallback(async () => {
     const data = await fetchRooms()
@@ -199,8 +203,14 @@ export default function Rooms({
       <div className="page-top">
         <h1>WorldChat</h1>
         <span className="page-top-actions">
+          {/* 全局收件箱（阶段 18）：信封 + 未读角标；私聊会话进对应房间 */}
+          <InboxPanel language={lang} onEnterRoom={(slug) => onEnter(slug)} />
           <ThemeToggle language={lang} />
           <LanguageSwitcher language={lang} onChange={onLanguageChange} />
+          {/* 「我的」（阶段 18）：进展示页，编辑入口在展示页内 */}
+          <button className="toggle invite" onClick={() => setMeOpen(true)}>
+            {t(lang, "meBtn")}
+          </button>
         </span>
       </div>
       {/* 与落地页共用的介绍块：老用户每次进大厅也能第一眼看到卖点 */}
@@ -333,6 +343,21 @@ export default function Rooms({
         {/* 安装到主屏幕入口：已在独立窗口/已关闭时不渲染 */}
         <InstallHint language={lang} />
       </div>
+
+      {/* 「我的」展示页（阶段 18）：本地档案兜底 + GET /api/user 权威值合并 */}
+      {meOpen && (
+        <ProfileHome
+          member={memberOf(profile, getVisitorId())}
+          language={lang}
+          isSelf
+          visits={null}
+          onBack={() => setMeOpen(false)}
+          onEditProfile={() => {
+            setMeOpen(false)
+            onOpenSettings()
+          }}
+        />
+      )}
 
       <footer className="footer-links">
         <a href="/privacy">{t(lang, "privacyLink")}</a>

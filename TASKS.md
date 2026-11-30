@@ -564,10 +564,45 @@ B 再心动 A → 双方收到配对弹层并可进入私聊房私聊（房里�
 - 冒烟 9/9：匿名通知、重复不扰、互心配对、非房主 403→入房 204、房主
   不在房 204、官方房 404
 
-## 阶段 18：个人主页升级（待审，做完阶段 17 后再动）
+## 阶段 18：我的主页 / 主页炫化 / AI 头像审核 / 全局收件箱（已完成 2026-11-30）
 
-- [ ] 兴趣/爱好多选标签（预设词表 + 多选按钮），替换/补充现有自由文本「喜好」
-- [ ] 「想找什么样的人」（语言伙伴/随便聊聊/旅行朋友等，选填）
-- [ ] 常驻房间展示（用户自愿勾选暴露，不默认公开）
-- [ ] 主页视觉升级（完整呈现各维度资料）；相册类大字段按需拉取，不进
-      join 广播热路径（join 时每人都推档案，多张大图会把加入拖垮）
+- [x] 「我的」分展示页与设置页：大厅与聊天页各一个「我的」入口进展示页
+      （谁看都一样，含自己），编辑入口在展示页内；设置页 = 原表单扩展
+- [x] 主页炫化：hero 虚化海报（照片墙首图/头像 blur(24px) + 渐变压暗）、
+      头部排版改左头像/右昵称 + 性别/语言徽章、照片墙 3 列网格、
+      技能/目标区块、全部已填字段
+- [x] 自定义头像 + AI 自动审核：`src/worker/moderation/avatarAi.ts`
+      （llava-1.5 看图 15s 竞速 → glm-4.7-flash APPROVE/REJECT 10s 竞速，
+      判读不清 = error 可重试）；fail-closed——AI 挂/超时/额度尽头像不落盘
+      响应 busy，文字字段照常保存；被拒图片绝不落盘；同一张已过审头像
+      复用结论不重复烧额度；额度 5 次/日/人、300 次/日全站（美东日界）；
+      admin `/admin/avatars`（日志 200 条）+ `?visitor=` 看原图 +
+      `/admin/avatars/recheck` 手工改判（复用 REPORTS_ADMIN_KEY）
+- [x] 全局收件箱：目录 DO 落真实事件（主页访客/匿名心动/配对，滚动 50 条，
+      liked_you 匿名 name 置空、不存头像 dataURL），右上角信封 + 未读角标
+      （30s 轮询 + WS 推送即时刷新），打开即推已读水位；「私聊」段落列
+      我参与的心动私聊房（目录写 mroom:{slug}，ensureMatchRoom create 带
+      members，随房间过期一并清理）；Chat 顶栏的「设置」入口改为「我的」
+- [x] 全局档案同步：保存设置时 POST /api/me（目录 DO user:{visitorId} 键，
+      防御性再清洗）；照片墙 6 槽即选即传（photo:{visitorId}:{0-5}，
+      ≤300k/槽、10 次/60s）；技能/目标 ≤80 字
+- [x] 国家/地区手动设定：设置页全量 ISO 3166 下拉（Intl.DisplayNames 按
+      界面语言本地化，无翻译表）；手动选定后 countrySet 锁定，边缘 /api/geo
+      探测不再覆盖（挂 VPN 也不改），选「自动探测」恢复
+- [x] 换个身份：POST /api/me/delete 清全局档案/照片/通知/已读水位/限流键/
+      mroom 索引（隐私承诺 ×5 语言同步披露）；POST /api/rooms 剥掉客户端
+      伪造的 members/memberNames（与 system/private 同级）
+- [x] 相册类大字段按需拉取：全局档案/照片只存目录 DO，展示时 HTTP 拉取
+      （GET /api/user/{uuid}[/photos]），join 广播热路径零变化（protocol.ts
+      未动）；文档：CLAUDE.md 补 Workers AI 审核批准记录，PLAN §11 阶段 18
+      改已批准，PLAN §12 登记后备创意（阶段 19 大改版/虚拟币、AI 房间氛围
+      摘要、房间卡改版、主页操作条）
+
+完成标准（本地 wrangler dev 冒烟，全部通过）：文字档案保存回读、skills
+80 字截断 + HTML 剥除；头像 1x1 PNG → llava 超时 fail-closed busy +
+日志 error、档案头像不落盘；照片墙 6 槽上传/第 7 槽 400/单槽删除；
+双客户端 WS：A 看 B → B 收 inbox visit（带名字），A 单向心动 → B 收
+匿名 liked_you（name 空、无国旗），互心 → 双方 match + 私聊会话、私聊房
+private:true 不进公开列表；inbox/read 后 unread=0；me/delete 后档案/
+通知/会话全空；伪造 members 的建房请求被剥字段。AI approved 路径本地
+跑不了远端模型，部署后 worldchat.chat 用真实照片复测。

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { BUILTIN_ROOMS } from "../shared/rooms"
 import type { Profile, Room } from "../shared/types"
-import { fetchCountryCode, getVisitorId, lookupRoom, resetVisitorId } from "./api"
+import { deleteMyProfile, fetchCountryCode, getVisitorId, lookupRoom, resetVisitorId } from "./api"
 import Chat from "./Chat"
 import Docs from "./Docs"
 import Landing from "./Landing"
@@ -127,13 +127,14 @@ export default function App() {
   }, [profile])
 
   // 边缘国家码：有档案后拉一次 /api/geo，有效才写入（无效不动已有值）。
-  // 换身份清空档案后允许重拉一次。
+  // 手动设定过国家/地区（countrySet）的一律跳过——自报优先于探测，
+  // 挂 VPN 也不改。换身份清空档案后允许重拉一次。
   useEffect(() => {
     if (!profile) {
       geoFetched.current = false
       return
     }
-    if (geoFetched.current) return
+    if (geoFetched.current || profile.countrySet) return
     geoFetched.current = true
     void fetchCountryCode().then((country) => {
       if (!country) return
@@ -199,7 +200,10 @@ export default function App() {
           onOpenSettings={() => setSettingsOpen(true)}
           onResetProfile={() => {
             // 更换身份（游客身份阶段）：档案 + 稳定访客 id 一起清，
-            // 头像与资料字段随档案清空，下次进入重新生成新游客名
+            // 头像与资料字段随档案清空，下次进入重新生成新游客名。
+            // 阶段 18 起同时删掉目录 DO 里的全局档案/照片/收件箱（隐私承诺）；
+            // 不等返回——服务端删多键很快，失败也不影响本地换新身份。
+            void deleteMyProfile(getVisitorId())
             resetVisitorId()
             clearProfile()
             setProfile(null)

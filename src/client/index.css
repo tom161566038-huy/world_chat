@@ -1791,3 +1791,296 @@ select,
     transform: none;
   }
 }
+
+/* ── 阶段 18：主页炫化 / 照片墙 / 收件箱 / 头像审核 ───────────────── */
+
+/* hero：照片墙首图或头像做全宽虚化背景，压一层渐变保住文字对比度 */
+.profile-hero {
+  position: relative;
+  height: 140px;
+  margin: -32px -24px 16px;
+  overflow: hidden;
+}
+
+.profile-hero-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(24px) saturate(1.1);
+  transform: scale(1.2); /* 虚化边缘不出界 */
+}
+
+.profile-hero-tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08), var(--bg-elevated));
+}
+
+/* 头部排版：左头像、右上方昵称、下方性别/语言徽章 */
+.profile-head--split {
+  display: flex;
+  align-items: center;
+}
+
+.profile-head--split.profile-head--hero {
+  margin-top: -72px; /* 压在 hero 上，海报感 */
+}
+
+.profile-head-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.profile-head-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.profile-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ink-secondary);
+  background: var(--bg);
+}
+
+.profile-chip--lang {
+  border-color: var(--accent-soft-deep);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 照片墙：3 列网格，正方形格子 */
+.photo-wall h3 {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.photo-cell {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line);
+  display: block;
+  animation: wc-pop-in 0.25s ease;
+}
+
+/* 设置里的编辑态：空槽是虚线加号，已传槽右上角可删 */
+.photo-grid--editor {
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+}
+
+.photo-cell--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: var(--ink-muted);
+  background: transparent;
+  border: 1px dashed var(--line);
+  cursor: pointer;
+  padding: 0;
+}
+
+.photo-cell--empty:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.photo-cell--remove {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+}
+
+.photo-cell--remove img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+
+.photo-cell--remove span {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.photo-wall-editor {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.photo-wall-editor .settings-label {
+  margin-bottom: 8px;
+}
+
+/* 技能 / 目标区块 */
+.profile-aims {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.aim-block {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg);
+}
+
+.aim-block h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.aim-block p {
+  margin: 0;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  animation: wc-toast-in 0.3s ease;
+}
+
+/* 全局收件箱：信封按钮 + 未读角标 */
+.inbox-btn {
+  position: relative;
+}
+
+.inbox-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  background: #b0566b;
+  color: #fff;
+  animation: wc-pop-in 0.2s ease;
+}
+
+.inbox-panel {
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  animation: wc-pop-in 0.2s ease;
+}
+
+.inbox-panel h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.inbox-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inbox-section--chats {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.inbox-section--chats h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.inbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  background: var(--bg);
+}
+
+.inbox-kind {
+  flex: none;
+}
+
+.inbox-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.inbox-time {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.inbox-empty {
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.inbox-enter {
+  flex: none;
+  padding: 6px 12px;
+  font-size: 13px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: #f9f7f2;
+  cursor: pointer;
+}
+
+.inbox-enter:hover {
+  background: var(--accent-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-cell,
+  .aim-block p,
+  .inbox-badge,
+  .inbox-panel {
+    animation: none;
+  }
+
+  .profile-hero-bg {
+    transform: none;
+  }
+}

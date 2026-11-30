@@ -1,6 +1,14 @@
 import { BUILTIN_ROOMS, BUILTIN_ROOM_IDS } from "../shared/rooms"
+import {
+  IMAGE_DATA_URL_PATTERN,
+  MAX_AVATAR_DATAURL_CHARS,
+  isPresetAvatarColor,
+  isValidVisitorId,
+} from "../shared/profile"
+import type { AvatarStatus, GlobalProfile } from "../shared/types"
 import { RoomDirectoryDurableObject } from "./rooms/RoomDirectoryDurableObject"
 import { RoomDurableObject } from "./rooms/RoomDurableObject"
+import { moderateAvatar } from "./moderation/avatarAi"
 import type { TranslateEnv } from "./translate/provider"
 
 export { RoomDurableObject, RoomDirectoryDurableObject }
@@ -20,6 +28,121 @@ export interface Env extends TranslateEnv {
 /** 目录 DO 是单一实例，固定名字即可。 */
 function directoryStub(env: Env): DurableObjectStub {
   return env.ROOM_DIRECTORY.get(env.ROOM_DIRECTORY.idFromName("directory"))
+}
+
+/**
+ * POST /api/me 的审核编排（阶段 18）：文字字段直接落目录 DO；头像新图
+ * （与已过审的现存头像不同）才走 AI 审核——额度 → llava 看图 → glm 判定 →
+ * 日志 → 落盘。fail-closed：AI 挂/超时/额度尽一律不落新图，文字字段照常
+ * 保存并返回 busy 标记（200 + 标记位，前端提示重试，不整体失败）。
+ * 响应 avatarStatus：approved / rejected / none，busy 仅存在于响应，
+ * 永不落存储。
+ */
+async function handleSaveMe(request: Request, env: Env): Promise<Response> {
+  let body: { visitorId?: string; profile?: Partial<GlobalProfile> }
+  try {
+    body = JSON.parse(await request.text()) as typeof body
+  } catch {
+    return Response.json({ error: "bad_request" }, { status: 400 })
+  }
+  const visitorId = (body.visitorId ?? "").trim()
+  const input = body.profile
+  if (!isValidVisitorId(visitorId) || !input) {
+    return Response.json({ error: "bad_request" }, { status: 400 })
+  }
+  const rawAvatar = typeof input.avatar === "string" ? input.avatar : ""
+
+  // 头像的四种走向，各自组装真正落盘的 profile（avatar/avatarStatus 只听编排的）
+  let toSave: Partial<GlobalProfile>
+  let respondedStatus: "approved" | "rejected" | "none" | "busy"
+
+  /** 带上文字字段，头像字段按结论覆盖（avatar 为 null = 不落任何头像）。 */
+  const compose = (status: AvatarStatus, avatar: string | null): Partial<GlobalProfile> => {
+    const next: Partial<GlobalProfile> = { ...input, avatarStatus: status }
+    delete next.avatar
+    if (avatar !== null) next.avatar = avatar
+    return next
+  }
+
+  if (rawAvatar === "" || isPresetAvatarColor(rawAvatar)) {
+    // 没传头像或预设色：不涉及审核，preset 色直接落
+    toSave = compose("none", rawAvatar === "" ? null : rawAvatar)
+    respondedStatus = "none"
+  } else if (
+    !IMAGE_DATA_URL_PATTERN.test(rawAvatar) ||
+    rawAvatar.length > MAX_AVATAR_DATAURL_CHARS
+  ) {
+    return Response.json({ error: "bg_invalid" }, { status: 400 })
+  } else {
+    // 上传了新图：先读现存档案——与已过审头像完全相同就复用结论，不重复烧额度
+    const dirResponse = await directoryStub(env).fetch(
+      `https://directory/user?visitorId=${encodeURIComponent(visitorId)}`,
+    )
+    const current = dirResponse.ok
+      ? ((await dirResponse.json().catch(() => null)) as { profile?: GlobalProfile | null })
+        .profile ?? null
+      : null
+    if (rawAvatar === (current?.avatar ?? "") && current?.avatarStatus === "approved") {
+      toSave = compose("approved", rawAvatar)
+      respondedStatus = "approved"
+    } else {
+      // 真新图：先消费额度（每ID每日 5 次、全站每日 300 次，美东日界）
+      const quota = await directoryStub(env).fetch("https://directory/mod-quota", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ visitorId }),
+      })
+      const reportVerdict = (verdict: "approved" | "rejected" | "error", caption: string) =>
+        directoryStub(env)
+          .fetch("https://directory/mod-log", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ visitorId, verdict, caption }),
+          })
+          .catch(() => undefined)
+      if (!quota.ok) {
+        // 额度尽：fail-closed 不落新图，保留现有头像与状态，文字照常保存
+        toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null)
+        respondedStatus = "busy"
+      } else if (!env.AI) {
+        await reportVerdict("error", "no AI binding")
+        toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null)
+        respondedStatus = "busy"
+      } else {
+        try {
+          const result = await moderateAvatar(env.AI, rawAvatar)
+          await reportVerdict(result.verdict, result.caption)
+          if (result.verdict === "approved") {
+            toSave = compose("approved", rawAvatar)
+            respondedStatus = "approved"
+          } else {
+            // 被拒：图片绝不落盘（隐私承诺），保留现有头像与状态
+            toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null)
+            respondedStatus = "rejected"
+          }
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          console.error("[moderation] 头像审核失败（fail-closed）", message)
+          await reportVerdict("error", message.slice(0, 300))
+          toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null)
+          respondedStatus = "busy"
+        }
+      }
+    }
+  }
+
+  const saveResponse = await directoryStub(env).fetch("https://directory/me", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ visitorId, profile: toSave }),
+  })
+  if (!saveResponse.ok) {
+    const error = ((await saveResponse.json().catch(() => null)) as { error?: string } | null)
+      ?.error
+    return Response.json({ error: error ?? "bad_request" }, { status: saveResponse.status })
+  }
+  const { profile } = (await saveResponse.json()) as { profile: GlobalProfile }
+  return Response.json({ ok: true, profile, avatarStatus: respondedStatus })
 }
 
 /**
@@ -256,6 +379,10 @@ export default {
       }
       delete body.system
       delete body.private
+      // 阶段 18：members/memberNames 是 Room DO 创建私聊房时的成员索引
+      //（目录据此写 mroom），与 system 同级只在内部调用可信，客户端请求剥掉
+      delete body.members
+      delete body.memberNames
       return directoryStub(env).fetch("https://directory/create", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -354,6 +481,89 @@ export default {
       if (bgResponse.ok) return new Response(null, { status: 204 })
       const error = ((await bgResponse.json().catch(() => null)) as { error?: string } | null)?.error
       return Response.json({ error: error ?? "bad_request" }, { status: bgResponse.status })
+    }
+
+    // ── 全局档案 / 照片墙 / 收件箱（阶段 18）────────────────────────
+    // visitorId UUID 即凭证（与 join/creator 参数同级取舍）；读路径无敏感
+    // 数据，写路径在目录 DO 里限流 + 限容。目录 DO 无公网入口，这里只做
+    // 校验与转发，唯一重逻辑是 /api/me 的头像 AI 审核编排（目录无 env.AI）。
+    const uuidQuery = url.searchParams.get("visitor") ?? ""
+    if (url.pathname === "/api/me" && request.method === "GET") {
+      if (!isValidVisitorId(uuidQuery)) return Response.json({ error: "bad_request" }, { status: 400 })
+      return directoryStub(env).fetch(
+        `https://directory/user?visitorId=${encodeURIComponent(uuidQuery)}`,
+      )
+    }
+    const userMatch = /^\/api\/user\/([0-9a-f-]{36})$/.exec(url.pathname)
+    if (userMatch && request.method === "GET") {
+      return directoryStub(env).fetch(
+        `https://directory/user?visitorId=${encodeURIComponent(userMatch[1] ?? "")}`,
+      )
+    }
+    const photosMatch = /^\/api\/user\/([0-9a-f-]{36})\/photos$/.exec(url.pathname)
+    if (photosMatch && request.method === "GET") {
+      return directoryStub(env).fetch(
+        `https://directory/user-photos?visitorId=${encodeURIComponent(photosMatch[1] ?? "")}`,
+      )
+    }
+    if (url.pathname === "/api/inbox" && request.method === "GET") {
+      if (!isValidVisitorId(uuidQuery)) return Response.json({ error: "bad_request" }, { status: 400 })
+      return directoryStub(env).fetch(
+        `https://directory/inbox?visitorId=${encodeURIComponent(uuidQuery)}`,
+      )
+    }
+    if (url.pathname === "/api/inbox/read" && request.method === "POST") {
+      return directoryStub(env).fetch("https://directory/inbox-read", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: await request.text(),
+      })
+    }
+    if (url.pathname === "/api/me/photo" && request.method === "POST") {
+      // 照片墙单槽覆盖写：形状/限长/限流都在目录 DO 校验，原样转发
+      return directoryStub(env).fetch("https://directory/photo", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: await request.text(),
+      })
+    }
+    if (url.pathname === "/api/me/delete" && request.method === "POST") {
+      return directoryStub(env).fetch("https://directory/me-delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: await request.text(),
+      })
+    }
+    if (url.pathname === "/api/me" && request.method === "POST") {
+      return handleSaveMe(request, env)
+    }
+
+    // 头像审核管理（阶段 18）：鉴权与 /admin/stats 对齐，未配置即 404。
+    // GET  /admin/avatars             → 审核日志（最近 200 条）
+    // GET  /admin/avatars?visitor=UUID → 该用户当前生效头像原图（复检用）
+    // POST /admin/avatars/recheck     → 手工改判（rejected 时同步摘掉头像图）
+    if (url.pathname === "/admin/avatars" && (request.method === "GET" || request.method === "POST")) {
+      if (!env.REPORTS_ADMIN_KEY) return new Response("Not Found", { status: 404 })
+      const provided =
+        request.headers.get("x-admin-key") ?? url.searchParams.get("key") ?? ""
+      if (provided !== env.REPORTS_ADMIN_KEY) {
+        return new Response("Unauthorized", { status: 401 })
+      }
+      if (request.method === "GET") {
+        const visitor = url.searchParams.get("visitor")
+        if (visitor) {
+          if (!isValidVisitorId(visitor)) return Response.json({ error: "bad_request" }, { status: 400 })
+          return directoryStub(env).fetch(
+            `https://directory/admin/avatar-image?visitorId=${encodeURIComponent(visitor)}`,
+          )
+        }
+        return directoryStub(env).fetch("https://directory/admin/avatars")
+      }
+      return directoryStub(env).fetch("https://directory/admin/verdict", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: await request.text(),
+      })
     }
 
     // 只读翻译统计（阶段 12）：鉴权与 /admin/reports 对齐，未配置即 404。

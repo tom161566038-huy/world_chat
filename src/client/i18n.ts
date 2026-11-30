@@ -217,6 +217,31 @@ interface Strings {
   visitorsHeading: string
   visitorsEmpty: string
   themeToggle: string
+  // 我的主页 / 全局档案 / 收件箱（阶段 18）
+  meBtn: string
+  skillsLabel: string
+  skillsPlaceholder: string
+  goalsLabel: string
+  goalsPlaceholder: string
+  photoWallLabel: string
+  photoAdd: string
+  photoRemove: string
+  photoSaveFailed: string
+  avatarModerationHint: string
+  avatarRejected: string
+  avatarModerationBusy: string
+  profileSyncFailed: string
+  savingBtn: string
+  inboxTitle: string
+  inboxEmpty: string
+  inboxVisit: string // {name}
+  inboxLikedYou: string
+  inboxMatch: string // {name}
+  inboxChats: string
+  inboxChatWith: string // {name}
+  /** 阶段 18 补充：手动设定国家/地区（覆盖边缘自动探测）。 */
+  countryLabel: string
+  countryAuto: string
 }
 
 const STRINGS: Record<string, Strings> = {
@@ -386,6 +411,29 @@ const STRINGS: Record<string, Strings> = {
     visitorsHeading: "最近看过你的人",
     visitorsEmpty: "还没有人看过你的主页。去房间里打个招呼吧。",
     themeToggle: "切换深色/浅色主题",
+    countryLabel: "国家/地区",
+    countryAuto: "自动探测",
+    meBtn: "我的",
+    skillsLabel: "技能",
+    skillsPlaceholder: "一句话介绍你能做什么",
+    goalsLabel: "想找的人",
+    goalsPlaceholder: "你想认识什么样的人",
+    photoWallLabel: "照片墙",
+    photoAdd: "添加照片",
+    photoRemove: "删除这张照片",
+    photoSaveFailed: "照片没保存上，请重试。",
+    avatarModerationHint: "上传的头像会经 AI 自动审核，通过后全局可见。",
+    avatarRejected: "头像未通过审核，已保留原头像；其他资料已保存。",
+    avatarModerationBusy: "审核服务暂时不可用，头像稍后再试；其他资料已保存。",
+    profileSyncFailed: "资料同步失败，请检查网络后重试。",
+    savingBtn: "保存中…",
+    inboxTitle: "通知",
+    inboxEmpty: "还没有通知。有人看你的主页或心动你时会出现在这里。",
+    inboxVisit: "{name} 看过你的主页",
+    inboxLikedYou: "有人心动了你（匿名）",
+    inboxMatch: "你和 {name} 相互心动了！",
+    inboxChats: "私聊",
+    inboxChatWith: "和 {name} 的私聊房",
   },
   en: {
     tagline: "Chat with the world, no language barrier",
@@ -553,6 +601,29 @@ const STRINGS: Record<string, Strings> = {
     visitorsHeading: "Recent profile visitors",
     visitorsEmpty: "No profile visitors yet. Go say hi in a room!",
     themeToggle: "Toggle dark/light theme",
+    countryLabel: "Country/Region",
+    countryAuto: "Auto-detect",
+    meBtn: "Me",
+    skillsLabel: "Skills",
+    skillsPlaceholder: "In one line, what you're good at",
+    goalsLabel: "Looking for",
+    goalsPlaceholder: "What kind of people you want to meet",
+    photoWallLabel: "Photo wall",
+    photoAdd: "Add photo",
+    photoRemove: "Remove this photo",
+    photoSaveFailed: "Couldn't save the photo, please try again.",
+    avatarModerationHint: "Uploaded avatars go through automatic AI review before showing globally.",
+    avatarRejected: "Your avatar didn't pass review. The previous avatar was kept; other fields were saved.",
+    avatarModerationBusy: "Review service is temporarily unavailable. Try the avatar again later; other fields were saved.",
+    profileSyncFailed: "Couldn't sync your profile. Check your network and try again.",
+    savingBtn: "Saving…",
+    inboxTitle: "Notifications",
+    inboxEmpty: "No notifications yet. Profile visits and secret admirers will show up here.",
+    inboxVisit: "{name} viewed your profile",
+    inboxLikedYou: "Someone has a crush on you (anonymous)",
+    inboxMatch: "You and {name} liked each other!",
+    inboxChats: "Private chats",
+    inboxChatWith: "Private room with {name}",
   },
   ja: {
     tagline: "世界の人と、言葉の壁を越えて話そう",
@@ -721,6 +792,29 @@ const STRINGS: Record<string, Strings> = {
     visitorsHeading: "最近あなたを見た人",
     visitorsEmpty: "まだ誰もあなたのプロフィールを見ていません。部屋で挨拶してみましょう。",
     themeToggle: "ダーク/ライトテーマの切り替え",
+    countryLabel: "国/地域",
+    countryAuto: "自動検出",
+    meBtn: "マイページ",
+    skillsLabel: "スキル",
+    skillsPlaceholder: "得意なことを一行で",
+    goalsLabel: "探している人",
+    goalsPlaceholder: "どんな人と出会いたいか",
+    photoWallLabel: "フォトウォール",
+    photoAdd: "写真を追加",
+    photoRemove: "この写真を削除",
+    photoSaveFailed: "写真を保存できませんでした。もう一度お試しください。",
+    avatarModerationHint: "アップロードしたアイコンは AI が自動審査し、通過後に全体公開されます。",
+    avatarRejected: "アイコンが審査を通過しませんでした。以前のアイコンを維持し、他の項目は保存済みです。",
+    avatarModerationBusy: "審査サービスが一時的に利用できません。アイコンは後でもう一度お試しください。他の項目は保存済みです。",
+    profileSyncFailed: "プロフィールの同期に失敗しました。ネットワークを確認してもう一度。",
+    savingBtn: "保存中…",
+    inboxTitle: "通知",
+    inboxEmpty: "通知はまだありません。プロフィールへの訪問や気持ちがあったらここに表示されます。",
+    inboxVisit: "{name} さんがあなたのプロフィールを見ました",
+    inboxLikedYou: "誰かがあなたに好意を寄せています（匿名）",
+    inboxMatch: "{name} さんと相互に気持ちが通じました！",
+    inboxChats: "チャット",
+    inboxChatWith: "{name} さんとのチャットルーム",
   },
   es: {
     tagline: "Habla con el mundo, sin barreras de idioma",
@@ -888,6 +982,29 @@ const STRINGS: Record<string, Strings> = {
     visitorsHeading: "Quién vio tu perfil últimamente",
     visitorsEmpty: "Nadie ha visto tu perfil todavía. Saluda en una sala.",
     themeToggle: "Cambiar tema oscuro/claro",
+    countryLabel: "País/Región",
+    countryAuto: "Detección automática",
+    meBtn: "Yo",
+    skillsLabel: "Habilidades",
+    skillsPlaceholder: "En una línea, en qué eres bueno",
+    goalsLabel: "Busco conocer",
+    goalsPlaceholder: "Qué tipo de personas quieres conocer",
+    photoWallLabel: "Muro de fotos",
+    photoAdd: "Añadir foto",
+    photoRemove: "Quitar esta foto",
+    photoSaveFailed: "No se pudo guardar la foto, inténtalo de nuevo.",
+    avatarModerationHint: "Los avatares subidos pasan por una revisión automática de IA antes de mostrarse globalmente.",
+    avatarRejected: "Tu avatar no pasó la revisión. Se mantuvo el anterior; los demás datos se guardaron.",
+    avatarModerationBusy: "El servicio de revisión no está disponible temporalmente. Prueba el avatar más tarde; los demás datos se guardaron.",
+    profileSyncFailed: "No se pudo sincronizar tu perfil. Revisa tu red e inténtalo de nuevo.",
+    savingBtn: "Guardando…",
+    inboxTitle: "Notificaciones",
+    inboxEmpty: "Aún no hay notificaciones. Las visitas a tu perfil y tus admiradores secretos aparecerán aquí.",
+    inboxVisit: "{name} vio tu perfil",
+    inboxLikedYou: "Alguien se ha fijado en ti (anónimo)",
+    inboxMatch: "¡Tú y {name} os gustasteis mutuamente!",
+    inboxChats: "Chats privados",
+    inboxChatWith: "Sala privada con {name}",
   },
   fr: {
     tagline: "Discutez avec le monde, sans barrière de langue",
@@ -1055,6 +1172,29 @@ const STRINGS: Record<string, Strings> = {
     visitorsHeading: "Qui a vu votre profil récemment",
     visitorsEmpty: "Personne n'a encore vu votre profil. Allez dire bonjour dans un salon.",
     themeToggle: "Basculer le thème sombre/clair",
+    countryLabel: "Pays/Région",
+    countryAuto: "Détection automatique",
+    meBtn: "Moi",
+    skillsLabel: "Compétences",
+    skillsPlaceholder: "En une ligne, ce que vous savez faire",
+    goalsLabel: "Je cherche",
+    goalsPlaceholder: "Quel genre de personnes vous voulez rencontrer",
+    photoWallLabel: "Mur de photos",
+    photoAdd: "Ajouter une photo",
+    photoRemove: "Supprimer cette photo",
+    photoSaveFailed: "Impossible d'enregistrer la photo, veuillez réessayer.",
+    avatarModerationHint: "Les avatars envoyés passent par une vérification IA automatique avant d'être visibles globalement.",
+    avatarRejected: "Votre avatar n'a pas passé la vérification. L'ancien a été conservé ; les autres champs sont enregistrés.",
+    avatarModerationBusy: "Le service de vérification est momentanément indisponible. Réessayez l'avatar plus tard ; les autres champs sont enregistrés.",
+    profileSyncFailed: "Impossible de synchroniser votre profil. Vérifiez votre réseau et réessayez.",
+    savingBtn: "Enregistrement…",
+    inboxTitle: "Notifications",
+    inboxEmpty: "Pas encore de notifications. Les visites de profil et vos admirateurs secrets apparaîtront ici.",
+    inboxVisit: "{name} a vu votre profil",
+    inboxLikedYou: "Quelqu'un a un faible pour vous (anonyme)",
+    inboxMatch: "Vous et {name} vous êtes plus mutuellement !",
+    inboxChats: "Discussions privées",
+    inboxChatWith: "Salon privé avec {name}",
   },
 }
 
@@ -1114,7 +1254,7 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
         "WorldChat 不设账号，不收集邮箱、手机号或支付信息。进入聊天时只需要一个显示名称和你的界面语言，它们保存在你浏览器的本地存储里，清除浏览器数据即删除。",
         "你发送的消息（含发送者显示名称、语言、时间）会保存在房间所在的服务器存储中。每个房间只保留最近约 100 条消息和它们的译文，供后来进入的人查看；用户自建的房间到期关闭时，房内消息与相关记录会被删除。",
         "房主上传的房间背景图片保存在房间存储中，房间关闭时会一并删除。",
-        "国家/地区与可选资料：我们根据 Cloudflare 边缘网络在你连接时推断的国家/地区显示国旗，不保存你的原始 IP 地址。你在设置里填写的可选资料（头像、昵称、性别、年龄等）仅存本地，并展示给你所在房间的其他人。",
+        "国家/地区与可选资料：我们根据 Cloudflare 边缘网络在你连接时推断的国家/地区显示国旗，不保存你的原始 IP 地址。你在设置里填写的可选资料（头像、昵称、性别、年龄等）会展示给你所在房间的其他人；保存时会同步一份全局档案到服务器（见下方「全局资料、照片与通知」）。",
       ] },
       { h: "消息会交给翻译服务", p: [
         "为了让不同语言的人聊天，你发送的消息文本会交给机器翻译服务（当前包括 Cloudflare Workers AI、Google 与 MyMemory 的免费接口）生成译文，译文会缓存并展示给房间里其他人。",
@@ -1128,6 +1268,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
         "成员打开你的资料卡时会留下一条真实的访客记录（同一人在 10 分钟内只记一次，每个房间最多保留最近 50 条）。名单免费完整展示，我们不会编造或夸大访客。",
         "你点「心动」后，对方只会收到一条匿名的「有人对你心动了」提示，不显示你是谁；只有当对方也心动你（相互心动）时，双方身份才互相公开，并自动开一个只有你们两个人的私密房间。该房间不公开列出，24 小时到期后消息等全部内容自动销毁。心动与访客记录随房间关闭一并删除。",
       ] },
+      { h: "全局资料、照片与通知", p: [
+        "你在「设置」里保存资料时，会同步一份全局档案（昵称、国家/地区、头像、简介、技能、照片墙等）到服务器存储，用于在任何设备上展示同样的个人主页。上传的头像与照片会先经 AI 自动审核（当前为 Cloudflare Workers AI 的免费模型），被判定违规的图片不会保存、只保留审核结论；你手动选择的国家/地区会优先于自动探测结果。",
+        "跨房间的通知记录（谁看过你的主页、匿名心动、配对成功）保存在服务器，最多保留最近 50 条；每条只含名字与国旗快照，不存任何头像图片。",
+        "使用「换个身份」时，你的全局档案、照片墙、通知记录与私聊房间索引会立即从服务器删除。",
+      ] },
       { h: "我们不做的事", p: [
         "本服务不投放广告、不出售用户数据、不做跨站追踪。",
       ] },
@@ -1140,7 +1285,7 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
         "WorldChat has no accounts. We don't collect email addresses, phone numbers, or payment information. Chatting only requires a display name and your interface language, both stored in your browser's local storage — clearing your browser data removes them.",
         "Messages you send (with display name, language, and time) are kept in server storage for the room. Each room keeps only the most recent ~100 messages and their translations so later visitors can catch up; when a user-created room closes at its time limit, its messages and related records are deleted.",
         "Room background images uploaded by the room's creator are stored with the room and deleted when it closes.",
-        "Country/region and optional profile: your flag is inferred from the country Cloudflare's edge network sees when you connect; your raw IP address is never stored. Optional details you fill in Settings (avatar, nickname, gender, age, etc.) stay on your device and are shown to others in rooms you join.",
+        "Country/region and optional profile: your flag is inferred from the country Cloudflare's edge network sees when you connect; your raw IP address is never stored. Optional details you fill in Settings (avatar, nickname, gender, age, etc.) are shown to others in rooms you join; saving them also syncs a global profile to the server (see “Global profile, photos and notifications” below).",
       ] },
       { h: "Messages go to translation services", p: [
         "To let people chat across languages, the text of your messages is sent to machine-translation services (currently free tiers of Cloudflare Workers AI, Google, and MyMemory) to produce translations, which are cached and shown to others in the room.",
@@ -1153,6 +1298,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       { h: "Profile visits and crushes", p: [
         "When a member opens your profile card, a genuine visit record is kept (the same person is counted once per 10 minutes, and each room keeps at most the latest 50 entries). The list is shown in full and for free — visits are never fabricated or inflated.",
         "When you press \"Crush\", the other person only receives an anonymous \"someone has a crush on you\" nudge — never your identity. Only if they crush you back (a mutual match) are both identities revealed, and a private room just for the two of you opens automatically. It is not publicly listed, and after 24 hours all of its content — messages included — is automatically destroyed. Crush and visit records are deleted along with the room when it closes.",
+      ] },
+      { h: "Global profile, photos and notifications", p: [
+        "When you save Settings, a global profile (nickname, country/region, avatar, bio, skills, photo wall, etc.) is synced to server storage so your profile page looks the same everywhere. Uploaded avatars and photos go through automatic AI review first (currently Cloudflare Workers AI free models); images judged inappropriate are never stored — only the review verdict is kept. A country/region you pick manually overrides automatic detection.",
+        "Cross-room notification records (profile visits, anonymous crushes, matches) are kept in server storage, at most the latest 50; each entry holds only a name and flag snapshot — never any avatar image.",
+        "Using \"Change identity\" immediately deletes your global profile, photo wall, notifications and private-chat room index from the server.",
       ] },
       { h: "What we don't do", p: [
         "This service runs no ads, sells no user data, and does no cross-site tracking.",
@@ -1180,6 +1330,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
         "メンバーがあなたのプロフィールカードを開くと、実際の訪問記録が残ります（同一人物は 10 分間に 1 回のみ記録、各部屋で直近 50 件まで）。一覧は無料で全文表示され、訪問数を捏造したり水増ししたりすることはありません。",
         "「気になる」を送ると、相手には「誰かがあなたに気になりました」という匿名の通知だけが届き、あなたの名前は分かりません。相手もあなたに「気になる」を送り返した（相思相愛の）場合のみ、お互いの身元が公開され、二人だけのプライベートルームが自動で開かれます。この部屋は公開リストには載らず、24 時間後にメッセージを含む全内容が自動的に消去されます。「気になる」と訪問記録は部屋の閉鎖と一緒に削除されます。",
       ] },
+      { h: "グローバルプロフィール・写真・通知", p: [
+        "設定を保存すると、グローバルプロフィール（ニックネーム・国/地域・アイコン・自己紹介・スキル・フォトウォールなど）がサーバー保存領域に同期され、どの端末でも同じプロフィールページが表示されます。アップロードしたアイコンと写真は先に AI の自動審査（現在は Cloudflare Workers AI の無料モデル）を受け、違反と判定された画像は保存されず審査結果だけが残ります。手動で選んだ国/地域は自動検出より優先されます。",
+        "部屋をまたぐ通知記録（プロフィール訪問・匿名の「気になる」・マッチ）はサーバーに保存され、直近 50 件まで。各記録には名前と国旗のスナップショットのみが含まれ、アイコン画像は保存されません。",
+        "「身元を変更」を使うと、グローバルプロフィール・フォトウォール・通知・チャットルームの索引がサーバーから即座に削除されます。",
+      ] },
       { h: "行わないこと", p: [
         "本サービスは広告を掲載せず、ユーザーデータを販売せず、サイト横断トラッキングも行いません。",
       ] },
@@ -1205,6 +1360,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       { h: "Visitas al perfil y «me gusta»", p: [
         "Cuando un miembro abre tu tarjeta de perfil, se guarda un registro real de visita (la misma persona solo se cuenta una vez cada 10 minutos, y cada sala conserva como máximo las últimas 50 entradas). La lista se muestra completa y gratis: nunca se inventan ni se inflan visitas.",
         "Al pulsar «Me gusta», la otra persona solo recibe un aviso anónimo de «alguien te ha enviado un me gusta», sin revelar quién es. Solo si esa persona también te envía uno (interés mutuo) se revelan ambas identidades y se abre automáticamente una sala privada solo para los dos. No aparece en la lista pública y, tras 24 horas, todo su contenido —incluidos los mensajes— se destruye automáticamente. Los registros de «me gusta» y de visitas se eliminan junto con la sala al cerrarse.",
+      ] },
+      { h: "Perfil global, fotos y notificaciones", p: [
+        "Al guardar los ajustes, se sincroniza un perfil global (apodo, país/región, avatar, bio, habilidades, muro de fotos, etc.) al almacenamiento del servidor para que tu página de perfil sea igual en todos los dispositivos. Los avatares y fotos subidos pasan antes por una revisión automática de IA (actualmente los modelos gratuitos de Cloudflare Workers AI); las imágenes consideradas inadecuadas nunca se guardan — solo se conserva el veredicto. El país/región que elijas manualmente tiene prioridad sobre la detección automática.",
+        "Los registros de notificaciones entre salas (visitas al perfil, «me gusta» anónimos, coincidencias) se guardan en el servidor, como máximo las últimas 50; cada entrada solo contiene nombre y bandera, nunca imágenes de avatar.",
+        "Al usar «Cambiar de identidad», tu perfil global, muro de fotos, notificaciones e índice de salas privadas se eliminan de inmediato del servidor.",
       ] },
       { h: "Lo que no hacemos", p: [
         "Este servicio no muestra publicidad, no vende datos de usuarios y no hace rastreo entre sitios.",
@@ -1232,6 +1392,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
         "Quand un membre ouvre votre carte de profil, une visite réelle est enregistrée (une même personne n'est comptée qu'une fois par 10 minutes, et chaque salon garde au plus les 50 dernières entrées). La liste est affichée en entier et gratuitement — les visites ne sont jamais inventées ni gonflées.",
         "Lorsque vous appuyez sur « Coup de cœur », l'autre personne ne reçoit qu'une notification anonyme « quelqu'un a un coup de cœur pour vous », sans jamais révéler votre identité. Ce n'est que si elle a aussi un coup de cœur pour vous (réciprocité) que les deux identités sont dévoilées et qu'un salon privé rien que pour vous deux s'ouvre automatiquement. Il n'apparaît pas dans la liste publique et, après 24 heures, tout son contenu — messages compris — est automatiquement détruit. Les enregistrements de coups de cœur et de visites sont supprimés avec le salon à sa fermeture.",
       ] },
+      { h: "Profil global, photos et notifications", p: [
+        "Lorsque vous enregistrez vos réglages, un profil global (pseudo, pays/région, avatar, bio, compétences, mur de photos, etc.) est synchronisé vers le stockage du serveur afin que votre page de profil soit identique partout. Les avatars et photos envoyés passent d'abord par une vérification IA automatique (actuellement les modèles gratuits de Cloudflare Workers AI) ; les images jugées inappropriées ne sont jamais stockées — seul le verdict est conservé. Le pays/région que vous choisissez manuellement prime sur la détection automatique.",
+        "Les notifications entre salons (visites de profil, coups de cœur anonymes, correspondances) sont conservées côté serveur, 50 au plus ; chaque entrée ne contient qu'un nom et un drapeau, jamais d'image d'avatar.",
+        "En utilisant « Changer d'identité », votre profil global, mur de photos, notifications et index de salons privés sont immédiatement supprimés du serveur.",
+      ] },
       { h: "Ce que nous ne faisons pas", p: [
         "Ce service n'affiche aucune publicité, ne vend aucune donnée et n'effectue aucun suivi intersites.",
       ] },
@@ -1251,6 +1416,7 @@ export function termsDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "行为规范", p: [
         "禁止发布违法内容、骚扰他人、发布垃圾广告或恶意刷屏。违规消息会被过滤，举报会被记录并可能据此限制使用。",
+        "上传的头像与照片会经 AI 自动审核；违规图片（色情、政治敏感等）会被拒绝且不会展示。请勿上传他人肖像或无权使用的图片。",
       ] },
       { h: "你发的内容由你负责", p: [
         "消息会展示给房间内的其他人，并由机器翻译成他们的语言。机器翻译可能出错，每条译文都可「查看原文」，请自行判断；对你发送的内容，责任由你本人承担。",
@@ -1268,6 +1434,7 @@ export function termsDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Conduct", p: [
         "Don't post illegal content, harass others, spam, or flood the room. Rule-breaking messages are filtered, and reports are recorded and may lead to restrictions.",
+        "Uploaded avatars and photos go through automatic AI review; inappropriate images (sexual, politically sensitive, etc.) are rejected and never shown. Don't upload pictures of other people or images you have no right to use.",
       ] },
       { h: "You're responsible for what you send", p: [
         "Messages are shown to others in the room and machine-translated into their languages. Machine translation can be wrong — every translation has “Show original”, so judge for yourself. You remain responsible for the content you send.",
@@ -1285,6 +1452,7 @@ export function termsDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "行動規範", p: [
         "違法なコンテンツの投稿、他者への嫌がらせ、スパム広告、意図的な連投は禁止です。違反メッセージはフィルタリングされ、通報は記録され、利用制限の対象になることがあります。",
+        "アップロードしたアイコンと写真は AI の自動審査を受けます。不適切な画像（性的・政治的に敏感なものなど）は拒否され、表示されません。他人の写真や利用権のない画像はアップロードしないでください。",
       ] },
       { h: "送信内容の責任", p: [
         "メッセージは部屋の他の人に表示され、機械翻訳されて伝わります。機械翻訳は誤ることがあり、すべての訳文に「原文を見る」が付きますのでご自身でご判断ください。送信内容に対する責任は送信者本人にあります。",
@@ -1302,6 +1470,7 @@ export function termsDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Comportamiento", p: [
         "No publiques contenido ilegal, acoses, hagas spam ni inundes la sala. Los mensajes que incumplan las normas se filtran, y las denuncias se registran y pueden derivar en restricciones.",
+        "Los avatares y fotos subidos pasan por una revisión automática de IA; las imágenes inadecuadas (contenido sexual o políticamente sensible, por ejemplo) se rechazan y nunca se muestran. No subas fotos de otras personas ni imágenes sin derecho de uso.",
       ] },
       { h: "Responsabilidad por lo que envías", p: [
         "Los mensajes se muestran al resto de la sala y se traducen automáticamente a sus idiomas. La traducción automática puede fallar; toda traducción incluye «Ver original» para que juzgues por ti mismo. La responsabilidad del contenido enviado es tuya.",
@@ -1319,6 +1488,7 @@ export function termsDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Conduite", p: [
         "Ne publiez pas de contenus illégaux, ne harcelez personne, pas de spam ni de flood. Les messages non conformes sont filtrés, et les signalements sont enregistrés et peuvent entraîner des restrictions.",
+        "Les avatars et photos envoyés passent par une vérification IA automatique ; les images inappropriées (contenu sexuel ou politiquement sensible, par exemple) sont refusées et jamais affichées. N'envoyez pas de photos d'autres personnes ni d'images que vous n'avez pas le droit d'utiliser.",
       ] },
       { h: "Responsabilité de vos envois", p: [
         "Les messages sont montrés aux autres membres du salon et traduits automatiquement dans leurs langues. La traduction automatique peut se tromper ; chaque traduction propose « Voir l'original » pour juger par vous-même. Vous restez responsable du contenu que vous envoyez.",

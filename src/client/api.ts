@@ -1,9 +1,10 @@
 /**
  * 房间目录 HTTP API（阶段 9）：创建/查询自建房间、拉房间列表与在房人数。
  * 匿名访客 id（创建限流用）：随机 UUID 存 localStorage，与身份档案分开。
+ * 阶段 18 起兼管全局档案/照片墙/收件箱（目录 DO 单实例，按需 HTTP 拉取）。
  */
 import type { CreateRoomInput, RoomApiErrorCode, RoomsListResponse } from "../shared/roomDirectory"
-import type { Room } from "../shared/types"
+import type { GlobalProfile, InboxResponse, Room } from "../shared/types"
 
 const VISITOR_KEY = "worldchat:visitorId"
 
@@ -144,5 +145,129 @@ export async function uploadRoomBackground(
     return { ok: false, code: body?.error ?? "bad_request" }
   } catch {
     return { ok: false, code: "network" }
+  }
+}
+
+// ── 全局档案 / 照片墙 / 收件箱（阶段 18）────────────────────────
+
+/** GET /api/me：自己的全局档案；没有（从未保存过）返回 null。 */
+export async function fetchMyProfile(visitorId: string): Promise<GlobalProfile | null> {
+  try {
+    const res = await fetch(`/api/me?visitor=${encodeURIComponent(visitorId)}`)
+    if (!res.ok) return null
+    return ((await res.json()) as { profile?: GlobalProfile | null }).profile ?? null
+  } catch {
+    return null
+  }
+}
+
+/** GET /api/user/{uuid}：任意人的全局档案（主页权威展示面），没有返回 null。 */
+export async function fetchUserProfile(visitorId: string): Promise<GlobalProfile | null> {
+  try {
+    const res = await fetch(`/api/user/${encodeURIComponent(visitorId)}`)
+    if (!res.ok) return null
+    return ((await res.json()) as { profile?: GlobalProfile | null }).profile ?? null
+  } catch {
+    return null
+  }
+}
+
+/** GET /api/user/{uuid}/photos：6 槽照片墙，缺槽为 null。 */
+export async function fetchUserPhotos(visitorId: string): Promise<Array<string | null> | null> {
+  try {
+    const res = await fetch(`/api/user/${encodeURIComponent(visitorId)}/photos`)
+    if (!res.ok) return null
+    return ((await res.json()) as { photos?: Array<string | null> }).photos ?? null
+  } catch {
+    return null
+  }
+}
+
+/** POST /api/me 保存结果的头像状态：busy 仅出现在响应（审核服务暂不可用）。 */
+export type SaveMeResult =
+  | { ok: true; profile: GlobalProfile; avatarStatus: "approved" | "rejected" | "none" | "busy" }
+  | { ok: false; code: string }
+
+/**
+ * POST /api/me：保存全局档案（含头像审核编排——服务端只在头像为新图时
+ * 才走 AI 审核，已过审的同一张图复用结论不重复烧额度）。
+ */
+export async function saveMyProfile(
+  visitorId: string,
+  profile: Partial<GlobalProfile>,
+): Promise<SaveMeResult> {
+  try {
+    const res = await fetch("/api/me", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId, profile }),
+    })
+    const body = (await res.json().catch(() => null)) as
+      | { ok?: boolean; profile?: GlobalProfile; avatarStatus?: "approved" | "rejected" | "none" | "busy"; error?: string }
+      | null
+    if (res.ok && body?.ok && body.profile) {
+      return { ok: true, profile: body.profile, avatarStatus: body.avatarStatus ?? "none" }
+    }
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+/** POST /api/me/photo：单槽照片上传/覆盖（image = 压缩 dataURL；null = 删除）。 */
+export async function savePhoto(
+  visitorId: string,
+  index: number,
+  image: string | null,
+): Promise<{ ok: boolean; code?: string }> {
+  try {
+    const res = await fetch("/api/me/photo", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId, index, image }),
+    })
+    if (res.ok) return { ok: true }
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+/** POST /api/me/delete：「换个身份」的隐私承诺——服务端全局数据一并删除。 */
+export async function deleteMyProfile(visitorId: string): Promise<boolean> {
+  try {
+    const res = await fetch("/api/me/delete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+/** GET /api/inbox：通知列表 + 未读数 + 心动私聊会话。 */
+export async function fetchInbox(visitorId: string): Promise<InboxResponse | null> {
+  try {
+    const res = await fetch(`/api/inbox?visitor=${encodeURIComponent(visitorId)}`)
+    if (!res.ok) return null
+    return (await res.json()) as InboxResponse
+  } catch {
+    return null
+  }
+}
+
+/** POST /api/inbox/read：已读水位推到当前时刻（打开收件箱时调用）。 */
+export async function markInboxRead(visitorId: string): Promise<void> {
+  try {
+    await fetch("/api/inbox/read", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId }),
+    })
+  } catch {
+    // 打个已读失败无所谓，下次打开再试
   }
 }

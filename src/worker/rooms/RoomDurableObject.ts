@@ -752,9 +752,11 @@ export class RoomDurableObject implements DurableObject {
         )
         if (reverse === undefined) {
           // 单向心动（审阅修订）：给对方发一条匿名的「有人心动了你」——
-          // 只说有人、不说是谁；对方不在线就不发，也不落存储。重复心动
-          // 在上方 alreadyLiked 分支早退，不会反复打扰。
+          // 只说有人、不说是谁。重复心动在上方 alreadyLiked 分支早退，
+          // 不会反复打扰。阶段 18 起，同一匿名事件同时落全局收件箱
+          // （在线实时提示照旧；不在线也能上线后在收件箱看到一次）。
           this.notifyUser(targetId, { type: "liked_you" })
+          this.notifyDirectoryInbox(targetId, { kind: "liked_you" })
           this.sendTo(socket, { type: "liked", targetId, mutual: false })
           return
         }
@@ -1065,6 +1067,12 @@ export class RoomDurableObject implements DurableObject {
         this.sessions.delete(sock)
       }
     }
+    // 阶段 18：同一事件落全局收件箱（不在线也能在收件箱看到）
+    this.notifyDirectoryInbox(targetId, {
+      kind: "visit",
+      name: entry.viewerName,
+      ...(entry.viewerCountryCode ? { countryCode: entry.viewerCountryCode } : {}),
+    })
   }
 
   /** 访客记录滚动清理：每个目标最多 MAX_VISITS 条，超出的删最旧的。 */
@@ -1146,6 +1154,10 @@ export class RoomDurableObject implements DurableObject {
           creatorId: MATCH_SYSTEM_CREATOR,
           creatorName: title.slice(0, 20),
           system: true,
+          // 阶段 18：成员索引给目录写 mroom:{slug}（收件箱「私聊」段落用）；
+          // 只有 system 创建路径会带，Worker 已剥掉客户端请求里的同名字段。
+          members: [aId, bId],
+          memberNames: [aName, bName],
         }),
       })
       if (!response.ok) return null
@@ -1182,6 +1194,14 @@ export class RoomDurableObject implements DurableObject {
       if (!online) {
         await this.state.storage.put(`${PENDING_MATCH_PREFIX}${userId}`, invite)
       }
+      // 阶段 18：配对事件同时落双方的全局收件箱（带私聊房链接）
+      const otherName = userId === record.aId ? record.bName : record.aName
+      this.notifyDirectoryInbox(userId, {
+        kind: "match",
+        name: otherName,
+        matchSlug: record.slug,
+        matchWithName: otherName,
+      })
     }
   }
 
@@ -1419,6 +1439,39 @@ export class RoomDurableObject implements DurableObject {
   /** 在房人数变化时广播给房内所有人（新加入的连接也会立刻知道自己不是一个人）。 */
   private broadcastPresence(): void {
     this.broadcast({ type: "presence", count: this.sessions.size })
+  }
+
+  /**
+   * 全局收件箱挂钩（阶段 18）：把真实事件（主页访客 / 匿名心动 / 配对）
+   * 落到目录 DO 的滚动收件箱——对方不在线也能上线后在收件箱看到。
+   * 这是有意推翻阶段 17「单向心动不留存」的决定：当时不留存是因为房间
+   * 事件没有离线通道；现在有了全局收件箱（匿名、50 条滚动、只存名字
+   * 不存头像），留存反而让「有人心动了你」不再错过，且不泄露身份。
+   * fire-and-forget（仿 notifyOccupancy），失败只打日志，绝不影响主路径。
+   */
+  private notifyDirectoryInbox(
+    targetId: string,
+    entry: {
+      kind: "visit" | "liked_you" | "match"
+      name?: string
+      countryCode?: string
+      matchSlug?: string
+      matchWithName?: string
+    },
+  ): void {
+    const stub = this.env.ROOM_DIRECTORY.get(this.env.ROOM_DIRECTORY.idFromName("directory"))
+    this.state.waitUntil(
+      stub
+        .fetch("https://directory/notify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ visitorId: targetId, entry }),
+        })
+        .then(
+          () => undefined,
+          (error) => console.error("[inbox] 收件箱事件上报失败", error),
+        ),
+    )
   }
 
   /** 把当前会话数上报给房间目录，大厅列表据此展示在房人数。 */

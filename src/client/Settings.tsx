@@ -1,16 +1,32 @@
 /**
  * 设置面板（游客身份阶段）：随时可改的选填资料——头像、昵称、性别、年龄、
- * 工作、喜好、简介。不填也能聊天；昵称清空回到当前语言的游客名（短号不变）。
- * 全部存本地档案，保存后由上层广播给同房间的人。
+ * 工作、喜好、简介、技能、想找什么样的人、照片墙。不填也能聊天；昵称清空
+ * 回到当前语言的游客名（短号不变）。本地档案存 localStorage 并广播给同房间
+ * 的人；阶段 18 起保存时同步目录 DO 的全局档案（主页权威展示面）——上传的
+ * 新头像经 AI 审核（fail-closed：服务忙则头像暂不更新，文字字段照常保存）。
+ * 照片墙 6 槽即选即传（每槽独立接口，覆盖写），不等「保存」按钮。
  */
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { LanguageCode, Profile } from "../shared/types"
+import { MAX_PHOTOS } from "../shared/profile"
 import Avatar from "./Avatar"
-import { getVisitorId } from "./api"
-import { AVATAR_PRESET_COLORS, compressAvatar, displayNameOf, guestName, stripHtml } from "./profile"
+import { fetchUserPhotos, getVisitorId, saveMyProfile, savePhoto } from "./api"
+import {
+  AVATAR_PRESET_COLORS,
+  COUNTRY_CODES,
+  compressAvatar,
+  compressImage,
+  displayNameOf,
+  guestName,
+  regionName,
+  stripHtml,
+} from "./profile"
 import { t } from "./i18n"
 
 const GENDER_OPTIONS = ["", "male", "female", "other", "private"] as const
+
+/** 照片墙压缩档：最长边 800px 起、≤300k（与服务端 MAX_PHOTO_CHARS 对齐）。 */
+const PHOTO_COMPRESS = { sizes: [800, 640, 480], qualities: [0.8, 0.65, 0.5], maxChars: 300_000 }
 
 function genderOptionLabel(lang: LanguageCode, value: string): string {
   if (value === "male") return t(lang, "genderMale")
@@ -19,6 +35,9 @@ function genderOptionLabel(lang: LanguageCode, value: string): string {
   if (value === "private") return t(lang, "genderPrivate")
   return t(lang, "unsetOption")
 }
+
+/** 保存的全局同步结果：正常关闭，或留在面板上给原因。 */
+type SaveOutcome = "close" | "rejected" | "busy" | "failed"
 
 export default function Settings({
   profile,
@@ -36,12 +55,35 @@ export default function Settings({
   const [job, setJob] = useState(profile.job ?? "")
   const [hobbies, setHobbies] = useState(profile.hobbies ?? "")
   const [bio, setBio] = useState(profile.bio ?? "")
+  const [skills, setSkills] = useState(profile.skills ?? "")
+  const [goals, setGoals] = useState(profile.goals ?? "")
+  /** 国家/地区（阶段 18）：空串 = 自动探测；选了就永久覆盖探测结果。 */
+  const [country, setCountry] = useState(profile.countrySet ? (profile.countryCode ?? "") : "")
   const [avatar, setAvatar] = useState(profile.avatar ?? "")
   const [avatarError, setAvatarError] = useState(false)
   const [ageError, setAgeError] = useState<"invalid" | "too_young" | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
+  /** 保存中（全局同步要等 AI 审核，按钮禁用防重复提交）。 */
+  const [saving, setSaving] = useState(false)
+  /** 同步结果提示：rejected / busy / failed 留在面板上，成功直接关闭。 */
+  const [outcome, setOutcome] = useState<SaveOutcome | null>(null)
 
-  const fallbackName = guestName(lang, profile.guestSuffix)
+  /** 照片墙（阶段 18）：6 槽，null = 空。打开时拉一次服务端权威值。 */
+  const [photos, setPhotos] = useState<Array<string | null> | null>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoError, setPhotoError] = useState(false)
+  const photoFileRef = useRef<HTMLInputElement | null>(null)
+  const uploadSlotRef = useRef(0)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchUserPhotos(getVisitorId()).then((list) => {
+      if (!cancelled) setPhotos(list)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   async function pickAvatarFile(file: File | undefined) {
     if (!file) return
@@ -52,8 +94,49 @@ export default function Settings({
     else setAvatarError(true)
   }
 
-  function submit(e: React.FormEvent) {
+  async function pickPhotoFile(slot: number, file: File | undefined) {
+    if (!file) return
+    setPhotoError(false)
+    setPhotoBusy(true)
+    const data = await compressImage(file, PHOTO_COMPRESS)
+    if (!data) {
+      setPhotoBusy(false)
+      setPhotoError(true)
+      return
+    }
+    const result = await savePhoto(getVisitorId(), slot, data)
+    setPhotoBusy(false)
+    if (result.ok) {
+      setPhotos((prev) => {
+        const base = prev ?? Array.from({ length: MAX_PHOTOS }, () => null)
+        const next = [...base]
+        next[slot] = data
+        return next
+      })
+    } else {
+      setPhotoError(true)
+    }
+  }
+
+  async function removePhoto(slot: number) {
+    setPhotoBusy(true)
+    const result = await savePhoto(getVisitorId(), slot, null)
+    setPhotoBusy(false)
+    if (result.ok) {
+      setPhotos((prev) => {
+        const base = prev ?? Array.from({ length: MAX_PHOTOS }, () => null)
+        const next = [...base]
+        next[slot] = null
+        return next
+      })
+    } else {
+      setPhotoError(true)
+    }
+  }
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (saving) return
     // 年龄：可空；填写则必须是 13–120 的整数，小于 13 不给保存
     const trimmedAge = age.trim()
     let ageValue: number | undefined
@@ -65,6 +148,8 @@ export default function Settings({
       }
     }
     setAgeError(null)
+    setSaving(true)
+    setOutcome(null)
     const next: Profile = {
       ...profile,
       nickname: nickname.trim() ? nickname.trim().slice(0, 20) : undefined,
@@ -73,11 +158,53 @@ export default function Settings({
       job: stripHtml(job).trim().slice(0, 40) || undefined,
       hobbies: stripHtml(hobbies).trim().slice(0, 80) || undefined,
       bio: stripHtml(bio).trim().slice(0, 200) || undefined,
+      skills: stripHtml(skills).trim().slice(0, 80) || undefined,
+      goals: stripHtml(goals).trim().slice(0, 80) || undefined,
       avatar: avatar || undefined,
+      // 手动选了国家就锁定（边缘探测不再覆盖）；选「自动探测」交还探测，
+      // 保留已探测到的码，下次刷新 /api/geo 还会更新
+      countryCode: country || profile.countryCode,
+      countrySet: country ? true : undefined,
+    }
+    // 同步全局档案（主页权威展示面）：头像新图在这里过 AI 审核。
+    // rejected / busy / 网络失败时服务端保留旧头像，本地也回退并提示，
+    // 面板不关，让用户知道为什么头像没换成。
+    const sync = await saveMyProfile(getVisitorId(), {
+      displayName: displayNameOf(next),
+      ...(next.countryCode ? { countryCode: next.countryCode } : {}),
+      ...(next.gender ? { gender: next.gender } : {}),
+      ...(next.age !== undefined ? { age: next.age } : {}),
+      ...(next.job ? { job: next.job } : {}),
+      ...(next.hobbies ? { hobbies: next.hobbies } : {}),
+      ...(next.bio ? { bio: next.bio } : {}),
+      ...(next.skills ? { skills: next.skills } : {}),
+      ...(next.goals ? { goals: next.goals } : {}),
+      ...(next.avatar ? { avatar: next.avatar } : {}),
+    })
+    setSaving(false)
+    if (!sync.ok) {
+      setOutcome("failed")
+      return
+    }
+    if (sync.avatarStatus === "rejected" || sync.avatarStatus === "busy") {
+      // 被拒/服务忙：新头像都不落盘，本地回退到旧头像
+      setAvatar(profile.avatar ?? "")
+      onSave({ ...next, avatar: profile.avatar || undefined })
+      setOutcome(sync.avatarStatus === "rejected" ? "rejected" : "busy")
+      return
     }
     onSave(next)
     onClose()
   }
+
+  const outcomeText =
+    outcome === "rejected"
+      ? t(lang, "avatarRejected")
+      : outcome === "busy"
+        ? t(lang, "avatarModerationBusy")
+        : outcome === "failed"
+          ? t(lang, "profileSyncFailed")
+          : null
 
   return (
     <div className="overlay" onClick={onClose} role="presentation">
@@ -127,18 +254,65 @@ export default function Settings({
           </div>
         </div>
         {avatarError && <p className="settings-error">{t(lang, "avatarTooLarge")}</p>}
-        <p className="settings-hint">{t(lang, "avatarHint")}</p>
+        <p className="settings-hint">{t(lang, "avatarModerationHint")}</p>
+
+        {/* 照片墙（阶段 18）：6 槽即选即传，点空槽上传、点已传槽删除 */}
+        <div className="settings-row photo-wall-editor">
+          <span className="settings-label">{t(lang, "photoWallLabel")}</span>
+          <div className="photo-grid photo-grid--editor">
+            {(photos ?? Array.from({ length: MAX_PHOTOS }, () => null)).map((photo, index) =>
+              photo ? (
+                <button
+                  type="button"
+                  key={index}
+                  className="photo-cell photo-cell--remove"
+                  onClick={() => void removePhoto(index)}
+                  disabled={photoBusy}
+                  title={t(lang, "photoRemove")}
+                >
+                  <img src={photo} alt="" />
+                  <span aria-hidden="true">×</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  key={index}
+                  className="photo-cell photo-cell--empty"
+                  onClick={() => {
+                    uploadSlotRef.current = index
+                    photoFileRef.current?.click()
+                  }}
+                  disabled={photoBusy}
+                  title={t(lang, "photoAdd")}
+                >
+                  +
+                </button>
+              ),
+            )}
+          </div>
+          <input
+            ref={photoFileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              void pickPhotoFile(uploadSlotRef.current, e.target.files?.[0])
+              e.target.value = ""
+            }}
+          />
+        </div>
+        {photoError && <p className="settings-error">{t(lang, "photoSaveFailed")}</p>}
 
         <label className="settings-row">
           <span className="settings-label">{t(lang, "nicknameLabel")}</span>
           <input
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
-            placeholder={fallbackName}
+            placeholder={guestName(lang, profile.guestSuffix)}
             maxLength={20}
           />
         </label>
-        <p className="settings-hint">{t(lang, "nicknameHint", { name: fallbackName })}</p>
+        <p className="settings-hint">{t(lang, "nicknameHint", { name: guestName(lang, profile.guestSuffix) })}</p>
 
         <label className="settings-row">
           <span className="settings-label">{t(lang, "genderLabel")}</span>
@@ -146,6 +320,21 @@ export default function Settings({
             {GENDER_OPTIONS.map((value) => (
               <option key={value} value={value}>
                 {genderOptionLabel(lang, value)}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="settings-row">
+          <span className="settings-label">{t(lang, "countryLabel")}</span>
+          <select value={country} onChange={(e) => setCountry(e.target.value)}>
+            <option value="">
+              {t(lang, "countryAuto")}
+              {profile.countryCode ? ` (${regionName(lang, profile.countryCode)})` : ""}
+            </option>
+            {COUNTRY_CODES.map((code) => (
+              <option key={code} value={code}>
+                {regionName(lang, code)}
               </option>
             ))}
           </select>
@@ -181,8 +370,36 @@ export default function Settings({
           <textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={200} rows={3} />
         </label>
 
+        <label className="settings-row">
+          <span className="settings-label">{t(lang, "skillsLabel")}</span>
+          <input
+            value={skills}
+            onChange={(e) => setSkills(e.target.value)}
+            placeholder={t(lang, "skillsPlaceholder")}
+            maxLength={80}
+          />
+        </label>
+
+        <label className="settings-row">
+          <span className="settings-label">{t(lang, "goalsLabel")}</span>
+          <input
+            value={goals}
+            onChange={(e) => setGoals(e.target.value)}
+            placeholder={t(lang, "goalsPlaceholder")}
+            maxLength={80}
+          />
+        </label>
+
+        {outcomeText && (
+          <p className="settings-error" role="alert">
+            {outcomeText}
+          </p>
+        )}
+
         <span className="form-actions">
-          <button type="submit">{t(lang, "saveBtn")}</button>
+          <button type="submit" disabled={saving}>
+            {saving ? t(lang, "savingBtn") : t(lang, "saveBtn")}
+          </button>
           <button type="button" className="link" onClick={onClose}>
             {t(lang, "cancel")}
           </button>

@@ -24,6 +24,14 @@ export interface CreateRoomInput {
    * Worker 的 /api/rooms 会剥掉客户端请求里的这个字段，杜绝伪造。
    */
   system?: boolean
+  /**
+   * 私聊房成员索引（阶段 18）：仅 system 创建时可信（Worker 已剥掉客户端
+   * 请求里的同名字段）。目录据此写 mroom:{slug}，收件箱「私聊」段落靠它
+   * 列出我参与的心动私聊房；房间过期随 mroom 键一并清理。
+   */
+  members?: string[]
+  /** 与 members 一一对应的显示名快照（收件箱会话行显示对方名字用）。 */
+  memberNames?: string[]
 }
 
 /** GET /api/rooms 的响应。 */
@@ -60,3 +68,5 @@ export type RoomApiErrorCode =
   | "bg_too_large"
   /** 阶段 16：上传图片格式不合法 */
   | "bg_invalid"
+  /** 阶段 18：头像审核额度用尽（每 ID 每日 5 次 / 全站每日 300 次） */
+  | "quota_exhausted"

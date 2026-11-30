@@ -103,11 +103,22 @@ export function loadProfile(): Profile | null {
     const legacyName = typeof data.displayName === "string" ? data.displayName.trim() : ""
     const nickname = (data.nickname ?? "").toString().trim() || legacyName
     if (nickname) profile.nickname = nickname.slice(0, 20)
-    for (const key of ["countryCode", "avatar", "gender", "job", "hobbies", "bio"] as const) {
+    for (const key of [
+      "countryCode",
+      "avatar",
+      "gender",
+      "job",
+      "hobbies",
+      "bio",
+      "skills",
+      "goals",
+    ] as const) {
       const value = data[key]
       if (typeof value === "string" && value) profile[key] = value
     }
     if (typeof data.age === "number" && Number.isInteger(data.age)) profile.age = data.age
+    // 手动设定过国家/地区（阶段 18）：边缘探测不再覆盖
+    if (data.countrySet === true) profile.countrySet = true
     return profile
   } catch {
     return null
@@ -181,6 +192,24 @@ export function summarizeBio(bio: string, max = 80): string {
   const chars = Array.from(bio)
   if (chars.length <= max) return bio
   return `${chars.slice(0, max).join("")}…`
+}
+
+/**
+ * ISO 3166-1 alpha-2 全量国家/地区码（阶段 18 手动设定用）。显示名不走
+ * 五语言翻译表，直接用 Intl.DisplayNames 按界面语言本地化（现代浏览器都支持）。
+ */
+const COUNTRY_CODE_SOURCE =
+  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW"
+
+export const COUNTRY_CODES: string[] = COUNTRY_CODE_SOURCE.split(" ")
+
+/** 国家/地区码 → 界面语言的本地化名称（识别失败退回码本身）。 */
+export function regionName(language: LanguageCode, code: string): string {
+  try {
+    return new Intl.DisplayNames([language], { type: "region" }).of(code.toUpperCase()) ?? code
+  } catch {
+    return code
+  }
 }
 
 /** 压缩参数：尺寸档（最长边 px）、质量档、dataURL 长度上限。 */

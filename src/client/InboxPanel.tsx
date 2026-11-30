@@ -1,0 +1,157 @@
+/**
+ * 全局收件箱（阶段 18）：任意页面右上角的信封按钮 + 未读角标，点开是
+ * 两段式面板——上半是真实事件通知（主页访客 / 匿名心动 / 配对成功，目录
+ * DO 滚动保留 50 条），下半是「私聊」段落（我参与的心动私聊房，进入即
+ * 跳房间）。30 秒轮询维持角标新鲜；聊天页收到 visit/liked_you/match 推送
+ * 时由父组件递增 ping 触发即时刷新。打开面板即把已读水位推到当前时刻。
+ */
+import { useCallback, useEffect, useState } from "react"
+import type { InboxEntry } from "../shared/types"
+import type { LanguageCode } from "../shared/types"
+import { fetchInbox, getVisitorId, markInboxRead } from "./api"
+import { flagEmoji } from "./profile"
+import { t } from "./i18n"
+
+const POLL_MS = 30_000
+
+/** 信封按钮：未读数 > 0 时带角标。 */
+function EnvelopeButton({
+  language,
+  unread,
+  onOpen,
+}: {
+  language: LanguageCode
+  unread: number
+  onOpen: () => void
+}) {
+  return (
+    <button className="inbox-btn toggle invite" onClick={onOpen} aria-label={t(language, "inboxTitle")}>
+      ✉
+      {unread > 0 && <span className="inbox-badge">{unread > 9 ? "9+" : unread}</span>}
+    </button>
+  )
+}
+
+function entryText(language: LanguageCode, entry: InboxEntry): string {
+  if (entry.kind === "visit") return t(language, "inboxVisit", { name: entry.name })
+  if (entry.kind === "liked_you") return t(language, "inboxLikedYou")
+  return t(language, "inboxMatch", { name: entry.matchWithName || entry.name })
+}
+
+export default function InboxPanel({
+  language,
+  onEnterRoom,
+  ping = 0,
+}: {
+  language: LanguageCode
+  /** 进入心动私聊房（父组件负责关闭面板 / 导航）。 */
+  onEnterRoom: (slug: string) => void
+  /** 外部事件信号：值变化即重拉（聊天页收到推送时 +1）。 */
+  ping?: number
+}) {
+  const [open, setOpen] = useState(false)
+  const [unread, setUnread] = useState(0)
+  const [entries, setEntries] = useState<InboxEntry[] | null>(null)
+  const [conversations, setConversations] = useState<
+    Array<{ slug: string; withName: string; createdAt: number }>
+  >([])
+
+  const refresh = useCallback(async () => {
+    const data = await fetchInbox(getVisitorId())
+    if (data) {
+      setUnread(data.unread)
+      setEntries(data.entries)
+      setConversations(data.conversations)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refresh()
+    const timer = setInterval(() => void refresh(), POLL_MS)
+    return () => clearInterval(timer)
+  }, [refresh])
+
+  // 聊天页的 WS 推送（访客/心动/配对）触发即时刷新，不等下一轮轮询
+  useEffect(() => {
+    if (ping > 0) void refresh()
+  }, [ping, refresh])
+
+  async function openPanel() {
+    setOpen(true)
+    // 打开即已读：角标清零（水位在服务端，刷新后 unread=0）
+    setUnread(0)
+    await markInboxRead(getVisitorId())
+    await refresh()
+  }
+
+  return (
+    <>
+      <EnvelopeButton language={language} unread={unread} onOpen={() => void openPanel()} />
+      {open && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false)
+          }}
+        >
+          <div className="inbox-panel" role="dialog" aria-label={t(language, "inboxTitle")}>
+            <h2>{t(language, "inboxTitle")}</h2>
+            <div className="inbox-section">
+              {entries === null ? null : entries.length === 0 ? (
+                <p className="inbox-empty">{t(language, "inboxEmpty")}</p>
+              ) : (
+                entries.map((entry) => (
+                  <div className="inbox-row" key={entry.id}>
+                    <span className="inbox-kind" aria-hidden="true">
+                      {entry.kind === "match" ? "♥" : entry.kind === "liked_you" ? "💐" : "👀"}
+                    </span>
+                    <span className="inbox-text">{entryText(language, entry)}</span>
+                    {entry.countryCode && flagEmoji(entry.countryCode) ? (
+                      <span className="flag">{flagEmoji(entry.countryCode)}</span>
+                    ) : null}
+                    <span className="inbox-time">
+                      {new Date(entry.at).toLocaleString(language, {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+            {conversations.length > 0 && (
+              <div className="inbox-section inbox-section--chats">
+                <h3>{t(language, "inboxChats")}</h3>
+                {conversations.map((conversation) => (
+                  <div className="inbox-row inbox-row--chat" key={conversation.slug}>
+                    <span className="inbox-kind" aria-hidden="true">
+                      ♥
+                    </span>
+                    <span className="inbox-text">{t(language, "inboxChatWith", { name: conversation.withName })}</span>
+                    <button
+                      type="button"
+                      className="inbox-enter"
+                      onClick={() => {
+                        setOpen(false)
+                        onEnterRoom(conversation.slug)
+                      }}
+                    >
+                      {t(language, "enterMatchRoom")}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="form-actions">
+              <button type="button" className="link" onClick={() => setOpen(false)}>
+                {t(language, "closeBtn")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

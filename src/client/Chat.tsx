@@ -16,6 +16,7 @@ import type {
   RoomMemberProfile,
 } from "../shared/types"
 import Avatar from "./Avatar"
+import InboxPanel from "./InboxPanel"
 import ProfileCard from "./ProfileCard"
 import ProfileHome from "./ProfileHome"
 import { getVisitorId, updateRoomTheme, uploadRoomBackground } from "./api"
@@ -297,6 +298,8 @@ export default function Chat({
   const [visitors, setVisitors] = useState<ProfileVisitEntry[] | null>(null)
   const [matchInvite, setMatchInvite] = useState<MatchRoomInvite | null>(null)
   const [pendingMatch, setPendingMatch] = useState<MatchRoomInvite | null>(null)
+  /** 收件箱刷新信号（阶段 18）：收到 visit/liked_you/match 推送时 +1，信封角标即时更新。 */
+  const [inboxPing, setInboxPing] = useState(0)
 
   // 切换语言（界面小修复）：清掉旧语言的译文缓存并把游标重置为 -1，
   // 随后 socket effect（依赖 language）重连时 join 不带 lastSeq，
@@ -418,6 +421,7 @@ export default function Chat({
       } else if (event.type === "profile_visit") {
         // 有人看了我的主页（阶段 17）：轻提示几秒后自动消失
         setVisitToast(event.visit.viewerName)
+        setInboxPing((n) => n + 1)
       } else if (event.type === "profile_visits") {
         setVisitors(event.visits)
       } else if (event.type === "liked") {
@@ -429,9 +433,11 @@ export default function Chat({
       } else if (event.type === "liked_you") {
         // 有人心动了你（匿名）：实时轻提示，不给名字，相互心动才公开身份
         setLikedYouToast(true)
+        setInboxPing((n) => n + 1)
       } else if (event.type === "match") {
         // 相互心动（阶段 17）：弹层 + 进入私聊房
         setMatchInvite(event.match)
+        setInboxPing((n) => n + 1)
       } else if (event.type === "error") {
         setServerError(serverErrorMessage(language, event.code))
       }
@@ -565,9 +571,11 @@ export default function Chat({
     })
   }
 
-  /** 资料卡数据：优先房内档案缓存；自己退回本地档案。 */
+  /** 资料卡数据：优先房内档案缓存；自己退回本地档案（join 回执前也能开自己主页）。 */
   function memberForCard(userId: string): RoomMemberProfile | null {
-    if (userId === myUserId) return members[userId] ?? memberOf(profile, userId)
+    if (userId === myUserId || (myUserId === null && userId === getVisitorId())) {
+      return members[userId] ?? memberOf(profile, userId)
+    }
     return members[userId] ?? null
   }
 
@@ -691,6 +699,8 @@ export default function Chat({
         <span className="header-right">
           <ThemeToggle language={language} />
           <LanguageSwitcher language={language} onChange={onLanguageChange} />
+          {/* 全局收件箱（阶段 18）：信封 + 未读角标，面板见下方 */}
+          <InboxPanel language={language} ping={inboxPing} onEnterRoom={enterMatchRoom} />
           {/* 背景入口（审阅修订）：所有个人房间（非官方）人人可换，
               不再限于房主；官方房间没有此入口 */}
           {room.kind === "user" && (
@@ -698,8 +708,12 @@ export default function Chat({
               {t(language, "bgChangeBtn")}
             </button>
           )}
-          <button className="toggle invite" onClick={onOpenSettings}>
-            {t(language, "settingsBtn")}
+          {/* 「我的」（阶段 18）：进展示页（谁看都一样），编辑入口在展示页内 */}
+          <button
+            className="toggle invite"
+            onClick={() => setHomeUserId(myUserId ?? getVisitorId())}
+          >
+            {t(language, "meBtn")}
           </button>
           <button className="toggle invite" onClick={copyInvite}>
             {inviteCopied ? t(language, "inviteCopied") : t(language, "inviteBtn")}
