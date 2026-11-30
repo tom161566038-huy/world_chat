@@ -55,6 +55,8 @@ export default function Rooms({
 }: RoomsProps) {
   const lang: LanguageCode = profile.language
   const [occupancy, setOccupancy] = useState<Record<string, number>>({})
+  /** 阶段 21：slug → AI 氛围一句话；缺省/失败不挡列表。 */
+  const [vibes, setVibes] = useState<Record<string, string>>({})
   const [userRooms, setUserRooms] = useState<Room[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
@@ -74,6 +76,7 @@ export default function Rooms({
     if (data) {
       setUserRooms(data.rooms)
       setOccupancy(data.occupancy)
+      setVibes(data.vibes ?? {})
       setLoadFailed(false)
     } else {
       setLoadFailed(true)
@@ -137,6 +140,7 @@ export default function Rooms({
   function roomRow(room: Room, titleText: string, topicText: string, meta?: string) {
     const count = occupancy[room.slug] ?? 0
     const isHot = count > 0
+    const vibe = vibes[room.slug]
     // 自建房主题封面：列表 API 带 theme，用缩略图虚化透出（上传大图只在房内）
     const cover = room.theme ? `url(/themes/${room.theme}-thumb.jpg)` : undefined
     const rowClass = [
@@ -163,6 +167,7 @@ export default function Rooms({
               ) : null}
             </span>
             <span className="room-topic">{topicText}</span>
+            {vibe ? <span className="room-vibe">{vibe}</span> : null}
             <span className="room-meta">
               <span
                 className={isHot ? "occ-badge occ-badge--live" : "occ-badge occ-badge--empty"}

@@ -9,7 +9,9 @@ import type { AvatarStatus, GlobalProfile } from "../shared/types"
 import { RoomDirectoryDurableObject } from "./rooms/RoomDirectoryDurableObject"
 import { RoomDurableObject } from "./rooms/RoomDurableObject"
 import { moderateAvatar } from "./moderation/avatarAi"
+import { summarizeRoomVibe, type VibeSampleMessage } from "./rooms/vibeAi"
 import type { TranslateEnv } from "./translate/provider"
+import type { RoomsListResponse } from "../shared/roomDirectory"
 
 export { RoomDurableObject, RoomDirectoryDurableObject }
 
@@ -28,6 +30,76 @@ export interface Env extends TranslateEnv {
 /** 目录 DO 是单一实例，固定名字即可。 */
 function directoryStub(env: Env): DurableObjectStub {
   return env.ROOM_DIRECTORY.get(env.ROOM_DIRECTORY.idFromName("directory"))
+}
+
+/** 氛围摘要：只抽检当前 ≥3 人的热门房。 */
+const VIBE_HOT_MIN_OCCUPANCY = 3
+/** 至少几条消息才值得调 AI（空房闲聊门槛）。 */
+const VIBE_MIN_MESSAGES = 3
+/** 单次列表请求最多串行刷新几间房，避免 waitUntil 拖太久。 */
+const VIBE_REFRESH_BATCH = 3
+
+/**
+ * 房间列表返回后异步刷新热门房氛围摘要（阶段 21）。
+ * fail-soft：任何错误只打日志，绝不影响已返回的列表响应。
+ * 闸门：occupancy≥3 → 有足够原文 → 目录 vibe-begin（30min + 日帽 50）→ glm。
+ */
+async function refreshHotRoomVibes(env: Env, list: RoomsListResponse): Promise<void> {
+  if (!env.AI) return
+  // 只抽公开列表可见的房（内置 + 列表里的自建）；私密心动房即使有人数也不烧额度
+  const publicSlugs = new Set<string>([
+    ...BUILTIN_ROOM_IDS,
+    ...list.rooms.map((room) => room.slug),
+  ])
+  const hot = Object.entries(list.occupancy)
+    .filter(
+      ([slug, count]) =>
+        publicSlugs.has(slug) && typeof count === "number" && count >= VIBE_HOT_MIN_OCCUPANCY,
+    )
+    .sort((a, b) => b[1] - a[1])
+    .map(([slug]) => slug)
+  if (hot.length === 0) return
+
+  let refreshed = 0
+  for (const slug of hot) {
+    if (refreshed >= VIBE_REFRESH_BATCH) break
+    try {
+      const sampleRes = await env.ROOM.get(env.ROOM.idFromName(slug)).fetch(
+        "https://room/vibe-sample",
+      )
+      if (!sampleRes.ok) continue
+      const sample = (await sampleRes.json().catch(() => null)) as {
+        messages?: VibeSampleMessage[]
+      } | null
+      const messages = Array.isArray(sample?.messages) ? sample.messages : []
+      if (messages.length < VIBE_MIN_MESSAGES) continue
+
+      const begin = await directoryStub(env).fetch("https://directory/vibe-begin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug }),
+      })
+      if (begin.status === 429) break // 全站日帽用尽，后面的房也不再试
+      if (!begin.ok) continue // 409 节流 / 404 等：跳过该房
+
+      refreshed += 1
+      try {
+        const text = await summarizeRoomVibe(env.AI, messages)
+        await directoryStub(env).fetch("https://directory/vibe", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ slug, text }),
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        console.error("[vibe] 摘要生成失败", slug, message.slice(0, 200))
+        // begin 已推进 refreshedAt，旧文案继续展示
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      console.error("[vibe] 刷新编排失败", slug, message.slice(0, 200))
+    }
+  }
 }
 
 /**
@@ -298,7 +370,7 @@ async function lookupClientIpCountry(ip: string): Promise<string | null> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
 
     if (url.pathname === "/ws") {
@@ -390,7 +462,25 @@ export default {
       })
     }
     if (url.pathname === "/api/rooms" && request.method === "GET") {
-      return directoryStub(env).fetch("https://directory/list")
+      // 阶段 21：列表立刻返回（含已有 vibes）；热门房摘要刷新丢进 waitUntil，
+      // AI 挂了也不挡大厅——下次列表轮询再带上新文案。
+      const listResponse = await directoryStub(env).fetch("https://directory/list")
+      if (listResponse.ok) {
+        try {
+          const list = (await listResponse.clone().json()) as RoomsListResponse
+          ctx.waitUntil(
+            refreshHotRoomVibes(env, list).catch((error) => {
+              console.error(
+                "[vibe] waitUntil 失败",
+                error instanceof Error ? error.message : String(error),
+              )
+            }),
+          )
+        } catch {
+          // clone/json 失败就跳过刷新，列表本身照常返回
+        }
+      }
+      return listResponse
     }
     const roomMatch = /^\/api\/room\/([a-z0-9]+)$/.exec(url.pathname)
     if (roomMatch && request.method === "GET") {

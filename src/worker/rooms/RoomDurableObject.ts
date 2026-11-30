@@ -342,6 +342,10 @@ export class RoomDurableObject implements DurableObject {
           !!userId && [...this.sessions.values()].some((s) => s.userId === userId)
         return Response.json({ member })
       }
+      // 阶段 21：氛围摘要抽样——只回最近几条原文，仅 Worker 内部调用。
+      if (new URL(request.url).pathname === "/vibe-sample" && request.method === "GET") {
+        return this.vibeSample()
+      }
       return new Response("Expected WebSocket", { status: 426 })
     }
 
@@ -1371,6 +1375,19 @@ export class RoomDurableObject implements DurableObject {
       limit,
     })
     return this.withSeq(entries).reverse()
+  }
+
+  /**
+   * GET /vibe-sample（阶段 21）：给 Worker 氛围摘要用的原文抽样。
+   * 最多 12 条、单条原文 ≤120 字；没有消息就回空数组（Worker 不烧额度）。
+   */
+  private async vibeSample(): Promise<Response> {
+    const history = await this.recentMessages(12)
+    const messages = history.map(({ message }) => ({
+      senderName: message.senderName.slice(0, 20),
+      text: message.sourceText.trim().slice(0, 120),
+    })).filter((m) => m.text.length > 0)
+    return Response.json({ messages })
   }
 
   /**

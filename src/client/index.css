@@ -561,6 +561,19 @@ h1 {
   gap: 6px;
 }
 
+/* 阶段 21：AI 氛围一句话（列表封面）；叠在阶段 20 虚化封面上 */
+.room-vibe {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
 .room-topic {
   font-size: 13px;
   color: var(--ink-secondary);

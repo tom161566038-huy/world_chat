@@ -1,4 +1,10 @@
-import type { CreateRoomInput, OccupancyUpdate, RoomApiErrorCode, RoomsListResponse } from "../../shared/roomDirectory"
+import type {
+  CreateRoomInput,
+  OccupancyUpdate,
+  RoomApiErrorCode,
+  RoomVibeRecord,
+  RoomsListResponse,
+} from "../../shared/roomDirectory"
 import {
   IMAGE_DATA_URL_PATTERN,
   MAX_AVATAR_DATAURL_CHARS,
@@ -102,7 +108,9 @@ const TFAIL_PREFIX = "tfail:"
  * - modq:{美东日}:{visitorId} / modg:{美东日} → 头像审核额度（5/日/人、
  *   300/日全局，与翻译共享 Workers AI 免费 10k Neurons，最坏占比 ~10%）；
  * - modlog:{时间戳}:{id} → 审核日志（verdict + 图片描述），滚动 200 条，
- *   管理员经 /admin/avatars 只读查看。
+ *   管理员经 /admin/avatars 只读查看；
+ * - vibe:{slug} → RoomVibeRecord（阶段 21 氛围摘要缓存）；
+ * - vibeq:{美东日} → 氛围摘要 AI 调用日计数（全站 ≤50，与 modg 隔离）。
  */
 const USER_PREFIX = "user:"
 const PHOTO_PREFIX = "photo:"
@@ -114,6 +122,8 @@ const PHRATE_PREFIX = "phrate:"
 const MODQ_PREFIX = "modq:"
 const MODG_PREFIX = "modg:"
 const MODLOG_PREFIX = "modlog:"
+const VIBE_PREFIX = "vibe:"
+const VIBEQ_PREFIX = "vibeq:"
 
 /**
  * 星币钱包（阶段 19A）：懒创建，老用户首次读全零默认态，无迁移。
@@ -163,6 +173,12 @@ const AVATAR_REVIEWS_PER_USER_DAILY = 5
 const AVATAR_REVIEWS_GLOBAL_DAILY = 300
 /** 审核日志滚动保留条数。 */
 const MAX_MODLOG = 200
+/**
+ * 氛围摘要（阶段 21）：每房至少隔 30 分钟才可再调 AI；全站每日 ≤50 次
+ * （与头像审核 modg 计数隔离，仍共享 Neurons 池）。
+ */
+const VIBE_REFRESH_MIN_MS = 30 * 60 * 1000
+const VIBE_AI_DAILY_CAP = 50
 /** 每人钱包流水滚动保留条数（新的顶掉旧的）；读回最近 20 条。 */
 const MAX_BALHIST = 50
 const WALLET_HISTORY_READ = 20
@@ -293,6 +309,9 @@ export class RoomDirectoryDurableObject implements DurableObject {
       return this.markInboxRead(request)
     }
     if (request.method === "POST" && url.pathname === "/mod-quota") return this.modQuota(request)
+    // 氛围摘要（阶段 21）：只由 Worker 内部编排调用（目录无公网入口）
+    if (request.method === "POST" && url.pathname === "/vibe-begin") return this.vibeBegin(request)
+    if (request.method === "POST" && url.pathname === "/vibe") return this.vibePut(request)
     // 星币钱包（阶段 19A）：只由 Worker 转发，visitorId 即凭证
     if (request.method === "GET" && url.pathname === "/wallet") {
       return this.wallet(url.searchParams.get("visitorId") ?? "")
@@ -447,12 +466,21 @@ export class RoomDirectoryDurableObject implements DurableObject {
     for (const [key, count] of occupancyEntries) {
       if (typeof count === "number" && count > 0) occupancy[key.slice(OCC_PREFIX.length)] = count
     }
+    // 氛围摘要：只回已有文案；刷新编排在 Worker waitUntil 里做，不挡列表
+    const vibeEntries = await this.state.storage.list<RoomVibeRecord>({ prefix: VIBE_PREFIX })
+    const vibes: Record<string, string> = {}
+    for (const [key, record] of vibeEntries) {
+      if (record && typeof record.text === "string" && record.text.trim()) {
+        vibes[key.slice(VIBE_PREFIX.length)] = record.text.trim()
+      }
+    }
     const response: RoomsListResponse = {
       // 私密心动房（阶段 17）不进公开列表，只靠 /r/<slug> 直链进
       rooms: [...entries.values()]
         .filter((room) => !room.private)
         .sort((a, b) => b.createdAt - a.createdAt),
       occupancy,
+      vibes,
     }
     return json(response)
   }
@@ -665,6 +693,8 @@ export class RoomDirectoryDurableObject implements DurableObject {
             this.state.storage.delete(`${CREATOR_PREFIX}${room.slug}`),
             // 阶段 18：心动私聊房的成员索引随房一并清理
             this.state.storage.delete(`${MROOM_PREFIX}${room.slug}`),
+            // 阶段 21：氛围摘要随房清理
+            this.state.storage.delete(`${VIBE_PREFIX}${room.slug}`),
           ]),
         ),
       )
@@ -1534,6 +1564,73 @@ export class RoomDirectoryDurableObject implements DurableObject {
       matchWithName: myName,
     })
     return json({ ok: true, slug }, 201)
+  }
+
+  /**
+   * POST /vibe-begin：氛围摘要刷新闸门（阶段 21）。Worker 在调 AI 前调用。
+   * - 单房 30 分钟节流（含上次失败）→ 409 rate_limited；
+   * - 全站每日 AI 调用 ≤50（美东日界，键 vibeq，与头像 modg 隔离）→ 429；
+   * - 通过则推进 refreshedAt（保留旧 text），返回 204。
+   */
+  private async vibeBegin(request: Request): Promise<Response> {
+    let body: { slug?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const slug = (body.slug ?? "").trim()
+    if (!slug) return errorResponse("bad_request", 400)
+    // 只接受内置或仍活跃的自建房，防灌键
+    if (!BUILTIN_ROOM_IDS.has(slug) && !(await this.validUserRoom(slug))) {
+      return errorResponse("not_found", 404)
+    }
+    const now = Date.now()
+    const vibeKey = `${VIBE_PREFIX}${slug}`
+    const existing = await this.state.storage.get<RoomVibeRecord>(vibeKey)
+    if (existing && now - existing.refreshedAt < VIBE_REFRESH_MIN_MS) {
+      return errorResponse("rate_limited", 409)
+    }
+    const date = easternDateKey(now)
+    const quotaKey = `${VIBEQ_PREFIX}${date}`
+    const used = (await this.state.storage.get<number>(quotaKey)) ?? 0
+    if (used >= VIBE_AI_DAILY_CAP) return errorResponse("quota_exhausted", 429)
+
+    await this.state.storage.put(quotaKey, used + 1)
+    // 顺手删前一日额度键（美东日界滚动）
+    await this.state.storage.delete(`${VIBEQ_PREFIX}${easternDateKey(now - 86_400_000)}`)
+    const next: RoomVibeRecord = {
+      text: existing?.text ?? "",
+      refreshedAt: now,
+    }
+    await this.state.storage.put(vibeKey, next)
+    return new Response(null, { status: 204 })
+  }
+
+  /**
+   * POST /vibe：写入成功生成的摘要文案。失败路径不调用本接口——
+   * vibe-begin 已推进 refreshedAt，旧 text 继续对外展示。
+   */
+  private async vibePut(request: Request): Promise<Response> {
+    let body: { slug?: string; text?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const slug = (body.slug ?? "").trim()
+    const text = typeof body.text === "string" ? body.text.trim().slice(0, 80) : ""
+    if (!slug || !text) return errorResponse("bad_request", 400)
+    if (!BUILTIN_ROOM_IDS.has(slug) && !(await this.validUserRoom(slug))) {
+      return errorResponse("not_found", 404)
+    }
+    const existing = await this.state.storage.get<RoomVibeRecord>(`${VIBE_PREFIX}${slug}`)
+    const record: RoomVibeRecord = {
+      text,
+      refreshedAt: existing?.refreshedAt ?? Date.now(),
+    }
+    await this.state.storage.put(`${VIBE_PREFIX}${slug}`, record)
+    return new Response(null, { status: 204 })
   }
 
   /**

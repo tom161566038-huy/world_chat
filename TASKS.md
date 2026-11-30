@@ -710,3 +710,36 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
 - 两人进房后对应卡显示「火/Hot」并排到分类顶部
 - 自建巴黎主题房「烟雾测试咖啡馆」卡片可见虚化封面透出，文案可读
 
+## 阶段 21：AI 房间氛围摘要（已完成）
+
+产品默认（Yang 拍板可先按此开工，后续可调）：
+- 只抽检当前 ≥3 人在房的热门房；
+- 每房刷新间隔 ≥30 分钟；
+- 全站氛围摘要 AI 调用日帽 ≤50（美东日界），与头像审核计数隔离
+  （共享 Neurons 池，键 `vibeq:` vs `modg:`）；
+- 房间列表封面一句短文案（模型跟会话主语言走；UI 铬不另造文案键）；
+- fail-soft：AI 失败绝不挡房间列表；
+- 只用 Workers AI 免费层 `@cf/zai-org/glm-4.7-flash`；
+- 不改 `src/shared/protocol.ts`，新能力走 HTTP；DO SQLite only。
+
+- [x] 目录 DO：`vibe:{slug}` 缓存 + `vibeq:{日}` 日帽；`/vibe-begin` /
+      `/vibe`；列表带 `vibes`；过期房清 vibe 键
+- [x] Room DO：`GET /vibe-sample` 原文抽样
+- [x] Worker：`GET /api/rooms` waitUntil 刷新热门房摘要
+- [x] 前端：房间行 `.room-vibe` 一句话（叠在阶段 20 卡片：火标 + 虚化底）
+- [x] 验证 typecheck/build；合入 main 并部署
+
+落地说明（阶段 21）：
+
+- 抽样：公开房（内置 + 列表自建，排除 private）且 occupancy≥3；
+  先 `GET room/vibe-sample`（最近 ≤12 条原文），不足 3 条不调 AI、不占日帽。
+- 闸门：`POST directory/vibe-begin` 原子推进 `refreshedAt` + 递增
+  `vibeq:{美东日}`（≤50）；30 分钟内 409；日帽尽 429。与头像
+  `modg:` 完全隔离。AI 失败仍保留旧 `text`，只靠 refreshedAt 节流。
+- 生成：`src/worker/rooms/vibeAi.ts` → glm-4.7-flash，一句 ≤60 码点，
+  跟会话主语言；成功后 `POST /vibe` 写文案。
+- 列表：`GET /api/rooms` 立刻回 `vibes`；刷新丢 `ctx.waitUntil`，
+  单次最多串行 3 房，失败只打日志。
+- 前端：`Rooms.tsx` / 首页热门长条卡 `.room-vibe`；sw.js → v6。
+  protocol.ts 未动。
+
