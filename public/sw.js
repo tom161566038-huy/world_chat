@@ -2,8 +2,8 @@
 // - 页面导航：网络优先，断网时回退到缓存的应用壳，再不行给离线页
 // - 静态资源（/assets/、图标等带哈希/不变的文件）：缓存优先 + 后台更新
 // - 不缓存 WebSocket 和跨域请求；离线发消息/翻译不在本阶段范围
-// v5：阶段 20 房间卡片改版；v6：阶段 21 氛围摘要一句话，升缓存名让旧客户端换新壳
-const CACHE = "worldchat-shell-v6"
+// v5：阶段 20 房间卡片改版；v6：阶段 21 氛围摘要；v7：阶段 22 我的页改版
+const CACHE = "worldchat-shell-v7"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

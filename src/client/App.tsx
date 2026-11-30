@@ -233,6 +233,7 @@ export default function App() {
           profile={profile}
           onOpenSettings={() => setSettingsOpen(true)}
           onResetProfile={resetIdentity}
+          onProfileChange={setProfile}
         />
       )
     } else if (route.name === "buddies") {

@@ -217,10 +217,17 @@ export default function Settings({
       >
         <h2>{t(lang, "settingsTitle")}</h2>
 
+        {/* 头像圈本身即上传入口（阶段 22）：不摆「头像」文案标签；预设色与重置仍保留。 */}
         <div className="settings-row avatar-row">
-          <span className="settings-label">{t(lang, "avatarLabel")}</span>
           <div className="avatar-editor">
-            <Avatar avatar={avatar} seed={getVisitorId()} label={displayNameOf(profile)} size={48} />
+            <Avatar
+              avatar={avatar}
+              seed={getVisitorId()}
+              label={displayNameOf(profile)}
+              size={64}
+              onClick={() => fileRef.current?.click()}
+              title={t(lang, "avatarUpload")}
+            />
             <div className="avatar-presets">
               {AVATAR_PRESET_COLORS.map((color) => (
                 <button
