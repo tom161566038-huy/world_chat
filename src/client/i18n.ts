@@ -305,6 +305,13 @@ interface Strings {
   errDailyLimit: string
   errGreetAnswered: string
   errAlreadyFollowing: string
+  // 我的页 HelloTalk 风改版（阶段 22）
+  meFollowingCount: string // {count}
+  meFollowersCount: string // {count}
+  meStatStreak: string
+  meStatLikedYou: string
+  meFeedRow: string
+  feedNeedProfile: string
 }
 
 const STRINGS: Record<string, Strings> = {
@@ -536,6 +543,12 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "今天的发帖数用完了（每天 5 帖），明天再来",
     errGreetAnswered: "这条招呼已经回应过了",
     errAlreadyFollowing: "已经关注过 TA 了",
+    meFollowingCount: "{count} 正在关注",
+    meFollowersCount: "{count} 粉丝",
+    meStatStreak: "连胜天数",
+    meStatLikedYou: "心动你的人",
+    meFeedRow: "动态",
+    feedNeedProfile: "完善个人资料后才能发动态，现在可以先浏览。",
     meBtn: "我的",
     skillsLabel: "技能",
     skillsPlaceholder: "一句话介绍你能做什么",
@@ -786,6 +799,12 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "You've used up today's posts (5 per day) — come back tomorrow",
     errGreetAnswered: "This greeting was already answered",
     errAlreadyFollowing: "You already follow them",
+    meFollowingCount: "{count} following",
+    meFollowersCount: "{count} followers",
+    meStatStreak: "Streak days",
+    meStatLikedYou: "Liked you",
+    meFeedRow: "Moments",
+    feedNeedProfile: "Finish your profile to post. You can still browse.",
     meBtn: "Me",
     skillsLabel: "Skills",
     skillsPlaceholder: "In one line, what you're good at",
@@ -1037,6 +1056,12 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "今日の投稿枠（5 件）を使い切りました。また明日",
     errGreetAnswered: "このあいさつはすでに返信済みです",
     errAlreadyFollowing: "すでにフォローしています",
+    meFollowingCount: "{count} フォロー中",
+    meFollowersCount: "{count} フォロワー",
+    meStatStreak: "連続日数",
+    meStatLikedYou: "気になった人",
+    meFeedRow: "タイムライン",
+    feedNeedProfile: "プロフィールを整えてから投稿できます。閲覧はできます。",
     meBtn: "マイページ",
     skillsLabel: "スキル",
     skillsPlaceholder: "得意なことを一行で",
@@ -1287,6 +1312,12 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "Has agotado las publicaciones de hoy (5 al día); vuelve mañana",
     errGreetAnswered: "Este saludo ya fue respondido",
     errAlreadyFollowing: "Ya lo sigues",
+    meFollowingCount: "{count} siguiendo",
+    meFollowersCount: "{count} seguidores",
+    meStatStreak: "Días de racha",
+    meStatLikedYou: "Les gustas",
+    meFeedRow: "Momentos",
+    feedNeedProfile: "Completa tu perfil para publicar. Aún puedes leer.",
     meBtn: "Yo",
     skillsLabel: "Habilidades",
     skillsPlaceholder: "En una línea, en qué eres bueno",
@@ -1537,6 +1568,12 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "Vous avez épuisé vos publications du jour (5 par jour) — à demain",
     errGreetAnswered: "Ce bonjour a déjà reçu une réponse",
     errAlreadyFollowing: "Vous vous êtes déjà abonné à cette personne",
+    meFollowingCount: "{count} abonnements",
+    meFollowersCount: "{count} abonnés",
+    meStatStreak: "Jours de série",
+    meStatLikedYou: "Ont un coup de cœur",
+    meFeedRow: "Moments",
+    feedNeedProfile: "Complétez votre profil pour publier. Vous pouvez déjà lire.",
     meBtn: "Moi",
     skillsLabel: "Compétences",
     skillsPlaceholder: "En une ligne, ce que vous savez faire",

@@ -8,7 +8,8 @@ import { useCallback, useEffect, useState } from "react"
 import type { FeedPost } from "../shared/types"
 import type { LanguageCode, Profile } from "../shared/types"
 import { createPost, deletePost, fetchFeed, getVisitorId } from "./api"
-import { displayNameOf, flagEmoji } from "./profile"
+import { displayNameOf, flagEmoji, hasCompletedProfile } from "./profile"
+import { navigate, tabPath } from "./router"
 import { t } from "./i18n"
 
 interface FeedPageProps {
@@ -31,6 +32,8 @@ function postTime(language: LanguageCode, at: number): string {
 export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
   const lang: LanguageCode = profile.language
   const myId = getVisitorId()
+  /** 未完善资料的游客：只读动态，隐藏发帖框（阶段 22）。 */
+  const canPost = hasCompletedProfile(profile)
   const [posts, setPosts] = useState<FeedPost[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [text, setText] = useState("")
@@ -56,6 +59,7 @@ export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
   }, [note])
 
   async function submit(): Promise<void> {
+    if (!canPost) return
     const body = text.trim()
     if (!body || busy) return
     setBusy(true)
@@ -85,29 +89,38 @@ export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
   return (
     <main className="setup">
       <h1>{t(lang, "tabFeed")}</h1>
-      <div className="feed-composer">
-        <textarea
-          className="feed-composer-input"
-          value={text}
-          maxLength={TEXT_MAX}
-          placeholder={t(lang, "feedComposerPlaceholder")}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <div className="feed-composer-foot">
-          <span className="feed-composer-count">
-            {[...text].length}/{TEXT_MAX}
-          </span>
-          <button
-            type="button"
-            className="feed-composer-submit"
-            disabled={busy || text.trim().length === 0}
-            onClick={() => void submit()}
-          >
-            {t(lang, "feedSubmitBtn")}
-          </button>
+      {canPost ? (
+        <div className="feed-composer">
+          <textarea
+            className="feed-composer-input"
+            value={text}
+            maxLength={TEXT_MAX}
+            placeholder={t(lang, "feedComposerPlaceholder")}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className="feed-composer-foot">
+            <span className="feed-composer-count">
+              {[...text].length}/{TEXT_MAX}
+            </span>
+            <button
+              type="button"
+              className="feed-composer-submit"
+              disabled={busy || text.trim().length === 0}
+              onClick={() => void submit()}
+            >
+              {t(lang, "feedSubmitBtn")}
+            </button>
+          </div>
+          {note && <p className="feed-note">{note}</p>}
         </div>
-        {note && <p className="feed-note">{note}</p>}
-      </div>
+      ) : (
+        <p className="feed-guest-hint">
+          {t(lang, "feedNeedProfile")}{" "}
+          <button type="button" className="link" onClick={() => navigate(tabPath("me"))}>
+            {t(lang, "editProfile")}
+          </button>
+        </p>
+      )}
 
       {loadFailed && (
         <p className="load-error">

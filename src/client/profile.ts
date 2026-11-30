@@ -157,6 +157,20 @@ export function memberOf(profile: Profile, userId: string): RoomMemberProfile {
   return { userId, ...profilePayloadOf(profile, displayNameOf(profile)) }
 }
 
+/**
+ * 是否已完善资料（阶段 22）：纯游客默认（仅语言 + 短号）不算完成；
+ * 填了昵称 / 头像 / 任一选填字段 / 手动国家 → 可发动态。
+ */
+export function hasCompletedProfile(profile: Profile): boolean {
+  if (profile.nickname?.trim()) return true
+  if (profile.avatar) return true
+  if (profile.gender || profile.job || profile.hobbies || profile.bio || profile.skills || profile.goals)
+    return true
+  if (profile.age !== undefined) return true
+  if (profile.countrySet) return true
+  return false
+}
+
 /** 性别字段 → 界面语言文案（未填/未知返回空串，不摆空壳）。 */
 export function genderLabel(language: LanguageCode, gender?: string): string {
   if (gender === "male") return t(language, "genderMale")

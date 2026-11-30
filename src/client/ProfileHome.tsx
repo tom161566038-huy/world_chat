@@ -40,6 +40,7 @@ export default function ProfileHome({
   onBack,
   onEditProfile,
   embedded = false,
+  hideHeader = false,
   viewerName,
   viewerCountry,
 }: {
@@ -56,6 +57,10 @@ export default function ProfileHome({
    * 不渲染返回/编辑按钮（tab 页自己的操作条负责）；Chat overlay 用法不变。
    */
   embedded?: boolean
+  /**
+   * 隐藏 hero + 头像行（阶段 22「我的」页自带 HT 风头部，避免重复）。
+   */
+  hideHeader?: boolean
   /**
    * 操作条（阶段 19B）：观看者的快照显示名（关注/打招呼快照用）。
    * 非内联、非自己、真人 UUID 目标时显示关注/打招呼/送礼三按钮。
@@ -233,34 +238,36 @@ export default function ProfileHome({
       aria-label={merged.displayName}
     >
       <div className="profile-home-inner">
-        {heroImage && (
+        {!hideHeader && heroImage && (
           <div className="profile-hero" aria-hidden="true">
             <img className="profile-hero-bg" src={heroImage} alt="" />
             <div className="profile-hero-tint" />
           </div>
         )}
         {/* 头部排版（阶段 18）：左头像、右上方昵称+国旗、下方性别/语言徽章 */}
-        <div className={`profile-head profile-head--split${heroImage ? " profile-head--hero" : ""}`}>
-          <Avatar
-            avatar={merged.avatar}
-            seed={merged.userId}
-            label={merged.displayName}
-            size={88}
-          />
-          <div className="profile-head-info">
-            <span className="profile-name profile-name-lg">
-              {merged.displayName}
-              {flag ? <span className="flag"> {flag}</span> : null}
-            </span>
-            <div className="profile-head-chips">
-              {genderLabel(language, merged.gender) && (
-                <span className="profile-chip">{genderLabel(language, merged.gender)}</span>
-              )}
-              {/* 语言徽章只给自己看（别人的聊天语言档案里没有，不编造） */}
-              {isSelf && <span className="profile-chip profile-chip--lang">{selfLanguageName}</span>}
+        {!hideHeader && (
+          <div className={`profile-head profile-head--split${heroImage ? " profile-head--hero" : ""}`}>
+            <Avatar
+              avatar={merged.avatar}
+              seed={merged.userId}
+              label={merged.displayName}
+              size={88}
+            />
+            <div className="profile-head-info">
+              <span className="profile-name profile-name-lg">
+                {merged.displayName}
+                {flag ? <span className="flag"> {flag}</span> : null}
+              </span>
+              <div className="profile-head-chips">
+                {genderLabel(language, merged.gender) && (
+                  <span className="profile-chip">{genderLabel(language, merged.gender)}</span>
+                )}
+                {/* 语言徽章只给自己看（别人的聊天语言档案里没有，不编造） */}
+                {isSelf && <span className="profile-chip profile-chip--lang">{selfLanguageName}</span>}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {photoCount > 0 && (
           <div className="photo-wall">

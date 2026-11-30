@@ -46,7 +46,7 @@ export default function Avatar({
 
   if (!onClick) return inner
   return (
-    <button type="button" className="avatar-btn" onClick={onClick} title={title} aria-label={label}>
+    <button type="button" className="avatar-btn" onClick={onClick} title={title} aria-label={title || label}>
       {inner}
     </button>
   )

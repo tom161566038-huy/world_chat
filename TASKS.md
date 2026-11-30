@@ -743,3 +743,29 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
 - 前端：`Rooms.tsx` / 首页热门长条卡 `.room-vibe`；sw.js → v6。
   protocol.ts 未动。
 
+## 阶段 22：我的页 HelloTalk 风改版（已完成，待审阅）
+
+产品拍板（Yang）：「我的」布局贴近 HT 参考（无 VIP/课程/真钱）；虚化照片墙
+背景（复用 `public/themes/`）；未完善资料的游客动态只读；头像圈本身即上传
+入口（去掉「头像」文案）。
+
+- [x] Me 顶栏星币 + 设置；头像/名/关注粉丝 + 编辑；统计行（连胜 / 心动你）；
+      动态入口行；保留打卡与主页详情；虚化主题照片墙底
+- [x] 点头像 → 现有压缩 + `/api/me` AI 审核上传流；Settings 去掉「头像」标签
+- [x] Feed：无完善资料时隐藏发帖框（可浏览），链到「编辑资料」
+- [x] i18n ×5；protocol.ts 不动；DO SQLite only；最小 diff；sw → v7
+- [x] 提交 + PR，停审阅（不部署除非要求）
+
+落地说明（阶段 22）：
+
+- `MePage.tsx`：HT 风卡片栈 + `public/themes/*-thumb.jpg` 马赛克虚化底
+  （固定抽 12 张，叠 `--bg` 纱）；顶栏 ✦ 余额 / 设置；头像可点上传；
+  关注/粉丝来自 `/api/buddies`；连胜来自 wallet.streak；「心动你」= 收件箱
+  `liked_you` 条数；动态行跳 `/feed` 并显示本人帖数。
+- 头像：Me 与 Settings 均去掉「头像」文案；点圆圈开文件选择 →
+  `compressAvatar` → `saveMyProfile`（AI 审核 fail-closed）；编辑按钮仍开设置。
+- `hasCompletedProfile`（`profile.ts`）：昵称/头像/任选填字段/手动国家；
+  纯游客 Feed 只读。
+- ProfileHome 加 `hideHeader`，Me 内联时去重头；CheckinCard / 换身份保留。
+- 零 VIP/课程/真钱；未改 protocol.ts / Worker / DO schema。
+
