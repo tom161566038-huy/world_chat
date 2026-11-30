@@ -70,3 +70,5 @@ export type RoomApiErrorCode =
   | "bg_invalid"
   /** 阶段 18：头像审核额度用尽（每 ID 每日 5 次 / 全站每日 300 次） */
   | "quota_exhausted"
+  /** 阶段 19A：今天的打卡星币已经领过了 */
+  | "already_claimed"

@@ -4,9 +4,12 @@ import type { Profile, Room } from "../shared/types"
 import { deleteMyProfile, fetchCountryCode, getVisitorId, lookupRoom, resetVisitorId } from "./api"
 import Chat from "./Chat"
 import Docs from "./Docs"
+import HomePage from "./HomePage"
 import Landing from "./Landing"
+import MePage from "./MePage"
 import Rooms from "./Rooms"
 import Settings from "./Settings"
+import TabBar from "./TabBar"
 import { detectLanguage, htmlLangOf, roomMeta, t } from "./i18n"
 import { clearProfile, createGuestProfile, loadProfile, saveProfile } from "./profile"
 import { navigate, useRoute } from "./router"
@@ -16,9 +19,24 @@ function NoticePage({ title, body, backLabel }: { title: string; body: string; b
     <main className="setup">
       <h1>{title}</h1>
       <p className="subtitle">{body}</p>
-      <button className="link" onClick={() => navigate("/")}>
+      <button className="link" onClick={() => navigate("/rooms")}>
         {backLabel}
       </button>
+    </main>
+  )
+}
+
+/**
+ * 搭子 / 动态占位页（阶段 19A）：诚实的空态——只有标题与一句说明，
+ * 不放假内容、不放按钮式 CTA；真正的功能在 19B。
+ */
+function PlaceholderPage({ title, body }: { title: string; body: string }) {
+  return (
+    <main className="setup">
+      <div className="placeholder">
+        <h1>{title}</h1>
+        <p className="subtitle">{body}</p>
+      </div>
     </main>
   )
 }
@@ -108,7 +126,7 @@ function RoomRoute({
       room={room}
       profile={profile}
       onLanguageChange={(language) => onProfile({ ...profile, language })}
-      onLeave={() => navigate("/")}
+      onLeave={() => navigate("/rooms")}
       onOpenSettings={onOpenSettings}
     />
   )
@@ -146,6 +164,18 @@ export default function App() {
 
   // html lang 与页面标题跟随当前视图 + 语言
   const uiLang = profile?.language ?? detectLanguage()
+
+  /** 更换身份（游客身份阶段）：档案 + 稳定访客 id 一起清，头像与资料字段
+   * 随档案清空，下次进入重新生成新游客名。阶段 18 起同时删掉目录 DO 里的
+   * 全局档案/照片/收件箱/星币钱包（隐私承诺）；不等返回——服务端删多键
+   * 很快，失败也不影响本地换新身份。 */
+  function resetIdentity(): void {
+    void deleteMyProfile(getVisitorId())
+    resetVisitorId()
+    clearProfile()
+    setProfile(null)
+  }
+
   useEffect(() => {
     document.documentElement.lang = htmlLangOf(uiLang)
   }, [uiLang])
@@ -189,26 +219,49 @@ export default function App() {
     )
   }
 
-  // 根路径：有身份看房间列表，没有先看落地页（昵称可选，不填就是游客）
+  // 大厅五 Tab（阶段 19A）：有身份看 tab 壳（首页/搭子/动态/房间/我的），
+  // 没有先看落地页（昵称可选，不填就是游客）——Landing 不带 TabBar。
   if (profile) {
-    return (
-      <>
+    let page
+    if (route.name === "rooms") {
+      page = (
         <Rooms
           profile={profile}
           onEnter={(slug) => navigate(`/r/${encodeURIComponent(slug)}`)}
           onLanguageChange={(language) => setProfile({ ...profile, language })}
           onOpenSettings={() => setSettingsOpen(true)}
-          onResetProfile={() => {
-            // 更换身份（游客身份阶段）：档案 + 稳定访客 id 一起清，
-            // 头像与资料字段随档案清空，下次进入重新生成新游客名。
-            // 阶段 18 起同时删掉目录 DO 里的全局档案/照片/收件箱（隐私承诺）；
-            // 不等返回——服务端删多键很快，失败也不影响本地换新身份。
-            void deleteMyProfile(getVisitorId())
-            resetVisitorId()
-            clearProfile()
-            setProfile(null)
-          }}
+          onResetProfile={resetIdentity}
         />
+      )
+    } else if (route.name === "me") {
+      page = (
+        <MePage
+          profile={profile}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onResetProfile={resetIdentity}
+        />
+      )
+    } else if (route.name === "buddies" || route.name === "feed") {
+      page = (
+        <PlaceholderPage
+          title={t(uiLang, route.name === "buddies" ? "buddiesPlaceholderTitle" : "feedPlaceholderTitle")}
+          body={t(uiLang, route.name === "buddies" ? "buddiesPlaceholderBody" : "feedPlaceholderBody")}
+        />
+      )
+    } else {
+      // 首页 tab（"/"，兼容旧书签）：轻量聚合 + 打卡
+      page = (
+        <HomePage
+          profile={profile}
+          onEnter={(slug) => navigate(`/r/${encodeURIComponent(slug)}`)}
+          onLanguageChange={(language) => setProfile({ ...profile, language })}
+        />
+      )
+    }
+    return (
+      <div className="tab-shell">
+        {page}
+        <TabBar active={route.name} language={uiLang} />
         {settingsOpen && (
           <Settings
             profile={profile}
@@ -216,7 +269,7 @@ export default function App() {
             onClose={() => setSettingsOpen(false)}
           />
         )}
-      </>
+      </div>
     )
   }
   return (

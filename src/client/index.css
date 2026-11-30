@@ -2072,6 +2072,218 @@ select,
   background: var(--accent-strong);
 }
 
+/* ── 阶段 19A：五 Tab 大厅 / 星币钱包 / 每日打卡 ───────────────── */
+
+/* Tab 壳：只给大厅页面底部留出固定 TabBar 的高度（聊天页/文档页不受影响） */
+.tab-shell .setup {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+/* 底部 Tab 栏：fixed，安全区照 .composer 先例；active 用品牌色 */
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--bg-elevated);
+}
+
+.tabbar-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0 6px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  color: var(--ink-muted);
+}
+
+.tabbar-btn--active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tabbar-glyph {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tabbar-label {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* 打卡卡：余额大字 + 连续徽章 + 7 格奖励轨道 */
+.checkin-card {
+  position: relative;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+}
+
+.checkin-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkin-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.checkin-streak {
+  padding: 2px 10px;
+  font-size: 12px;
+  border: 1px solid var(--accent-soft-deep);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.checkin-balance {
+  margin: 8px 0 0;
+}
+
+.checkin-balance-num {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.checkin-balance-unit {
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.checkin-track {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.checkin-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+
+.checkin-cell-reward {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.checkin-cell--done {
+  border-color: var(--accent-soft-deep);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.checkin-cell--next {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 第 7 格大奖：字重加强一眼可辨 */
+.checkin-cell--big .checkin-cell-day,
+.checkin-cell--big .checkin-cell-reward {
+  font-weight: 700;
+}
+
+.checkin-cell--big {
+  border-style: dashed;
+}
+
+/* 打卡按钮：与 .inbox-enter 同档的主按钮 */
+.checkin-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 20px;
+  font-size: 15px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: #f9f7f2;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.checkin-btn:hover {
+  background: var(--accent-strong);
+}
+
+.checkin-btn:disabled {
+  background: var(--line);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.checkin-error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #b0566b;
+}
+
+/* 领到时的「+N ✦」漂浮：纯 CSS 上浮淡出 */
+@keyframes wc-star-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-36px);
+    opacity: 0;
+  }
+}
+
+.checkin-gain {
+  position: absolute;
+  top: 40px;
+  right: 20px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--accent);
+  animation: wc-star-rise 1.5s ease-out forwards;
+  pointer-events: none;
+}
+
+/* 搭子 / 动态占位页：诚实的空态 */
+.placeholder {
+  padding: 48px 0;
+}
+
+/* 「我的」tab 的内联主页：去掉 overlay 的全屏固定与遮罩底 */
+.profile-home--inline {
+  position: static;
+  z-index: auto;
+  padding: 0;
+  margin-top: 16px;
+  background: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .photo-cell,
   .aim-block p,
@@ -2082,5 +2294,9 @@ select,
 
   .profile-hero-bg {
     transform: none;
+  }
+
+  .checkin-gain {
+    animation: none;
   }
 }

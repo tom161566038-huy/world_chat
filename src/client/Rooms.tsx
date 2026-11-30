@@ -9,16 +9,12 @@ import type { RoomThemeId } from "../shared/roomThemes"
 import { BUILTIN_ROOMS } from "../shared/rooms"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { createRoom, fetchRooms, getVisitorId } from "./api"
-import InboxPanel from "./InboxPanel"
 import InstallHint from "./InstallHint"
-import LandingIntro from "./LandingIntro"
 import LanguageSwitcher from "./LanguageSwitcher"
-import ProfileHome from "./ProfileHome"
 import { roomMeta, t } from "./i18n"
 import { ThemePicker } from "./roomThemes"
-import { displayNameOf, flagEmoji, memberOf } from "./profile"
+import { displayNameOf, flagEmoji } from "./profile"
 import { DONATE_CN_URL, DONATE_INTL_URL } from "./links"
-import { loadRecentRooms } from "./recentRooms"
 import { roomLink } from "./router"
 import { copyText } from "./share"
 import ThemeToggle from "./ThemeToggle"
@@ -72,10 +68,6 @@ export default function Rooms({
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
   const [created, setCreated] = useState<Room | null>(null)
-  /** 最近去过的房间（进入房间时写入，大厅只读一次）。 */
-  const [recent] = useState(() => loadRecentRooms())
-  /** 「我的」展示页（阶段 18）：大厅也能看自己的主页，编辑入口在展示页内。 */
-  const [meOpen, setMeOpen] = useState(false)
 
   const load = useCallback(async () => {
     const data = await fetchRooms()
@@ -189,32 +181,15 @@ export default function Rooms({
     (a, b) => (occupancy[b.slug] ?? 0) - (occupancy[a.slug] ?? 0),
   )
 
-  // 最近去过：内置房始终可进；自建房从目录列表消失（关闭/过期）就不再展示
-  const recentRooms = recent
-    .flatMap((item) => {
-      const room = BUILTIN_ROOMS.find((r) => r.slug === item.slug) ??
-        userRooms.find((r) => r.slug === item.slug)
-      return room ? [{ slug: item.slug, title: roomMeta(lang, item.slug, room).title }] : []
-    })
-    .slice(0, 8)
-
   return (
     <main className="setup">
       <div className="page-top">
         <h1>WorldChat</h1>
         <span className="page-top-actions">
-          {/* 全局收件箱（阶段 18）：信封 + 未读角标；私聊会话进对应房间 */}
-          <InboxPanel language={lang} onEnterRoom={(slug) => onEnter(slug)} />
           <ThemeToggle language={lang} />
           <LanguageSwitcher language={lang} onChange={onLanguageChange} />
-          {/* 「我的」（阶段 18）：进展示页，编辑入口在展示页内 */}
-          <button className="toggle invite" onClick={() => setMeOpen(true)}>
-            {t(lang, "meBtn")}
-          </button>
         </span>
       </div>
-      {/* 与落地页共用的介绍块：老用户每次进大厅也能第一眼看到卖点 */}
-      <LandingIntro language={lang} />
       <p className="subtitle">
         {t(lang, "helloRooms", { name: displayNameOf(profile) })}
         {/* 国旗识别不到就不显示，不用占位旗 */}
@@ -225,19 +200,6 @@ export default function Rooms({
       {loadFailed && <p className="load-error">{t(lang, "errLoadRooms")}</p>}
 
       <div className="rooms">
-        {recentRooms.length > 0 && (
-          <div className="recent-rooms">
-            <h2>{t(lang, "recentRoomsHeading")}</h2>
-            <div className="recent-chips">
-              {recentRooms.map((r) => (
-                <button key={r.slug} className="recent-chip" onClick={() => onEnter(r.slug)}>
-                  {r.title}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         <h2>{t(lang, "roomsHeading")}</h2>
         <ul>
           {builtinSorted.map((r) => {
@@ -343,21 +305,6 @@ export default function Rooms({
         {/* 安装到主屏幕入口：已在独立窗口/已关闭时不渲染 */}
         <InstallHint language={lang} />
       </div>
-
-      {/* 「我的」展示页（阶段 18）：本地档案兜底 + GET /api/user 权威值合并 */}
-      {meOpen && (
-        <ProfileHome
-          member={memberOf(profile, getVisitorId())}
-          language={lang}
-          isSelf
-          visits={null}
-          onBack={() => setMeOpen(false)}
-          onEditProfile={() => {
-            setMeOpen(false)
-            onOpenSettings()
-          }}
-        />
-      )}
 
       <footer className="footer-links">
         <a href="/privacy">{t(lang, "privacyLink")}</a>

@@ -538,6 +538,21 @@ export default {
       return handleSaveMe(request, env)
     }
 
+    // 星币钱包（阶段 19A）：读钱包态 / 每日打卡，校验后转发目录 DO
+    if (url.pathname === "/api/wallet" && request.method === "GET") {
+      if (!isValidVisitorId(uuidQuery)) return Response.json({ error: "bad_request" }, { status: 400 })
+      return directoryStub(env).fetch(
+        `https://directory/wallet?visitorId=${encodeURIComponent(uuidQuery)}`,
+      )
+    }
+    if (url.pathname === "/api/checkin" && request.method === "POST") {
+      return directoryStub(env).fetch("https://directory/checkin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: await request.text(),
+      })
+    }
+
     // 头像审核管理（阶段 18）：鉴权与 /admin/stats 对齐，未配置即 404。
     // GET  /admin/avatars             → 审核日志（最近 200 条）
     // GET  /admin/avatars?visitor=UUID → 该用户当前生效头像原图（复检用）

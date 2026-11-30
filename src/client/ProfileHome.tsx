@@ -21,6 +21,7 @@ export default function ProfileHome({
   visits,
   onBack,
   onEditProfile,
+  embedded = false,
 }: {
   member: RoomMemberProfile
   language: LanguageCode
@@ -30,6 +31,11 @@ export default function ProfileHome({
   visits: ProfileVisitEntry[] | null
   onBack: () => void
   onEditProfile: () => void
+  /**
+   * 内联模式（阶段 19A「我的」tab）：static 布局、不带 role=dialog、
+   * 不渲染返回/编辑按钮（tab 页自己的操作条负责）；Chat overlay 用法不变。
+   */
+  embedded?: boolean
 }) {
   /** 全局档案（权威展示面）；null = 还没拉到或没有（回退房间档案）。 */
   const [global, setGlobal] = useState<GlobalProfile | null>(null)
@@ -88,7 +94,11 @@ export default function ProfileHome({
   }
 
   return (
-    <div className="profile-home" role="dialog" aria-label={merged.displayName}>
+    <div
+      className={embedded ? "profile-home profile-home--inline" : "profile-home"}
+      role={embedded ? undefined : "dialog"}
+      aria-label={merged.displayName}
+    >
       <div className="profile-home-inner">
         {heroImage && (
           <div className="profile-hero" aria-hidden="true">
@@ -202,16 +212,18 @@ export default function ProfileHome({
           </div>
         )}
 
-        <div className="form-actions profile-home-actions">
-          {isSelf && (
-            <button type="button" className="link" onClick={onEditProfile}>
-              {t(language, "editProfile")}
+        {!embedded && (
+          <div className="form-actions profile-home-actions">
+            {isSelf && (
+              <button type="button" className="link" onClick={onEditProfile}>
+                {t(language, "editProfile")}
+              </button>
+            )}
+            <button type="button" className="profile-home-back" onClick={onBack}>
+              {t(language, "closeBtn")}
             </button>
-          )}
-          <button type="button" className="profile-home-back" onClick={onBack}>
-            {t(language, "closeBtn")}
-          </button>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   )

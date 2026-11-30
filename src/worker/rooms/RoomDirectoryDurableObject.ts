@@ -19,6 +19,13 @@ import type {
   MatchConversation,
   Room,
 } from "../../shared/types"
+import {
+  checkinReward,
+  nextStreak,
+  type CheckinRecord,
+  type WalletHistoryEntry,
+  type WalletState,
+} from "../../shared/wallet"
 import { findSpam } from "./moderation"
 
 /**
@@ -100,6 +107,17 @@ const MODQ_PREFIX = "modq:"
 const MODG_PREFIX = "modg:"
 const MODLOG_PREFIX = "modlog:"
 
+/**
+ * 星币钱包（阶段 19A）：懒创建，老用户首次读全零默认态，无迁移。
+ * - bal:{visitorId} → 余额（number）；
+ * - checkin:{visitorId} → CheckinRecord（单键覆盖写，美东日界判重）；
+ * - balhist:{visitorId}:{时间戳左补零}:{uuid} → WalletHistoryEntry
+ *   （滚动 50 条，读回 20 条）。19A 无消费路径，只有打卡入账。
+ */
+const BAL_PREFIX = "bal:"
+const CHECKIN_PREFIX = "checkin:"
+const BALHIST_PREFIX = "balhist:"
+
 /** 每人收件箱滚动保留条数（新的顶掉旧的）。 */
 const MAX_NOTIFS = 50
 /** 收件箱写入限流（对每个目标）：60 秒最多 10 条。 */
@@ -113,6 +131,9 @@ const AVATAR_REVIEWS_PER_USER_DAILY = 5
 const AVATAR_REVIEWS_GLOBAL_DAILY = 300
 /** 审核日志滚动保留条数。 */
 const MAX_MODLOG = 200
+/** 每人钱包流水滚动保留条数（新的顶掉旧的）；读回最近 20 条。 */
+const MAX_BALHIST = 50
+const WALLET_HISTORY_READ = 20
 
 /** 全局档案文本字段限长（与房间档案 sanitizeProfile 的口径一致）。 */
 const GLOBAL_FIELD_MAX = {
@@ -215,6 +236,11 @@ export class RoomDirectoryDurableObject implements DurableObject {
       return this.markInboxRead(request)
     }
     if (request.method === "POST" && url.pathname === "/mod-quota") return this.modQuota(request)
+    // 星币钱包（阶段 19A）：只由 Worker 转发，visitorId 即凭证
+    if (request.method === "GET" && url.pathname === "/wallet") {
+      return this.wallet(url.searchParams.get("visitorId") ?? "")
+    }
+    if (request.method === "POST" && url.pathname === "/checkin") return this.checkin(request)
     if (request.method === "POST" && url.pathname === "/mod-log") return this.saveModLog(request)
     if (request.method === "GET" && url.pathname === "/admin/avatars") return this.adminAvatars()
     if (request.method === "GET" && url.pathname === "/admin/avatar-image") {
@@ -714,7 +740,8 @@ export class RoomDirectoryDurableObject implements DurableObject {
 
   /**
    * POST /me-delete：「换个身份」的隐私承诺（×5）：全局档案、照片墙 6 槽、
-   * 收件箱与已读水位、参与中的私聊房成员索引全部删除。
+   * 收件箱与已读水位、参与中的私聊房成员索引、星币钱包（余额/打卡记录/
+   * 流水，阶段 19A）全部删除。
    */
   private async deleteMe(request: Request): Promise<Response> {
     let body: { visitorId?: string }
@@ -731,7 +758,12 @@ export class RoomDirectoryDurableObject implements DurableObject {
       this.state.storage.delete(`${NOTIF_READ_PREFIX}${visitorId}`),
       this.state.storage.delete(`${MERATE_PREFIX}${visitorId}`),
       this.state.storage.delete(`${PHRATE_PREFIX}${visitorId}`),
+      // 阶段 19A：星币钱包三类键随身份一起删（余额/打卡记录/流水）
+      this.state.storage.delete(`${BAL_PREFIX}${visitorId}`),
+      this.state.storage.delete(`${CHECKIN_PREFIX}${visitorId}`),
     ]
+    const balhist = await this.state.storage.list({ prefix: `${BALHIST_PREFIX}${visitorId}:` })
+    for (const key of balhist.keys()) deletions.push(this.state.storage.delete(key))
     for (let i = 0; i < MAX_PHOTOS; i += 1) {
       deletions.push(this.state.storage.delete(`${PHOTO_PREFIX}${visitorId}:${i}`))
     }
@@ -847,6 +879,92 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
     await this.state.storage.put(`${NOTIF_READ_PREFIX}${visitorId}`, Date.now())
     return new Response(null, { status: 204 })
+  }
+
+  /**
+   * 合成钱包态（阶段 19A）：余额（缺省 0）+ 打卡记录 + 最近流水。
+   * streak 语义见 WalletState：今天已领含今天；未领但昨天打过则存续；
+   * 断签显示 0，下次从第 1 天重计。
+   */
+  private async walletState(visitorId: string): Promise<WalletState> {
+    const today = easternDateKey()
+    const yesterday = easternDateKey(Date.now() - 86_400_000)
+    const [balance, record, history] = await Promise.all([
+      this.state.storage.get<number>(`${BAL_PREFIX}${visitorId}`),
+      this.state.storage.get<CheckinRecord>(`${CHECKIN_PREFIX}${visitorId}`),
+      this.state.storage.list<WalletHistoryEntry>({
+        prefix: `${BALHIST_PREFIX}${visitorId}:`,
+        reverse: true,
+        limit: WALLET_HISTORY_READ,
+      }),
+    ])
+    const claimedToday = record?.lastDay === today
+    const carriedOver = record !== undefined && record.lastDay === yesterday
+    const streak = claimedToday ? record?.streak ?? 0 : carriedOver ? record?.streak ?? 0 : 0
+    return {
+      balance: typeof balance === "number" && Number.isFinite(balance) ? balance : 0,
+      streak,
+      claimedToday,
+      nextReward: claimedToday ? 0 : checkinReward(streak + 1),
+      history: [...history.values()],
+    }
+  }
+
+  /** GET /wallet：读钱包态，没有记录返回全零默认态。 */
+  private async wallet(visitorId: string): Promise<Response> {
+    if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
+    return json(await this.walletState(visitorId))
+  }
+
+  /**
+   * POST /checkin：每日打卡领星币（阶段 19A）。DO 单线程 + 先读后写的
+   * check-then-write 天然原子：今日已领 409 already_claimed；奖励曲线与
+   * 连续天数判定全在 shared/wallet.ts 纯函数（服务端美东日界兜底，1/天）。
+   */
+  private async checkin(request: Request): Promise<Response> {
+    let body: { visitorId?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const visitorId = (body.visitorId ?? "").trim()
+    if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
+
+    const now = Date.now()
+    const today = easternDateKey(now)
+    const yesterday = easternDateKey(now - 86_400_000)
+    const record =
+      (await this.state.storage.get<CheckinRecord>(`${CHECKIN_PREFIX}${visitorId}`)) ?? null
+    if (record && record.lastDay === today) return errorResponse("already_claimed", 409)
+
+    const streak = nextStreak(record, today, yesterday)
+    const reward = checkinReward(streak)
+    const balance = ((await this.state.storage.get<number>(`${BAL_PREFIX}${visitorId}`)) ?? 0) + reward
+    const id = `${String(now).padStart(16, "0")}:${crypto.randomUUID()}`
+    await Promise.all([
+      this.state.storage.put(`${BAL_PREFIX}${visitorId}`, balance),
+      this.state.storage.put<CheckinRecord>(`${CHECKIN_PREFIX}${visitorId}`, { lastDay: today, streak }),
+      this.state.storage.put<WalletHistoryEntry>(`${BALHIST_PREFIX}${visitorId}:${id}`, {
+        at: now,
+        delta: reward,
+        balanceAfter: balance,
+        reason: "checkin",
+        day: today,
+      }),
+    ])
+
+    // 滚动保留最近 MAX_BALHIST 条（仿 notify() 的收口写法）
+    const entries = await this.state.storage.list({
+      prefix: `${BALHIST_PREFIX}${visitorId}:`,
+      reverse: true,
+      limit: MAX_BALHIST + 1,
+    })
+    const keys = [...entries.keys()]
+    if (keys.length > MAX_BALHIST) {
+      await Promise.all(keys.slice(MAX_BALHIST).map((key) => this.state.storage.delete(key)))
+    }
+    return json({ ok: true, wallet: await this.walletState(visitorId) }, 201)
   }
 
   /**

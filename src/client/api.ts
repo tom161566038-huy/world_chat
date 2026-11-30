@@ -5,6 +5,7 @@
  */
 import type { CreateRoomInput, RoomApiErrorCode, RoomsListResponse } from "../shared/roomDirectory"
 import type { GlobalProfile, InboxResponse, Room } from "../shared/types"
+import type { WalletState } from "../shared/wallet"
 
 const VISITOR_KEY = "worldchat:visitorId"
 
@@ -269,5 +270,41 @@ export async function markInboxRead(visitorId: string): Promise<void> {
     })
   } catch {
     // 打个已读失败无所谓，下次打开再试
+  }
+}
+
+// ── 星币钱包（阶段 19A）────────────────────────
+
+/** GET /api/wallet：钱包态（余额/打卡/流水）；失败返回 null（UI 提示）。 */
+export async function fetchWallet(visitorId: string): Promise<WalletState | null> {
+  try {
+    const res = await fetch(`/api/wallet?visitor=${encodeURIComponent(visitorId)}`)
+    if (!res.ok) return null
+    return (await res.json()) as WalletState
+  } catch {
+    return null
+  }
+}
+
+/** POST /api/checkin 的结果：成功带服务端合成的最新钱包态。 */
+export type CheckinOutcome =
+  | { ok: true; wallet: WalletState }
+  | { ok: false; code: string }
+
+/** POST /api/checkin：每日打卡领星币；判重与曲线全在服务端，本地不自算。 */
+export async function checkIn(visitorId: string): Promise<CheckinOutcome> {
+  try {
+    const res = await fetch("/api/checkin", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId }),
+    })
+    const body = (await res.json().catch(() => null)) as
+      | { ok?: boolean; wallet?: WalletState; error?: string }
+      | null
+    if (res.ok && body?.ok && body.wallet) return { ok: true, wallet: body.wallet }
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
   }
 }

@@ -1,0 +1,127 @@
+/**
+ * 首页 tab（阶段 19A）：轻量聚合页——问候 + 每日打卡 + 最近去过的房间 +
+ * 热门房间 top3。列表数据 GET /api/rooms 单次拉取不轮询（完整列表在房间
+ * tab）；最近房间逻辑从 Rooms 迁入；全局收件箱信封从 Rooms 移到这里。
+ */
+import { useEffect, useState } from "react"
+import { BUILTIN_ROOMS } from "../shared/rooms"
+import type { LanguageCode, Profile, Room } from "../shared/types"
+import { fetchRooms } from "./api"
+import CheckinCard from "./CheckinCard"
+import InboxPanel from "./InboxPanel"
+import LanguageSwitcher from "./LanguageSwitcher"
+import ThemeToggle from "./ThemeToggle"
+import { roomMeta, t } from "./i18n"
+import { displayNameOf, flagEmoji } from "./profile"
+import { loadRecentRooms } from "./recentRooms"
+
+interface HomePageProps {
+  profile: Profile
+  onEnter: (slug: string) => void
+  onLanguageChange: (language: LanguageCode) => void
+}
+
+export default function HomePage({ profile, onEnter, onLanguageChange }: HomePageProps) {
+  const lang: LanguageCode = profile.language
+  /** 最近去过的房间（进入房间时写入，首页只读一次）。 */
+  const [recent] = useState(() => loadRecentRooms())
+  const [occupancy, setOccupancy] = useState<Record<string, number>>({})
+  const [userRooms, setUserRooms] = useState<Room[]>([])
+  const [hotLoaded, setHotLoaded] = useState(false)
+
+  // 热门房间：单次拉取，不轮询（房间 tab 里才有完整实时列表）
+  useEffect(() => {
+    let cancelled = false
+    fetchRooms().then((data) => {
+      if (cancelled || !data) return
+      setUserRooms(data.rooms)
+      setOccupancy(data.occupancy)
+      setHotLoaded(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // 最近去过：内置房始终可进；自建房从目录列表消失（关闭/过期）就不再展示
+  const recentRooms = recent
+    .flatMap((item) => {
+      const room = BUILTIN_ROOMS.find((r) => r.slug === item.slug) ??
+        userRooms.find((r) => r.slug === item.slug)
+      return room ? [{ slug: item.slug, title: roomMeta(lang, item.slug, room).title }] : []
+    })
+    .slice(0, 8)
+
+  // 热门 top3：内置 + 自建一起按在房人数排，稳定排序
+  const hotRooms = [
+    ...BUILTIN_ROOMS.map((room) => ({ room, count: occupancy[room.slug] ?? 0 })),
+    ...userRooms.map((room) => ({ room, count: occupancy[room.slug] ?? 0 })),
+  ]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3)
+
+  return (
+    <main className="setup">
+      <div className="page-top">
+        <h1>WorldChat</h1>
+        <span className="page-top-actions">
+          {/* 全局收件箱（阶段 18，阶段 19A 从房间 tab 移来）：信封 + 未读角标 */}
+          <InboxPanel language={lang} onEnterRoom={(slug) => onEnter(slug)} />
+          <ThemeToggle language={lang} />
+          <LanguageSwitcher language={lang} onChange={onLanguageChange} />
+        </span>
+      </div>
+      <p className="subtitle">
+        {t(lang, "helloRooms", { name: displayNameOf(profile) })}
+        {/* 国旗识别不到就不显示，不用占位旗 */}
+        {flagEmoji(profile.countryCode) && (
+          <span className="flag"> {flagEmoji(profile.countryCode)}</span>
+        )}
+      </p>
+
+      <CheckinCard language={lang} />
+
+      {recentRooms.length > 0 && (
+        <div className="rooms">
+          <div className="recent-rooms">
+            <h2>{t(lang, "recentRoomsHeading")}</h2>
+            <div className="recent-chips">
+              {recentRooms.map((r) => (
+                <button key={r.slug} className="recent-chip" onClick={() => onEnter(r.slug)}>
+                  {r.title}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="rooms">
+        <h2>{t(lang, "hotRoomsHeading")}</h2>
+        {hotLoaded ? (
+          <div className="recent-chips">
+            {hotRooms.map(({ room, count }) => {
+              const meta = roomMeta(lang, room.slug, room)
+              return (
+                <button
+                  key={room.slug}
+                  className={count > 0 ? "recent-chip recent-chip--hot" : "recent-chip"}
+                  onClick={() => onEnter(room.slug)}
+                >
+                  {meta.title}
+                  <span className="hot-count">
+                    {count > 0
+                      ? t(lang, "occupants", { count: String(count) })
+                      : t(lang, "occupantsEmpty")}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="load-error">{t(lang, "homeEmptyHot")}</p>
+        )}
+      </div>
+    </main>
+  )
+}

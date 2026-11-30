@@ -242,6 +242,29 @@ interface Strings {
   /** 阶段 18 补充：手动设定国家/地区（覆盖边缘自动探测）。 */
   countryLabel: string
   countryAuto: string
+  // 五 Tab 大厅 / 星币钱包 / 每日打卡（阶段 19A）
+  tabHome: string
+  tabBuddies: string
+  tabFeed: string
+  tabRooms: string
+  tabMe: string
+  hotRoomsHeading: string
+  homeEmptyHot: string
+  starsName: string
+  meWalletHeading: string
+  checkinTitle: string
+  checkinBtn: string // {count}
+  checkinClaimed: string
+  checkinStreak: string // {count}
+  checkinDay: string // {count}
+  checkinDay7: string
+  errCheckinClaimed: string
+  errCheckinFailed: string
+  errLoadWallet: string
+  buddiesPlaceholderTitle: string
+  buddiesPlaceholderBody: string
+  feedPlaceholderTitle: string
+  feedPlaceholderBody: string
 }
 
 const STRINGS: Record<string, Strings> = {
@@ -413,6 +436,28 @@ const STRINGS: Record<string, Strings> = {
     themeToggle: "切换深色/浅色主题",
     countryLabel: "国家/地区",
     countryAuto: "自动探测",
+    tabHome: "首页",
+    tabBuddies: "搭子",
+    tabFeed: "动态",
+    tabRooms: "房间",
+    tabMe: "我的",
+    hotRoomsHeading: "热门房间",
+    homeEmptyHot: "现在还没拉到热门房间，去房间 tab 看看吧。",
+    starsName: "星币",
+    meWalletHeading: "我的星币",
+    checkinTitle: "每日打卡",
+    checkinBtn: "打卡领 {count} ✦",
+    checkinClaimed: "今天已打卡",
+    checkinStreak: "连续 {count} 天",
+    checkinDay: "第 {count} 天",
+    checkinDay7: "第 7 天",
+    errCheckinClaimed: "今天的星币已经领过啦。",
+    errCheckinFailed: "打卡没成功，请稍后再试。",
+    errLoadWallet: "星币钱包没加载出来，请稍后重试。",
+    buddiesPlaceholderTitle: "搭子还在路上",
+    buddiesPlaceholderBody: "这里以后能帮你找到聊得来的搭子。现在还在搭，先去房间和大家聊聊吧。",
+    feedPlaceholderTitle: "动态还在路上",
+    feedPlaceholderBody: "这里以后能看到大家的近况动态。现在还在搭，先去房间冒个泡。",
     meBtn: "我的",
     skillsLabel: "技能",
     skillsPlaceholder: "一句话介绍你能做什么",
@@ -603,6 +648,28 @@ const STRINGS: Record<string, Strings> = {
     themeToggle: "Toggle dark/light theme",
     countryLabel: "Country/Region",
     countryAuto: "Auto-detect",
+    tabHome: "Home",
+    tabBuddies: "Buddies",
+    tabFeed: "Feed",
+    tabRooms: "Rooms",
+    tabMe: "Me",
+    hotRoomsHeading: "Hot rooms",
+    homeEmptyHot: "Couldn't load hot rooms right now — check the Rooms tab.",
+    starsName: "Stars",
+    meWalletHeading: "My Stars",
+    checkinTitle: "Daily check-in",
+    checkinBtn: "Claim {count} ✦",
+    checkinClaimed: "Claimed today",
+    checkinStreak: "{count}-day streak",
+    checkinDay: "Day {count}",
+    checkinDay7: "Day 7",
+    errCheckinClaimed: "You've already claimed today's Stars.",
+    errCheckinFailed: "Check-in failed. Please try again later.",
+    errLoadWallet: "Couldn't load your Stars wallet. Please try again later.",
+    buddiesPlaceholderTitle: "Buddies are on the way",
+    buddiesPlaceholderBody: "This is where you'll find chat buddies who click with you. Still being built — say hi in the rooms for now.",
+    feedPlaceholderTitle: "Feed is on the way",
+    feedPlaceholderBody: "This is where you'll see what everyone is up to. Still being built — drop by a room for now.",
     meBtn: "Me",
     skillsLabel: "Skills",
     skillsPlaceholder: "In one line, what you're good at",
@@ -794,6 +861,28 @@ const STRINGS: Record<string, Strings> = {
     themeToggle: "ダーク/ライトテーマの切り替え",
     countryLabel: "国/地域",
     countryAuto: "自動検出",
+    tabHome: "ホーム",
+    tabBuddies: "相棒",
+    tabFeed: "投稿",
+    tabRooms: "部屋",
+    tabMe: "マイページ",
+    hotRoomsHeading: "人気の部屋",
+    homeEmptyHot: "人気の部屋を読み込めませんでした。部屋タブをご覧ください。",
+    starsName: "スター",
+    meWalletHeading: "マイスターコイン",
+    checkinTitle: "毎日チェックイン",
+    checkinBtn: "チェックインして {count} ✦ を受け取る",
+    checkinClaimed: "本日受取済み",
+    checkinStreak: "{count} 日連続",
+    checkinDay: "{count} 日目",
+    checkinDay7: "7 日目",
+    errCheckinClaimed: "今日のスターは受け取り済みです。",
+    errCheckinFailed: "チェックインに失敗しました。後でもう一度お試しください。",
+    errLoadWallet: "スター残高を読み込めませんでした。後でもう一度お試しください。",
+    buddiesPlaceholderTitle: "相棒機能は準備中",
+    buddiesPlaceholderBody: "気が合う相棒を見つけられる場所を作っています。それまでは部屋で挨拶してみましょう。",
+    feedPlaceholderTitle: "フィードは準備中",
+    feedPlaceholderBody: "みんなの近況を見られるフィードを作っています。それまでは部屋で一言どうぞ。",
     meBtn: "マイページ",
     skillsLabel: "スキル",
     skillsPlaceholder: "得意なことを一行で",
@@ -984,6 +1073,28 @@ const STRINGS: Record<string, Strings> = {
     themeToggle: "Cambiar tema oscuro/claro",
     countryLabel: "País/Región",
     countryAuto: "Detección automática",
+    tabHome: "Inicio",
+    tabBuddies: "Compañeros",
+    tabFeed: "Novedades",
+    tabRooms: "Salas",
+    tabMe: "Yo",
+    hotRoomsHeading: "Salas populares",
+    homeEmptyHot: "No se pudieron cargar las salas populares. Mira la pestaña de salas.",
+    starsName: "Estrellas",
+    meWalletHeading: "Mis estrellas",
+    checkinTitle: "Registro diario",
+    checkinBtn: "Registrar y recibir {count} ✦",
+    checkinClaimed: "Ya reclamado hoy",
+    checkinStreak: "{count} días seguidos",
+    checkinDay: "Día {count}",
+    checkinDay7: "Día 7",
+    errCheckinClaimed: "Ya has reclamado las estrellas de hoy.",
+    errCheckinFailed: "El registro falló. Inténtalo más tarde.",
+    errLoadWallet: "No se pudo cargar tu monedero de estrellas. Inténtalo más tarde.",
+    buddiesPlaceholderTitle: "Los compañeros están en camino",
+    buddiesPlaceholderBody: "Aquí podrás encontrar compañeros de chat afines. Siguen en construcción; por ahora, saluda en las salas.",
+    feedPlaceholderTitle: "Las novedades están en camino",
+    feedPlaceholderBody: "Aquí verás qué comparte la gente. Sigue en construcción; por ahora, pasa por una sala.",
     meBtn: "Yo",
     skillsLabel: "Habilidades",
     skillsPlaceholder: "En una línea, en qué eres bueno",
@@ -1174,6 +1285,28 @@ const STRINGS: Record<string, Strings> = {
     themeToggle: "Basculer le thème sombre/clair",
     countryLabel: "Pays/Région",
     countryAuto: "Détection automatique",
+    tabHome: "Accueil",
+    tabBuddies: "Copains",
+    tabFeed: "Fil",
+    tabRooms: "Salons",
+    tabMe: "Moi",
+    hotRoomsHeading: "Salons populaires",
+    homeEmptyHot: "Impossible de charger les salons populaires. Voyez l'onglet Salons.",
+    starsName: "Étoiles",
+    meWalletHeading: "Mes étoiles",
+    checkinTitle: "Pointage quotidien",
+    checkinBtn: "Pointer et recevoir {count} ✦",
+    checkinClaimed: "Déjà récupéré aujourd'hui",
+    checkinStreak: "{count} jours d'affilée",
+    checkinDay: "Jour {count}",
+    checkinDay7: "Jour 7",
+    errCheckinClaimed: "Vous avez déjà récupéré les Étoiles du jour.",
+    errCheckinFailed: "Échec du pointage. Réessayez plus tard.",
+    errLoadWallet: "Impossible de charger votre portefeuille d'Étoiles. Réessayez plus tard.",
+    buddiesPlaceholderTitle: "Les copains arrivent bientôt",
+    buddiesPlaceholderBody: "C'est ici que vous trouverez des copains de chat qui vous ressemblent. C'est en chantier ; en attendant, dites bonjour dans les salons.",
+    feedPlaceholderTitle: "Le fil arrive bientôt",
+    feedPlaceholderBody: "C'est ici que vous verrez ce que tout le monde raconte. C'est en chantier ; en attendant, passez dans un salon.",
     meBtn: "Moi",
     skillsLabel: "Compétences",
     skillsPlaceholder: "En une ligne, ce que vous savez faire",

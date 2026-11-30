@@ -614,3 +614,50 @@ private:true 不进公开列表；inbox/read 后 unread=0；me/delete 后档案/
 看图→判定→approved→落盘全链路（审核日志描述准确）；同一张图重复保存
 1.2s 秒回 approved（复用结论）；文字档案回读正常；me/delete 后
 GET /api/me 返回 profile:null；首页/rooms/geo 正常。
+
+## 阶段 19A：五 Tab 大厅 + 星币钱包 + 每日打卡（已完成 2026-11-30）
+
+- [x] 底部五 Tab 壳：首页 `/` / 搭子 `/buddies` / 动态 `/feed` / 房间
+      `/rooms` / 我的 `/me`（router.ts 加 TabName + tabPath，"/" 兼容旧
+      书签）；TabBar 纯 button + aria-current，字形 ⌂ ♡ ✎ ▤ ☺（无 emoji）；
+      进房 onLeave / 提示页返回改落 `/rooms`；Landing（无身份）不带 TabBar
+- [x] 搭子 / 动态诚实占位页：只有标题 + 一句说明，无假内容无 CTA（19B 做）
+- [x] 星币钱包：`src/shared/wallet.ts`（奖励曲线 [5,5,10,10,15,20,50]，
+      checkinReward / nextStreak 纯函数；zh 星币 / en Stars / ja スター /
+      es Estrellas / fr Étoiles，icon ✦）；目录 DO 新键 bal:{visitorId} /
+      checkin:{visitorId} / balhist:{visitorId}:{ts}:{uuid}（滚动 50 条读
+      20 条）；GET /api/wallet + POST /api/checkin（Worker 校验转发目录 DO，
+      protocol.ts 未动，join 热路径零变化）；DO 单线程 check-then-write
+      天然原子，今日已领 409 already_claimed；美东日界 + 断签归 1 重计
+- [x] 每日打卡卡 CheckinCard：余额大字 + 连续徽章 + 7 格轨道
+      （done/next/todo 三态、第 7 格强调）+ 领取后「+N ✦」上浮动效
+      （prefers-reduced-motion 降级）；曲线与判重全在服务端，本地不自算
+- [x] 首页 tab HomePage：问候 + 打卡卡 + 最近房间（从 Rooms 迁入）+
+      热门房间 top3（fetchRooms 单次不轮询）；全局收件箱信封从房间 tab
+      移到首页 page-top
+- [x] 我的 tab MePage：打卡卡 + ProfileHome 内联（embedded 模式：static
+      布局、去 role=dialog、不渲染返回/编辑按钮；Chat overlay 用法不变）
+      + 设置/换身份；访客名单维持 visits=null（19B 再议）
+- [x] Rooms 瘦身：删「我的」按钮 / ProfileHome overlay / 最近房间段 /
+      收件箱 / LandingIntro；房间列表、创建表单、settings-link、
+      identity-link、InstallHint、footer 保留
+- [x] 换个身份隐私承诺闭环：me-delete 追加删 bal/checkin/balhist 三类键
+- [x] 杂项：i18n 23 键 × 5 语言（TS strict 漏 key 编译失败兜底）；
+      sw.js 缓存升 worldchat-shell-v3；CSS .tab-shell/.tabbar/
+      .checkin-*/.placeholder/.profile-home--inline
+
+完成标准（全部通过）：npm run build（tsc strict）；纯函数
+nextStreak（null→1 / 昨天→+1 / 更早→1）、checkinReward（1→5、7→50、
+8→5、14→50）用真实模块跑通；wrangler dev 冒烟：初始钱包全零 → 打卡
++5 streak1 → 重复 409 → 非法 visitor 400 → SQLite 手改 lastDay 为昨日
+→ 再打卡 streak2 balance10 → me-delete 后钱包回全零 → 断签（lastDay
+改 11-25）显示 streak0 + 再打卡归 1 重计；/me /buddies /feed /rooms
+SPA 兜底 200。前端交互回归与 worldchat.chat 线上冒烟待人工复测。
+
+## 阶段 19B（待做）：搭子 / 动态 / 消费
+
+- 搭子 tab：找到聊得来的人（关注体系、打招呼防骚扰开场机制待设计）
+- 动态 tab：纯文字帖子 + 浏览
+- 星币消费：礼物 / 打赏等（19A 只有打卡入账，无消费路径无经济风险）；
+  「他人主页底部操作条」依赖本期关注与虚拟币
+
