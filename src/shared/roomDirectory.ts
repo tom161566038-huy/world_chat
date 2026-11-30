@@ -18,6 +18,12 @@ export interface CreateRoomInput {
   creatorName: string
   /** 房间主题背景（阶段 16）：白名单内的主题 id，缺省 = 无背景。 */
   theme?: RoomThemeId
+  /**
+   * 内部系统创建标记（阶段 17 心动私聊房）：跳过创建者限流与标题垃圾
+   * 过滤，房间标 private 不进公开列表。只有各 Room DO 的内部调用会带；
+   * Worker 的 /api/rooms 会剥掉客户端请求里的这个字段，杜绝伪造。
+   */
+  system?: boolean
 }
 
 /** GET /api/rooms 的响应。 */

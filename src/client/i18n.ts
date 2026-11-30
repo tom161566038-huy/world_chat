@@ -204,6 +204,18 @@ interface Strings {
   profileHomeLocked: string
   backToChat: string
   editProfile: string
+  // 缘分与人气（阶段 17）：心动、配对、主页访客、深色主题
+  likeBtn: string
+  likeDone: string
+  matchTitle: string
+  matchBody: string // {name}
+  enterMatchRoom: string
+  matchRoomFailed: string
+  pendingMatchBanner: string // {name}
+  visitToast: string // {name}
+  visitorsHeading: string
+  visitorsEmpty: string
+  themeToggle: string
 }
 
 const STRINGS: Record<string, Strings> = {
@@ -361,6 +373,17 @@ const STRINGS: Record<string, Strings> = {
     profileHomeLocked: "暂时无法查看主页",
     backToChat: "返回聊天",
     editProfile: "编辑资料",
+    likeBtn: "心动",
+    likeDone: "已心动",
+    matchTitle: "相互心动了！",
+    matchBody: "你和{name}心动了彼此。开一个只有你们两个人的私密房间，聊 24 小时，到期自动销毁。",
+    enterMatchRoom: "进入私聊",
+    matchRoomFailed: "配对成功，但私聊房间创建失败（房间数已满），稍后再试",
+    pendingMatchBanner: "你和{name}相互心动了，私聊房还开着（24 小时内有效）。",
+    visitToast: "{name} 看过你的主页",
+    visitorsHeading: "最近看过你的人",
+    visitorsEmpty: "还没有人看过你的主页。去房间里打个招呼吧。",
+    themeToggle: "切换深色/浅色主题",
   },
   en: {
     tagline: "Chat with the world, no language barrier",
@@ -516,6 +539,17 @@ const STRINGS: Record<string, Strings> = {
     profileHomeLocked: "The profile page isn't available right now.",
     backToChat: "Back to chat",
     editProfile: "Edit profile",
+    likeBtn: "Crush",
+    likeDone: "Crushed",
+    matchTitle: "It's mutual!",
+    matchBody: "You and {name} liked each other. A private room just for the two of you is open for 24 hours — then it's deleted automatically.",
+    enterMatchRoom: "Open private chat",
+    matchRoomFailed: "It's mutual, but the private room couldn't be created (room limit reached). Try again later.",
+    pendingMatchBanner: "You and {name} liked each other! Your private room is still open (valid for 24 hours).",
+    visitToast: "{name} viewed your profile",
+    visitorsHeading: "Recent profile visitors",
+    visitorsEmpty: "No profile visitors yet. Go say hi in a room!",
+    themeToggle: "Toggle dark/light theme",
   },
   ja: {
     tagline: "世界の人と、言葉の壁を越えて話そう",
@@ -672,6 +706,17 @@ const STRINGS: Record<string, Strings> = {
     profileHomeLocked: "現在プロフィールページは表示できません。",
     backToChat: "チャットに戻る",
     editProfile: "プロフィールを編集",
+    likeBtn: "気になる",
+    likeDone: "済み",
+    matchTitle: "お互い様です！",
+    matchBody: "{name}さんと相思相愛になりました。二人だけのプライベートルームを開きましょう。24 時間後に自動的に消えます。",
+    enterMatchRoom: "プライベートチャットへ",
+    matchRoomFailed: "マッチしましたが、プライベートルームの作成に失敗しました（部屋数上限）。後でもう一度お試しください",
+    pendingMatchBanner: "{name}さんと相思相愛です。プライベートルームはまだ開いています（24 時間有効）。",
+    visitToast: "{name} さんがあなたのプロフィールを見ました",
+    visitorsHeading: "最近あなたを見た人",
+    visitorsEmpty: "まだ誰もあなたのプロフィールを見ていません。部屋で挨拶してみましょう。",
+    themeToggle: "ダーク/ライトテーマの切り替え",
   },
   es: {
     tagline: "Habla con el mundo, sin barreras de idioma",
@@ -827,6 +872,17 @@ const STRINGS: Record<string, Strings> = {
     profileHomeLocked: "La página de perfil no está disponible por ahora.",
     backToChat: "Volver al chat",
     editProfile: "Editar perfil",
+    likeBtn: "Me gusta",
+    likeDone: "Enviado",
+    matchTitle: "¡Es mutuo!",
+    matchBody: "Tú y {name} os habéis enviado un «me gusta». Abrimos un sala privada solo para los dos, con chat durante 24 horas; se destruye automáticamente al caducar.",
+    enterMatchRoom: "Abrir chat privado",
+    matchRoomFailed: "Hay coincidencia, pero no se pudo crear la sala privada (límite de salas alcanzado). Inténtalo más tarde",
+    pendingMatchBanner: "Hay «me gusta» mutuo con {name}; la sala privada sigue abierta (válida 24 horas).",
+    visitToast: "{name} vio tu perfil",
+    visitorsHeading: "Quién vio tu perfil últimamente",
+    visitorsEmpty: "Nadie ha visto tu perfil todavía. Saluda en una sala.",
+    themeToggle: "Cambiar tema oscuro/claro",
   },
   fr: {
     tagline: "Discutez avec le monde, sans barrière de langue",
@@ -982,6 +1038,17 @@ const STRINGS: Record<string, Strings> = {
     profileHomeLocked: "La page de profil n'est pas disponible pour le moment.",
     backToChat: "Retour au chat",
     editProfile: "Modifier le profil",
+    likeBtn: "Coup de cœur",
+    likeDone: "Envoyé",
+    matchTitle: "C'est réciproque !",
+    matchBody: "{name} et vous vous avez un coup de cœur mutuel. Un salon privé rien que pour vous deux s'ouvre, disponible 24 heures, puis détruit automatiquement.",
+    enterMatchRoom: "Ouvrir la discussion privée",
+    matchRoomFailed: "Vous avez un match, mais la création du salon privé a échoué (limite de salons atteinte). Réessayez plus tard",
+    pendingMatchBanner: "Coup de cœur mutuel avec {name} : le salon privé est encore ouvert (valable 24 heures).",
+    visitToast: "{name} a vu votre profil",
+    visitorsHeading: "Qui a vu votre profil récemment",
+    visitorsEmpty: "Personne n'a encore vu votre profil. Allez dire bonjour dans un salon.",
+    themeToggle: "Basculer le thème sombre/clair",
   },
 }
 
@@ -1051,6 +1118,10 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       { h: "举报记录", p: [
         "当你举报一条消息时，消息编号、举报理由和你的显示名称会保存在房间存储中，用于处理滥用行为。每个房间最多保留最近 500 条举报记录。",
       ] },
+      { h: "主页访客与心动", p: [
+        "成员打开你的资料卡时会留下一条真实的访客记录（同一人在 10 分钟内只记一次，每个房间最多保留最近 50 条）。名单免费完整展示，我们不会编造或夸大访客。",
+        "你点「心动」只会在双方相互心动时通知对方；单方面的心动不会让任何人收到提示。相互心动后会自动开一个只有你们两个人的私密房间，该房间不公开列出，24 小时到期后消息等全部内容自动销毁。心动与访客记录随房间关闭一并删除。",
+      ] },
       { h: "我们不做的事", p: [
         "本服务不投放广告、不出售用户数据、不做跨站追踪。",
       ] },
@@ -1072,6 +1143,10 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Reports", p: [
         "When you report a message, the message ID, your reason, and your display name are stored with the room to handle abuse. Each room keeps at most the latest 500 reports.",
+      ] },
+      { h: "Profile visits and crushes", p: [
+        "When a member opens your profile card, a genuine visit record is kept (the same person is counted once per 10 minutes, and each room keeps at most the latest 50 entries). The list is shown in full and for free — visits are never fabricated or inflated.",
+        "Pressing \"Crush\" only notifies the other person when the feeling is mutual; a one-way crush never notifies anyone. A mutual crush automatically opens a private room just for the two of you. It is not publicly listed, and after 24 hours all of its content — messages included — is automatically destroyed. Crush and visit records are deleted along with the room when it closes.",
       ] },
       { h: "What we don't do", p: [
         "This service runs no ads, sells no user data, and does no cross-site tracking.",
@@ -1095,6 +1170,10 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       { h: "通報記録", p: [
         "メッセージを通報すると、メッセージ ID・理由・あなたの表示名が、不正利用への対応のため部屋の保存領域に記録されます。各部屋には直近 500 件までの通報が残ります。",
       ] },
+      { h: "プロフィール訪問と「気になる」", p: [
+        "メンバーがあなたのプロフィールカードを開くと、実際の訪問記録が残ります（同一人物は 10 分間に 1 回のみ記録、各部屋で直近 50 件まで）。一覧は無料で全文表示され、訪問数を捏造したり水増ししたりすることはありません。",
+        "「気になる」は、お互いに送り合ったときだけ相手に通知されます。片方だけの「気になる」は誰にも通知されません。相思相愛になると、二人だけのプライベートルームが自動で開かれます。この部屋は公開リストには載らず、24 時間後にメッセージを含む全内容が自動的に消去されます。「気になる」と訪問記録は部屋の閉鎖と一緒に削除されます。",
+      ] },
       { h: "行わないこと", p: [
         "本サービスは広告を掲載せず、ユーザーデータを販売せず、サイト横断トラッキングも行いません。",
       ] },
@@ -1117,6 +1196,10 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       { h: "Denuncias", p: [
         "Al denunciar un mensaje, el identificador del mensaje, tu motivo y tu nombre se guardan con la sala para tratar abusos. Cada sala conserva como máximo las últimas 500 denuncias.",
       ] },
+      { h: "Visitas al perfil y «me gusta»", p: [
+        "Cuando un miembro abre tu tarjeta de perfil, se guarda un registro real de visita (la misma persona solo se cuenta una vez cada 10 minutos, y cada sala conserva como máximo las últimas 50 entradas). La lista se muestra completa y gratis: nunca se inventan ni se inflan visitas.",
+        "Pulsar «Me gusta» solo avisa a la otra persona cuando el interés es mutuo; un «me gusta» unilateral no notifica a nadie. Con un «me gusta» mutuo se abre automáticamente una sala privada solo para los dos. No aparece en la lista pública y, tras 24 horas, todo su contenido —incluidos los mensajes— se destruye automáticamente. Los registros de «me gusta» y de visitas se eliminan junto con la sala al cerrarse.",
+      ] },
       { h: "Lo que no hacemos", p: [
         "Este servicio no muestra publicidad, no vende datos de usuarios y no hace rastreo entre sitios.",
       ] },
@@ -1138,6 +1221,10 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Signalements", p: [
         "Lorsque vous signalez un message, l'identifiant du message, votre motif et votre nom sont conservés avec le salon pour traiter les abus. Chaque salon garde au plus les 500 derniers signalements.",
+      ] },
+      { h: "Visites de profil et coups de cœur", p: [
+        "Quand un membre ouvre votre carte de profil, une visite réelle est enregistrée (une même personne n'est comptée qu'une fois par 10 minutes, et chaque salon garde au plus les 50 dernières entrées). La liste est affichée en entier et gratuitement — les visites ne sont jamais inventées ni gonflées.",
+        "Appuyer sur « Coup de cœur » ne prévient l'autre personne que lorsque le sentiment est réciproque ; un coup de cœur à sens unique ne notifie personne. Un coup de cœur mutuel ouvre automatiquement un salon privé rien que pour vous deux. Il n'apparaît pas dans la liste publique et, après 24 heures, tout son contenu — messages compris — est automatiquement détruit. Les enregistrements de coups de cœur et de visites sont supprimés avec le salon à sa fermeture.",
       ] },
       { h: "Ce que nous ne faisons pas", p: [
         "Ce service n'affiche aucune publicité, ne vend aucune donnée et n'effectue aucun suivi intersites.",

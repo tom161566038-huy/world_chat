@@ -3,6 +3,10 @@ import "./installPrompt"
 import { createRoot } from "react-dom/client"
 import App from "./App"
 import "./index.css"
+import { initTheme } from "./theme"
+
+// 夜聊深色主题（阶段 17）：渲染前先定明暗，避免首帧闪白
+initTheme()
 
 const rootElement = document.getElementById("root")
 if (!rootElement) throw new Error("找不到 #root 挂载点")

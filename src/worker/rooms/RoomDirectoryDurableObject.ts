@@ -139,9 +139,19 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (charLength(topic) > TOPIC_MAX_CHARS) {
       return errorResponse("invalid_topic", 400)
     }
-    // 阶段 16：标题/话题补跑垃圾过滤——房间名是公开列表里的文字，
-    // 和聊天消息一个待遇（命中返回 filtered，不入目录）。
-    if (findSpam(title) || findSpam(topic)) return errorResponse("filtered", 400)
+    /**
+     * 阶段 17：system 标记 = Room DO 内部创建的心动私聊房。该字段只有
+     * 内部调用能带（Worker 的 /api/rooms 会剥掉客户端请求里的 system/
+     * private），因此这里可以信任它：跳过创建者限流与标题垃圾过滤
+     * （标题由双方昵称拼成，昵称本就清洗限长；私密房也不进公开列表），
+     * 但全站活跃房间上限仍然生效。
+     */
+    const system = input.system === true
+    if (!system) {
+      // 阶段 16：标题/话题补跑垃圾过滤——房间名是公开列表里的文字，
+      // 和聊天消息一个待遇（命中返回 filtered，不入目录）。
+      if (findSpam(title) || findSpam(topic)) return errorResponse("filtered", 400)
+    }
     // 阶段 16：主题背景白名单校验（缺省 = 无背景）
     let theme: RoomThemeId | undefined
     if (input.theme !== undefined) {
@@ -157,12 +167,15 @@ export class RoomDirectoryDurableObject implements DurableObject {
 
     const now = Date.now()
 
-    // 创建者限流：滑动窗口记时间戳
+    // 创建者限流：滑动窗口记时间戳（system 私聊房跳过——配对不是刷房行为，
+    // 且共享的内部 creatorId 互不挤兑）
     const rateKey = `${RATE_PREFIX}${creatorId}`
-    const history = ((await this.state.storage.get<number[]>(rateKey)) ?? []).filter(
-      (ts) => now - ts < CREATE_RATE_WINDOW_MS,
-    )
-    if (history.length >= CREATE_RATE_MAX) return errorResponse("rate_limited", 429)
+    const history = system
+      ? []
+      : ((await this.state.storage.get<number[]>(rateKey)) ?? []).filter(
+          (ts) => now - ts < CREATE_RATE_WINDOW_MS,
+        )
+    if (!system && history.length >= CREATE_RATE_MAX) return errorResponse("rate_limited", 429)
 
     // 活跃房间上限（顺带懒清理已过期的记录）
     const active = await this.purgeExpired(now)
@@ -188,6 +201,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
       kind: "user",
       closesAt: now + input.durationMinutes * 60_000,
       createdByName: creatorName,
+      ...(system ? { private: true } : {}),
       ...(theme ? { theme } : {}),
     }
     await this.state.storage.put(`${ROOM_PREFIX}${slug}`, room)
@@ -207,7 +221,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
       if (typeof count === "number" && count > 0) occupancy[key.slice(OCC_PREFIX.length)] = count
     }
     const response: RoomsListResponse = {
-      rooms: [...entries.values()].sort((a, b) => b.createdAt - a.createdAt),
+      // 私密心动房（阶段 17）不进公开列表，只靠 /r/<slug> 直链进
+      rooms: [...entries.values()]
+        .filter((room) => !room.private)
+        .sort((a, b) => b.createdAt - a.createdAt),
       occupancy,
     }
     return json(response)

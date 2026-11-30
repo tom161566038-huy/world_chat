@@ -246,7 +246,21 @@ export default {
 
     // 房间目录 API（阶段 9）：同源 HTTP，创建限流在目录 DO 里做
     if (url.pathname === "/api/rooms" && request.method === "POST") {
-      return directoryStub(env).fetch("https://directory/create", request)
+      // 阶段 17：system/private 是 Room DO 内部创建心动私聊房的标记，
+      // 客户端请求一律剥掉——能进目录创建私密房的只有内部调用
+      let body: Record<string, unknown>
+      try {
+        body = JSON.parse(await request.text()) as Record<string, unknown>
+      } catch {
+        return Response.json({ error: "bad_request" }, { status: 400 })
+      }
+      delete body.system
+      delete body.private
+      return directoryStub(env).fetch("https://directory/create", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
     }
     if (url.pathname === "/api/rooms" && request.method === "GET") {
       return directoryStub(env).fetch("https://directory/list")

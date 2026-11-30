@@ -1405,3 +1405,239 @@ select,
 .bg-upload input[type="file"] {
   display: none;
 }
+
+/*
+ * 夜聊深色主题（阶段 17）：只覆盖设计令牌，界面结构与亮色共用。
+ * 气质取向不变（暮蓝强调），底色走低饱和暖黑，不刺眼也不装神秘。
+ */
+:root[data-theme="dark"] {
+  --bg: #171a1f;
+  --bg-elevated: #20242b;
+  --ink: #ece7de;
+  --ink-secondary: #b8b1a5;
+  --ink-muted: #8f887c;
+  --accent: #8fb0d4;
+  --accent-strong: #adc6e2;
+  --accent-soft: #2a3441;
+  --accent-soft-deep: #354252;
+  --line: #323845;
+  --danger: #d3917e;
+  --danger-soft: #392925;
+  --success: #86b294;
+  --warning: #c8a061;
+  --warning-soft: #332c1f;
+  --veil: rgba(23, 26, 31, 0.35);
+  --veil-accent: rgba(42, 52, 65, 0.4);
+  color-scheme: dark;
+}
+
+/* 深色下照片背景的白纱换成黑纱，压高光同时保住文字对比 */
+:root[data-theme="dark"] .chat-bg--photo::after {
+  background: rgba(23, 26, 31, 0.35);
+}
+
+/* 主按钮文字色在深色底上仍可读（accent 变亮后按钮底也是亮蓝） */
+:root[data-theme="dark"] .profile-home-btn,
+:root[data-theme="dark"] .profile-home-back,
+:root[data-theme="dark"] .bg-upload,
+:root[data-theme="dark"] .install-btn,
+:root[data-theme="dark"] .invite-hint-btn,
+:root[data-theme="dark"] button[type="submit"] {
+  color: #171a1f;
+}
+
+/*
+ * 阶段 17 新组件：心动按钮、访客提示与名单、配对弹层、pending 横幅。
+ */
+
+/* 心动按钮：资料卡/主页里的主操作，桃粉而非亮粉，与暮蓝家族共存 */
+.like-btn {
+  padding: 8px 18px;
+  font-size: 14px;
+  border: none;
+  border-radius: 999px;
+  background: #b0566b;
+  color: #fdf4f6;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.like-btn:hover {
+  background: #96455a;
+}
+
+.like-btn:active {
+  transform: scale(0.97);
+}
+
+.like-btn--done {
+  background: var(--accent-soft);
+  color: var(--ink-secondary);
+  cursor: default;
+}
+
+/* 「xx 看过你的主页」轻提示：与 error-toast 同族，桃粉底色区分语义 */
+.visit-toast {
+  position: relative;
+  z-index: 1;
+  padding: 8px 16px;
+  background: #f7e9ec;
+  color: #8d3d50;
+  font-size: 13px;
+  text-align: center;
+}
+
+:root[data-theme="dark"] .visit-toast {
+  background: #3a272d;
+  color: #dda3b0;
+}
+
+/* 相互心动的 pending 横幅：一句话 + 进入私聊，占位在消息区顶部 */
+.match-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border: 1px solid #e5c3cb;
+  border-radius: var(--radius-m);
+  background: #f7e9ec;
+  color: #8d3d50;
+  font-size: 13px;
+}
+
+:root[data-theme="dark"] .match-banner {
+  border-color: #553a42;
+  background: #3a272d;
+  color: #dda3b0;
+}
+
+.match-banner span {
+  flex: 1;
+  min-width: 0;
+}
+
+.match-banner button {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: #b0566b;
+  color: #fdf4f6;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.match-banner button:hover {
+  background: #96455a;
+}
+
+.match-banner .match-banner-close {
+  background: none;
+  color: inherit;
+  padding: 0 4px;
+  font-size: 15px;
+}
+
+/* 配对成功弹层：全屏遮罩 + 居中卡片，克制的一屏，不做告白墙 */
+.match-overlay-inner {
+  max-width: 360px;
+  margin: auto;
+  padding: 32px 24px;
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.match-overlay-heart {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.match-overlay-inner h2 {
+  margin: 12px 0 8px;
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.match-overlay-inner p {
+  margin: 0 0 20px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+  line-height: 1.6;
+}
+
+.match-overlay-enter {
+  display: inline-block;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 999px;
+  background: #b0566b;
+  color: #fdf4f6;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.match-overlay-enter:hover {
+  background: #96455a;
+}
+
+.match-overlay-close {
+  display: block;
+  width: fit-content;
+  margin: 12px auto 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.match-overlay-close:hover {
+  color: var(--ink);
+}
+
+/* 主页访客名单（自己的主页里）：头像 + 名字 + 时间的小行 */
+.visitors-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.visitors-section h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.visitor-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.visitor-row .visitor-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.visitors-empty {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* 大厅顶栏右侧的动作组（深色主题切换 + 语言切换） */
+.page-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

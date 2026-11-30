@@ -1,7 +1,8 @@
 /**
  * 轻量资料卡（免费，永远可看）：点聊天里的头像或名字打开，
  * 展示对方已填资料的简略版（简介截断，完整版在主页）；
- * 「查看主页」入口经过统一门禁 canOpenProfileHome。
+ * 「查看主页」入口经过统一门禁 canOpenProfileHome；
+ * 「心动」按钮（阶段 17）：只对同房真人出现，单向不通知对方。
  */
 import type { LanguageCode, RoomMemberProfile } from "../shared/types"
 import Avatar from "./Avatar"
@@ -12,11 +13,22 @@ import { canOpenProfileHome } from "./profileHomeGate"
 export default function ProfileCard({
   member,
   language,
+  isSelf,
+  liked,
+  canLike,
+  onLike,
   onClose,
   onOpenHome,
 }: {
   member: RoomMemberProfile
   language: LanguageCode
+  /** 看的是自己：不出现心动按钮。 */
+  isSelf: boolean
+  /** 本会话里已经心动过（本地状态，服务端回执后置真）。 */
+  liked: boolean
+  /** 是否可心动（服务端规则的前端镜像：非 AI、非自己）。 */
+  canLike: boolean
+  onLike: (userId: string) => void
   onClose: () => void
   onOpenHome: (userId: string) => void
 }) {
@@ -53,6 +65,21 @@ export default function ProfileCard({
           <p className="profile-empty">{t(language, "profileCardEmpty")}</p>
         )}
         <div className="profile-card-actions">
+          {canLike && !isSelf && !member.isAi && (
+            liked ? (
+              <span className="like-btn like-btn--done" role="note">
+                ♥ {t(language, "likeDone")}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="like-btn"
+                onClick={() => onLike(member.userId)}
+              >
+                ♥ {t(language, "likeBtn")}
+              </button>
+            )
+          )}
           <button type="button" className="link" onClick={onClose}>
             {t(language, "closeBtn")}
           </button>

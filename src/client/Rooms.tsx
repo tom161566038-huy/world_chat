@@ -19,6 +19,7 @@ import { DONATE_CN_URL, DONATE_INTL_URL } from "./links"
 import { loadRecentRooms } from "./recentRooms"
 import { roomLink } from "./router"
 import { copyText } from "./share"
+import ThemeToggle from "./ThemeToggle"
 
 /** 关闭时长预设（分钟），与目录 DO 的 DURATION_PRESETS_MINUTES 一致。 */
 const DURATIONS: Array<{
@@ -197,7 +198,10 @@ export default function Rooms({
     <main className="setup">
       <div className="page-top">
         <h1>WorldChat</h1>
-        <LanguageSwitcher language={lang} onChange={onLanguageChange} />
+        <span className="page-top-actions">
+          <ThemeToggle language={lang} />
+          <LanguageSwitcher language={lang} onChange={onLanguageChange} />
+        </span>
       </div>
       {/* 与落地页共用的介绍块：老用户每次进大厅也能第一眼看到卖点 */}
       <LandingIntro language={lang} />

@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react"
-import type { ClientEvent, ServerEvent } from "../shared/protocol"
+import type {
+  ClientEvent,
+  MatchRoomInvite,
+  ProfileVisitEntry,
+  ServerEvent,
+} from "../shared/protocol"
 import type { RoomThemeId } from "../shared/roomThemes"
 import { AI_SENDER_PREFIX } from "../shared/rooms"
 import type {
@@ -19,8 +24,9 @@ import { roomMeta, sameLanguage, serverErrorMessage, t } from "./i18n"
 import { ROOM_THEME_OPTIONS, ThemePicker } from "./roomThemes"
 import { compressBackground, displayNameOf, flagEmoji, memberOf, profilePayloadOf } from "./profile"
 import { recordRecentRoom } from "./recentRooms"
-import { roomLink } from "./router"
+import { navigate, roomLink } from "./router"
 import { copyText } from "./share"
+import ThemeToggle from "./ThemeToggle"
 import { wsUrl } from "./wsUrl"
 
 interface ChatProps {
@@ -276,6 +282,19 @@ export default function Chat({
   const [bgPanelOpen, setBgPanelOpen] = useState(false)
   const [bgUploading, setBgUploading] = useState(false)
   const [bgError, setBgError] = useState<string | null>(null)
+  /**
+   * 缘分与人气（阶段 17）：
+   * - likedIds：本会话里已心动过的 userId（服务端回执后加入）
+   * - visitToast：「xx 看过你的主页」实时轻提示（几秒后自动消失）
+   * - visitors：自己的主页访客名单（打开自己主页时拉一次）
+   * - matchInvite：相互心动的弹层（enter 进私聊房）
+   * - pendingMatch：离线错过的配对，进房随 joined 补发的横幅
+   */
+  const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
+  const [visitToast, setVisitToast] = useState<string | null>(null)
+  const [visitors, setVisitors] = useState<ProfileVisitEntry[] | null>(null)
+  const [matchInvite, setMatchInvite] = useState<MatchRoomInvite | null>(null)
+  const [pendingMatch, setPendingMatch] = useState<MatchRoomInvite | null>(null)
 
   // 切换语言（界面小修复）：清掉旧语言的译文缓存并把游标重置为 -1，
   // 随后 socket effect（依赖 language）重连时 join 不带 lastSeq，
@@ -328,6 +347,8 @@ export default function Chat({
           setBgTheme(event.background.theme)
           setBgImage(event.background.image ?? null)
         }
+        // 离线期间错过的相互心动（阶段 17）：横幅补发一次
+        if (event.pendingMatch) setPendingMatch(event.pendingMatch)
       } else if (event.type === "room_theme") {
         setBgTheme(event.theme)
       } else if (event.type === "room_background") {
@@ -392,6 +413,20 @@ export default function Chat({
       } else if (event.type === "room_closed") {
         roomClosedRef.current = true
         setRoomClosed(true)
+      } else if (event.type === "profile_visit") {
+        // 有人看了我的主页（阶段 17）：轻提示几秒后自动消失
+        setVisitToast(event.visit.viewerName)
+      } else if (event.type === "profile_visits") {
+        setVisitors(event.visits)
+      } else if (event.type === "liked") {
+        // 心动回执：单向静默确认（对方不会有任何感知）；配对弹层走 match 事件
+        setLikedIds((prev) => new Set(prev).add(event.targetId))
+        if (event.mutual && event.roomFailed) {
+          setServerError(t(language, "matchRoomFailed"))
+        }
+      } else if (event.type === "match") {
+        // 相互心动（阶段 17）：弹层 + 进入私聊房
+        setMatchInvite(event.match)
       } else if (event.type === "error") {
         setServerError(serverErrorMessage(language, event.code))
       }
@@ -438,6 +473,21 @@ export default function Chat({
     const timer = setTimeout(() => setServerError(null), 4000)
     return () => clearTimeout(timer)
   }, [serverError])
+
+  // 「xx 看过你的主页」轻提示 5 秒后自动消失
+  useEffect(() => {
+    if (!visitToast) return
+    const timer = setTimeout(() => setVisitToast(null), 5000)
+    return () => clearTimeout(timer)
+  }, [visitToast])
+
+  // 打开自己的主页（阶段 17）：拉一次真实访客名单；关掉时清空
+  useEffect(() => {
+    if (homeUserId !== null && homeUserId === myUserId) {
+      setVisitors(null)
+      socketRef.current?.send(JSON.stringify({ type: "get_visits" } satisfies ClientEvent))
+    }
+  }, [homeUserId, myUserId])
 
   // 计时房间的剩余时间（顶部展示）：半分钟刷一次，关房横幅另由 WS 事件负责
   const [nowTick, setNowTick] = useState(Date.now())
@@ -507,6 +557,35 @@ export default function Chat({
   function memberForCard(userId: string): RoomMemberProfile | null {
     if (userId === myUserId) return members[userId] ?? memberOf(profile, userId)
     return members[userId] ?? null
+  }
+
+  /**
+   * 打开资料卡（阶段 17）：同时上报一次真实主页访问（服务端 10 分钟
+   * 去重 + 限流；AI 与自己不记）。访客足迹由此而来，绝不造假。
+   */
+  function openCard(userId: string) {
+    setCardUserId(userId)
+    if (status === "open" && userId !== myUserId && !userId.startsWith(AI_SENDER_PREFIX)) {
+      socketRef.current?.send(
+        JSON.stringify({ type: "visit", targetId: userId } satisfies ClientEvent),
+      )
+    }
+  }
+
+  /** 心动（阶段 17）：发送后等服务端 liked 回执更新本地状态。 */
+  function sendLike(targetId: string) {
+    if (status !== "open" || roomClosed) return
+    setLikedIds((prev) => new Set(prev).add(targetId))
+    socketRef.current?.send(
+      JSON.stringify({ type: "like", targetId } satisfies ClientEvent),
+    )
+  }
+
+  /** 从配对弹层/横幅进入私聊房：导航由路由接管，当前连接随组件卸载断开。 */
+  function enterMatchRoom(slug: string) {
+    setMatchInvite(null)
+    setPendingMatch(null)
+    navigate(`/r/${encodeURIComponent(slug)}`)
   }
 
   /** 背景操作错误码 → 本地化提示（阶段 16）。 */
@@ -598,6 +677,7 @@ export default function Chat({
           {remainingLabel && <span className="closes-chip">{remainingLabel}</span>}
         </span>
         <span className="header-right">
+          <ThemeToggle language={language} />
           <LanguageSwitcher language={language} onChange={onLanguageChange} />
           {room.isCreator && (
             <button className="toggle invite" onClick={() => setBgPanelOpen(true)}>
@@ -627,6 +707,25 @@ export default function Chat({
       )}
 
       <div className="messages" ref={listRef}>
+        {/* 离线错过的相互心动（阶段 17）：进房补发的横幅，进入或关掉即消失 */}
+        {pendingMatch && !roomClosed && (
+          <div className="match-banner" role="status">
+            <span>
+              ♥ {t(language, "pendingMatchBanner", { name: pendingMatch.withName })}
+            </span>
+            <button type="button" onClick={() => enterMatchRoom(pendingMatch.slug)}>
+              {t(language, "enterMatchRoom")}
+            </button>
+            <button
+              type="button"
+              className="match-banner-close"
+              aria-label={t(language, "cancel")}
+              onClick={() => setPendingMatch(null)}
+            >
+              ×
+            </button>
+          </div>
+        )}
         {messages.length === 0 && (
           <p className="empty">
             {status === "open" ? t(language, "emptyRoom") : t(language, "joiningRoom")}
@@ -650,7 +749,7 @@ export default function Chat({
             myLanguage={language}
             member={members[msg.senderId]}
             aiMessage={room.ai !== undefined && msg.senderId.startsWith(AI_SENDER_PREFIX)}
-            onOpenCard={setCardUserId}
+            onOpenCard={openCard}
             onReport={(reason) => reportMessage(msg.id, reason)}
           />
         ))}
@@ -659,6 +758,45 @@ export default function Chat({
       {serverError && (
         <div className="error-toast" role="alert">
           {serverError}
+        </div>
+      )}
+
+      {/* 有人看过我的主页（阶段 17）：真实访客的实时轻提示 */}
+      {visitToast && (
+        <div className="visit-toast" role="status">
+          {t(language, "visitToast", { name: visitToast })}
+        </div>
+      )}
+
+      {/* 相互心动弹层（阶段 17）：双方都心动才配对，进入 24 小时私密房 */}
+      {matchInvite && (
+        <div className="overlay" onClick={() => setMatchInvite(null)} role="presentation">
+          <div
+            className="match-overlay-inner"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label={t(language, "matchTitle")}
+          >
+            <div className="match-overlay-heart" aria-hidden="true">
+              ♥
+            </div>
+            <h2>{t(language, "matchTitle")}</h2>
+            <p>{t(language, "matchBody", { name: matchInvite.withName })}</p>
+            <button
+              type="button"
+              className="match-overlay-enter"
+              onClick={() => enterMatchRoom(matchInvite.slug)}
+            >
+              {t(language, "enterMatchRoom")}
+            </button>
+            <button
+              type="button"
+              className="match-overlay-close"
+              onClick={() => setMatchInvite(null)}
+            >
+              {t(language, "cancel")}
+            </button>
+          </div>
         </div>
       )}
 
@@ -708,6 +846,10 @@ export default function Chat({
         <ProfileCard
           member={cardMember}
           language={language}
+          isSelf={cardUserId === myUserId}
+          liked={cardUserId !== null && likedIds.has(cardUserId)}
+          canLike={status === "open" && !roomClosed}
+          onLike={sendLike}
           onClose={() => setCardUserId(null)}
           onOpenHome={(userId) => {
             setCardUserId(null)
@@ -721,6 +863,7 @@ export default function Chat({
           member={homeMember}
           language={language}
           isSelf={homeUserId === myUserId}
+          visits={homeUserId === myUserId ? visitors : null}
           onBack={() => setHomeUserId(null)}
           onEditProfile={() => {
             // 打开已有设置面板前先收起主页，保存后仍在房间里

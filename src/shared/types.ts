@@ -79,6 +79,12 @@ export interface Room {
    * （同 occupantCount 的先例）。真正的创建者校验在服务端。
    */
   isCreator?: boolean
+  /**
+   * 私密房（阶段 17）：心动双向命中后系统自动创建的 2 人限时房，
+   * 不出现在大厅公开列表（/r/<slug> 直链仍可进）。只有目录 DO 的内部
+   * system 创建路径会设置它；Worker 会剥掉客户端请求里的同名字段。
+   */
+  private?: boolean
 }
 
 export interface ChatMessage {

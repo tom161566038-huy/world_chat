@@ -1,4 +1,11 @@
-import type { ClientEvent, ProfilePayload, RoomBackgroundPayload, ServerEvent } from "../../shared/protocol"
+import type {
+  ClientEvent,
+  MatchRoomInvite,
+  ProfilePayload,
+  ProfileVisitEntry,
+  RoomBackgroundPayload,
+  ServerEvent,
+} from "../../shared/protocol"
 import { isRoomThemeId, type RoomThemeId } from "../../shared/roomThemes"
 import { AI_ROOM_AI, AI_SENDER_PREFIX } from "../../shared/rooms"
 import type { OccupancyUpdate } from "../../shared/roomDirectory"
@@ -203,6 +210,62 @@ const AI_RATE_PREFIX = "airate:"
 
 /** 拼进 AI 上下文的近期消息条数。 */
 const AI_MAX_HISTORY = 10
+
+/**
+ * 主页访客足迹（阶段 17）：键 `visit:{targetId}:{时间戳左补零}:{id}`，
+ * 字典序即时间序，倒序取即最新。viewer 信息存访问当时的快照。
+ * 只记真实访问：同一访客对同一目标 VISIT_DEDUPE_MS 内不重复记；
+ * 每个目标滚动保留 MAX_VISITS 条；房间关闭随 wipeRoomContent 一并销毁。
+ */
+const VISIT_PREFIX = "visit:"
+const MAX_VISITS = 50
+const VISIT_DEDUPE_MS = 10 * 60_000
+
+/** 访客上报限流：每人每分钟最多 20 次（资料卡误触也扛得住）。 */
+const VISIT_RATE_MAX = 20
+const VISIT_RATE_WINDOW_MS = 60_000
+const VISIT_RATE_PREFIX = "visrate:"
+
+/**
+ * 心动记录（阶段 17）：键 `like:{fromId}:{toId}` 值为时间戳。
+ * 相互命中 = 正反两个键都在；单向绝不通知对方。
+ * 房间关闭随 wipeRoomContent 一并销毁。
+ */
+const LIKE_PREFIX = "like:"
+
+/** 心动限流：每人每分钟最多 10 次。 */
+const LIKE_RATE_MAX = 10
+const LIKE_RATE_WINDOW_MS = 60_000
+const LIKE_RATE_PREFIX = "likerate:"
+
+/**
+ * 相互心动的私聊房记录：键 `match:{idA}:{idB}`（两个 userId 字典序，
+ * 小者在前），值带房名与双方昵称快照——重复心动时直接回现成的房，
+ * 不重复建。房间本身在目录 DO，24 小时自动关闭销毁。
+ */
+const MATCH_PREFIX = "match:"
+
+interface MatchRecord {
+  slug: string
+  /** 两个 userId，字典序小者在前（与键一致）。 */
+  aId: string
+  bId: string
+  aName: string
+  bName: string
+  at: number
+}
+
+/** 私聊房开放时长：24 小时（目录预设的最长档），到期走「关闭即销毁」。 */
+const MATCH_ROOM_DURATION_MINUTES = 1440
+
+/** 目录 DO 内部创建私聊房用的固定 creatorId（私密房不进列表，无人可冒充）。 */
+const MATCH_SYSTEM_CREATOR = "matchmaking"
+
+/**
+ * 错过 match 事件的补偿（阶段 17）：配对时对方不在线，邀请暂存
+ * `pendingmatch:{userId}`，下次 join 随 joined 下发一次并清掉。
+ */
+const PENDING_MATCH_PREFIX = "pendingmatch:"
 
 /** AI.run 竞速超时：AI binding 不吃 AbortSignal，沿用 provider 的竞速模式。 */
 const AI_TIMEOUT_MS = 20_000
@@ -457,12 +520,20 @@ export class RoomDurableObject implements DurableObject {
         // 房间背景（阶段 16）：只随 joined 单发——上传图是大 dataURL，
         // 不适合像主题那样每次变更都广播给所有人。
         const background = await this.state.storage.get<RoomBackgroundPayload>(BG_KEY)
+        // 错过的相互心动（阶段 17）：不在线时配对的私聊房邀请补发一次
+        const pendingMatch = await this.state.storage.get<MatchRoomInvite>(
+          `${PENDING_MATCH_PREFIX}${session.userId}`,
+        )
         this.sendTo(socket, {
           type: "joined",
           roomId: event.roomId,
           userId: session.userId,
           ...(background ? { background } : {}),
+          ...(pendingMatch ? { pendingMatch } : {}),
         })
+        if (pendingMatch) {
+          await this.state.storage.delete(`${PENDING_MATCH_PREFIX}${session.userId}`)
+        }
         // 加入后回放消息：带 lastSeq 游标 = 重连补拉断线期间错过的；
         // 不带 = 初次进入，回放最近 N 条历史。已缓存的译文一并带上。
         const lastSeq = Number.isFinite(event.lastSeq) ? event.lastSeq : undefined
@@ -568,6 +639,121 @@ export class RoomDurableObject implements DurableObject {
       }
       case "leave": {
         socket.close()
+        return
+      }
+      case "visit": {
+        // 主页访客足迹（阶段 17）：打开别人资料卡/主页时客户端上报。
+        // 目标必须不是自己、不是 AI；限流后去重落盘并通知在线的目标。
+        const session = this.sessions.get(socket)
+        if (!session) {
+          this.sendTo(socket, { type: "error", code: "not_joined", message: "请先加入房间" })
+          return
+        }
+        if (this.closed) return
+        const targetId = event.targetId.trim()
+        if (!targetId || targetId === session.userId || targetId.startsWith(AI_SENDER_PREFIX)) {
+          return
+        }
+        const now = Date.now()
+        const rateKey = VISIT_RATE_PREFIX + session.userId
+        const window = await this.loadWindow(rateKey, now, VISIT_RATE_WINDOW_MS)
+        if (window.length >= VISIT_RATE_MAX) return
+        await this.state.storage.put(rateKey, [...window, now])
+        await this.recordVisit(targetId, session)
+        return
+      }
+      case "get_visits": {
+        // 自己的主页访客名单（阶段 17）：只发给请求者本人，最新在前。
+        const session = this.sessions.get(socket)
+        if (!session) {
+          this.sendTo(socket, { type: "error", code: "not_joined", message: "请先加入房间" })
+          return
+        }
+        const entries = await this.state.storage.list<ProfileVisitEntry>({
+          prefix: `${VISIT_PREFIX}${session.userId}:`,
+          reverse: true,
+          limit: MAX_VISITS,
+        })
+        this.sendTo(socket, { type: "profile_visits", visits: [...entries.values()] })
+        return
+      }
+      case "like": {
+        // 心动（阶段 17）：单向只回执给心动的人，绝不通知对方；
+        // 双向命中时创建/复用私密限时房，match 推给在线双方。
+        const session = this.sessions.get(socket)
+        if (!session) {
+          this.sendTo(socket, { type: "error", code: "not_joined", message: "请先加入房间" })
+          return
+        }
+        if (this.closed) {
+          this.sendTo(socket, { type: "error", code: "room_closed", message: "房间已关闭" })
+          return
+        }
+        const targetId = event.targetId.trim()
+        if (!targetId || targetId === session.userId || targetId.startsWith(AI_SENDER_PREFIX)) {
+          return
+        }
+        // 目标必须真实存在过：在房会话或留过档案（与资料卡数据源一致），
+        // AI 档案带 isAi，不可心动。
+        const targetLive = [...this.sessions.values()].find((s) => s.userId === targetId)
+        const targetProfile =
+          targetLive?.profile ??
+          (await this.state.storage.get<StoredProfile>(PROFILE_PREFIX + targetId))
+        if (!targetProfile || targetProfile.isAi) return
+
+        const now = Date.now()
+        const rateKey = LIKE_RATE_PREFIX + session.userId
+        const window = await this.loadWindow(rateKey, now, LIKE_RATE_WINDOW_MS)
+        if (window.length >= LIKE_RATE_MAX) {
+          this.sendTo(socket, {
+            type: "error",
+            code: "rate_limited",
+            message: "心动得太快啦，歇一歇再试",
+          })
+          return
+        }
+        await this.state.storage.put(rateKey, [...window, now])
+
+        // 重复心动：不重记；已配对过则把现成的私聊房再发一次
+        const existingLike = await this.state.storage.get<number>(
+          `${LIKE_PREFIX}${session.userId}:${targetId}`,
+        )
+        if (existingLike !== undefined) {
+          const existing = this.matchInvite(
+            await this.state.storage.get<MatchRecord>(this.matchKey(session.userId, targetId)),
+            session.userId,
+          )
+          if (existing) {
+            this.sendTo(socket, { type: "liked", targetId, mutual: true, alreadyLiked: true, match: existing })
+          } else {
+            this.sendTo(socket, { type: "liked", targetId, mutual: false, alreadyLiked: true })
+          }
+          return
+        }
+        await this.state.storage.put(`${LIKE_PREFIX}${session.userId}:${targetId}`, now)
+
+        // 对方也心动过我？
+        const reverse = await this.state.storage.get<number>(
+          `${LIKE_PREFIX}${targetId}:${session.userId}`,
+        )
+        if (reverse === undefined) {
+          this.sendTo(socket, { type: "liked", targetId, mutual: false })
+          return
+        }
+        // 相互心动：创建（或复用）私聊房，在线的双方实时收到，
+        // 离线的一方落 pending，进房随 joined 补发
+        const record = await this.ensureMatchRoom(session, targetProfile)
+        if (!record) {
+          this.sendTo(socket, { type: "liked", targetId, mutual: true, roomFailed: true })
+          return
+        }
+        await this.deliverMatch(record)
+        this.sendTo(socket, {
+          type: "liked",
+          targetId,
+          mutual: true,
+          match: this.matchInvite(record, session.userId),
+        })
         return
       }
       case "profile_update": {
@@ -819,6 +1005,148 @@ export class RoomDurableObject implements DurableObject {
     } catch (error) {
       // 不带消息原文，只记房间与错误
       console.error(`[ai] AI 伙伴回复失败: ${roomId}`, error)
+    }
+  }
+
+  /**
+   * 主页访客足迹（阶段 17）：落一条真实访问记录并通知在线的目标。
+   * 同一访客对同一目标 10 分钟内只记一次（比对最新一条）；每目标滚动
+   * 保留 MAX_VISITS 条。通知只发给被看的本人，且只含访问这件事本身。
+   */
+  private async recordVisit(targetId: string, viewer: Session): Promise<void> {
+    const now = Date.now()
+    const latest = await this.state.storage.list<ProfileVisitEntry>({
+      prefix: `${VISIT_PREFIX}${targetId}:`,
+      reverse: true,
+      limit: 1,
+    })
+    const last = latest.values().next().value
+    if (last && last.viewerId === viewer.userId && now - last.at < VISIT_DEDUPE_MS) return
+
+    const entry: ProfileVisitEntry = {
+      viewerId: viewer.userId,
+      viewerName: viewer.profile?.displayName ?? viewer.senderName,
+      ...(viewer.profile?.avatar ? { viewerAvatar: viewer.profile.avatar } : {}),
+      ...(viewer.profile?.countryCode
+        ? { viewerCountryCode: viewer.profile.countryCode }
+        : {}),
+      at: now,
+    }
+    await this.state.storage.put(
+      `${VISIT_PREFIX}${targetId}:${String(now).padStart(16, "0")}:${crypto.randomUUID()}`,
+      entry,
+    )
+    await this.trimVisits(targetId)
+
+    const payload = JSON.stringify({ type: "profile_visit", visit: entry } satisfies ServerEvent)
+    for (const [sock, session] of this.sessions) {
+      if (session.userId !== targetId) continue
+      try {
+        sock.send(payload)
+      } catch {
+        this.sessions.delete(sock)
+      }
+    }
+  }
+
+  /** 访客记录滚动清理：每个目标最多 MAX_VISITS 条，超出的删最旧的。 */
+  private async trimVisits(targetId: string): Promise<void> {
+    const entries = await this.state.storage.list<ProfileVisitEntry>({
+      prefix: `${VISIT_PREFIX}${targetId}:`,
+      reverse: true,
+      limit: MAX_VISITS + 1,
+    })
+    const keys = [...entries.keys()]
+    if (keys.length <= MAX_VISITS) return
+    await Promise.all(keys.slice(MAX_VISITS).map((key) => this.state.storage.delete(key)))
+  }
+
+  /** 心动配对记录的存储键：两个 userId 字典序小者在前，任意方向命中同一键。 */
+  private matchKey(idA: string, idB: string): string {
+    const [a, b] = [idA, idB].sort()
+    return `${MATCH_PREFIX}${a}:${b}`
+  }
+
+  /** 配对记录 → 某一方视角的邀请（withName 是对方的名字快照）。 */
+  private matchInvite(
+    record: MatchRecord | undefined,
+    forUserId: string,
+  ): MatchRoomInvite | undefined {
+    if (!record) return undefined
+    return {
+      slug: record.slug,
+      title: `${record.aName} ♥ ${record.bName}`.slice(0, 40),
+      withName: forUserId === record.aId ? record.bName : record.aName,
+      at: record.at,
+    }
+  }
+
+  /**
+   * 确保相互心动的私聊房存在（阶段 17）：已有记录直接复用；
+   * 否则请目录 DO 内部创建私密限时房（system 标记：目录跳过创建者限流
+   * 与标题过滤、Room 标 private 不进公开列表；全站活跃上限仍生效）。
+   * 创建失败返回 null（房间数已满等），心动记录保留，重试可自愈。
+   */
+  private async ensureMatchRoom(
+    from: Session,
+    target: RoomMemberProfile,
+  ): Promise<MatchRecord | null> {
+    const aId = [from.userId, target.userId].sort()[0] ?? from.userId
+    const bId = aId === from.userId ? target.userId : from.userId
+    const aName = aId === from.userId ? from.senderName : target.displayName
+    const bName = aId === from.userId ? target.displayName : from.senderName
+    const key = this.matchKey(from.userId, target.userId)
+    const existing = await this.state.storage.get<MatchRecord>(key)
+    if (existing) return existing
+
+    const title = `${aName} ♥ ${bName}`.slice(0, 40)
+    const stub = this.env.ROOM_DIRECTORY.get(this.env.ROOM_DIRECTORY.idFromName("directory"))
+    try {
+      const response = await stub.fetch("https://directory/create", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title,
+          durationMinutes: MATCH_ROOM_DURATION_MINUTES,
+          creatorId: MATCH_SYSTEM_CREATOR,
+          creatorName: title.slice(0, 20),
+          system: true,
+        }),
+      })
+      if (!response.ok) return null
+      const { room } = (await response.json()) as { room?: { slug?: string } }
+      if (!room?.slug) return null
+      const record: MatchRecord = { slug: room.slug, aId, bId, aName, bName, at: Date.now() }
+      await this.state.storage.put(key, record)
+      return record
+    } catch (error) {
+      console.error("[match] 私聊房创建失败", error)
+      return null
+    }
+  }
+
+  /**
+   * 相互心动的通知（阶段 17）：match 推给在线的双方；不在线的一方落
+   * pendingmatch 键，下次进房随 joined 补发一次。
+   */
+  private async deliverMatch(record: MatchRecord): Promise<void> {
+    for (const userId of [record.aId, record.bId]) {
+      const invite = this.matchInvite(record, userId)
+      if (!invite) continue
+      const payload = JSON.stringify({ type: "match", match: invite } satisfies ServerEvent)
+      let online = false
+      for (const [sock, session] of this.sessions) {
+        if (session.userId !== userId) continue
+        online = true
+        try {
+          sock.send(payload)
+        } catch {
+          this.sessions.delete(sock)
+        }
+      }
+      if (!online) {
+        await this.state.storage.put(`${PENDING_MATCH_PREFIX}${userId}`, invite)
+      }
     }
   }
 

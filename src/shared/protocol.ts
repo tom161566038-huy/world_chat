@@ -55,6 +55,42 @@ export type ClientEvent =
    * 给同房间的人；服务端清洗、落存储并广播 member_profile。
    */
   | { type: "profile_update"; profile: ProfilePayload }
+  /**
+   * 主页访客足迹（阶段 17）：客户端打开别人的资料卡/主页时上报一次，
+   * 服务端去重（同一访客 10 分钟内同一目标只记一次）、限流后落存储，
+   * 并把「有人看过你」实时通知在线的目标。绝不生成假访客。
+   */
+  | { type: "visit"; targetId: string }
+  /** 拉取自己的主页访客名单（阶段 17）：只发给请求者本人。 */
+  | { type: "get_visits" }
+  /**
+   * 心动（阶段 17）：对同房真人（非 AI、非自己）表达好感。
+   * 单向心动绝不通知对方；双向命中时服务端自动创建私密限时房并通知双方。
+   */
+  | { type: "like"; targetId: string }
+
+/**
+ * 主页访客条目（阶段 17）：viewer 信息是访问当时的快照（头像/名字随
+ * 档案滚动清理也不受影响）。真实访问记录，没有、也不会有假数据。
+ */
+export interface ProfileVisitEntry {
+  viewerId: string
+  viewerName: string
+  viewerAvatar?: string
+  viewerCountryCode?: string
+  at: number
+}
+
+/**
+ * 心动配对的私聊房邀请（阶段 17）：双向命中后系统自动创建的 2 人私密
+ * 限时房（24 小时，到期销毁）。withName 是对方的显示名。
+ */
+export interface MatchRoomInvite {
+  slug: string
+  title: string
+  withName: string
+  at: number
+}
 
 export type ServerEvent =
   | {
@@ -66,6 +102,11 @@ export type ServerEvent =
        * 选填，旧客户端忽略；图片只随 joined 单发给新加入者。
        */
       background?: RoomBackgroundPayload
+      /**
+       * 错过 match 事件的补偿（阶段 17）：不在线时错过的相互心动私聊房，
+       * 下次进房随 joined 下发一次（服务端随即清掉，不重复打扰）。
+       */
+      pendingMatch?: MatchRoomInvite
     }
   | { type: "message"; message: ChatMessage; seq: number }
   | {
@@ -111,5 +152,24 @@ export type ServerEvent =
    * 只发给刚加入的这条连接（补齐历史消息的头像与国旗）。
    */
   | { type: "member_profiles"; members: RoomMemberProfile[] }
+  /** 有人看了你的主页（阶段 17）：只发给被看的本人，实时轻提示用。 */
+  | { type: "profile_visit"; visit: ProfileVisitEntry }
+  /** 自己的主页访客名单（阶段 17）：响应 get_visits，只发给请求者。 */
+  | { type: "profile_visits"; visits: ProfileVisitEntry[] }
+  /**
+   * 心动回执（阶段 17）：只发给心动的人。mutual=false 时对方不会收到
+   * 任何通知；mutual=true 时 match 带私聊房邀请（创建失败时 roomFailed）。
+   */
+  | {
+      type: "liked"
+      targetId: string
+      mutual: boolean
+      /** 重复心动已有记录时为真（配对过则 match 再发一次现成的房）。 */
+      alreadyLiked?: boolean
+      match?: MatchRoomInvite
+      roomFailed?: boolean
+    }
+  /** 相互心动（阶段 17）：推给在线的双方；离线方落 pending，进房补发。 */
+  | { type: "match"; match: MatchRoomInvite }
   | { type: "error"; code: string; message: string }
   | { type: "reported"; ok: true }
