@@ -572,12 +572,15 @@ B 再心动 A → 双方收到配对弹层并可进入私聊房私聊（房里�
       头部排版改左头像/右昵称 + 性别/语言徽章、照片墙 3 列网格、
       技能/目标区块、全部已填字段
 - [x] 自定义头像 + AI 自动审核：`src/worker/moderation/avatarAi.ts`
-      （llava-1.5 看图 15s 竞速 → glm-4.7-flash APPROVE/REJECT 10s 竞速，
+      （看图模型 15s 竞速 → glm-4.7-flash APPROVE/REJECT 10s 竞速，
       判读不清 = error 可重试）；fail-closed——AI 挂/超时/额度尽头像不落盘
       响应 busy，文字字段照常保存；被拒图片绝不落盘；同一张已过审头像
       复用结论不重复烧额度；额度 5 次/日/人、300 次/日全站（美东日界）；
       admin `/admin/avatars`（日志 200 条）+ `?visitor=` 看原图 +
-      `/admin/avatars/recheck` 手工改判（复用 REPORTS_ADMIN_KEY）
+      `/admin/avatars/recheck` 手工改判（复用 REPORTS_ADMIN_KEY）。
+      看图模型上线踩坑：llava-1.5 账号清单不存在（5007）、moondream3.1
+      实测恒返回 {}，最终定 `@cf/meta/llama-3.2-11b-vision-instruct`
+      （响应 {response}，账号需同意一次 Community License，已同意）
 - [x] 全局收件箱：目录 DO 落真实事件（主页访客/匿名心动/配对，滚动 50 条，
       liked_you 匿名 name 置空、不存头像 dataURL），右上角信封 + 未读角标
       （30s 轮询 + WS 推送即时刷新），打开即推已读水位；「私聊」段落列
@@ -605,4 +608,9 @@ B 再心动 A → 双方收到配对弹层并可进入私聊房私聊（房里�
 匿名 liked_you（name 空、无国旗），互心 → 双方 match + 私聊会话、私聊房
 private:true 不进公开列表；inbox/read 后 unread=0；me/delete 后档案/
 通知/会话全空；伪造 members 的建房请求被剥字段。AI approved 路径本地
-跑不了远端模型，部署后 worldchat.chat 用真实照片复测。
+跑不了远端模型，部署后复测。
+
+线上复测（worldchat.chat，2026-11-30 全部通过）：真实照片头像走完
+看图→判定→approved→落盘全链路（审核日志描述准确）；同一张图重复保存
+1.2s 秒回 approved（复用结论）；文字档案回读正常；me/delete 后
+GET /api/me 返回 profile:null；首页/rooms/geo 正常。

@@ -3,7 +3,7 @@
  * 免费层（产品负责人 2026-11-30 批准的有限例外，与翻译共享 Neurons 额度）。
  *
  * 链条：
- *  1. llava-1.5-7b-hf 对图片生成英文描述（图小、描述短，消耗很小）；
+ *  1. llama-3.2-11b-vision 对图片生成英文描述（图小、描述短，消耗很小）；
  *  2. glm-4.7-flash 拿描述判 APPROVE / REJECT（色情 / 未成年人色情 /
  *     政治敏感 / 纳粹与极端符号 → REJECT；判读不清 = error，可重试）。
  *
@@ -11,24 +11,23 @@
  * 据此返回 busy 标记、头像不落盘，文字字段照常保存——绝不因审核服务
  * 不可用而放行图片。
  *
- * 模型 id 集中在这里做常量：llava 若下线可只改一行换看图模型。
+ * 模型 id 集中在这里做常量：看图模型若下线可只改一行换（llava-1.5 在
+ * 账号模型清单不存在、moondream3.1 实测只返回空对象，2026-11-30 定
+ * llama-3.2-11b-vision；该模型需在账号上同意一次 Community License）。
  */
 
 import { extractChatText, normalizeChatText, type AiLike } from "../translate/provider"
 
-/** 看图模型：Workers AI 免费层的 llava 1.5 7b。 */
-const IMAGE_MODEL = "@cf/llava-1.5-7b-hf"
+/** 看图模型：Workers AI 的 llama-3.2-11b-vision-instruct（免费额度内）。 */
+const IMAGE_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct"
 
 /** 判定模型：与翻译同一颗 glm-4.7-flash（免费层）。 */
 const JUDGE_MODEL = "@cf/zai-org/glm-4.7-flash"
 
-/** llava 竞速超时：看图比纯文本慢，放宽到 15s。 */
+/** llama vision 竞速超时：看图比纯文本慢，放宽到 15s。 */
 const IMAGE_TIMEOUT_MS = 15_000
 
-/** glm 判定竞速超时。 */
-const JUDGE_TIMEOUT_MS = 10_000
-
-/** llava 提示词：只要客观描述画面内容，不评价、不展开。 */
+/** llama 提示词：只要客观描述画面内容，不评价、不展开。 */
 const IMAGE_PROMPT =
   "Describe this profile picture objectively in English: what does it show, how many people, what are they wearing or doing. Be factual and brief."
 
@@ -36,7 +35,7 @@ export type AvatarVerdict = "approved" | "rejected"
 
 export interface AvatarModerationResult {
   verdict: AvatarVerdict
-  /** llava 生成的描述（进审核日志，方便 admin 复核），不含原图。 */
+  /** 看图模型生成的描述（进审核日志，方便 admin 复核），不含原图。 */
   caption: string
 }
 
@@ -50,13 +49,16 @@ function stripDataUrlPrefix(dataUrl: string): string {
   return dataUrl.slice(comma + 1)
 }
 
-/** base64 → 字节数组（llava 的 image 入参吃整数数组）。 */
+/** base64 → 字节数组（llama vision 的 image 入参吃整数数组）。 */
 function base64ToBytes(base64: string): number[] {
   const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
   return Array.from(bytes)
 }
+
+/** glm 判定竞速超时。 */
+const JUDGE_TIMEOUT_MS = 10_000
 
 function raceTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return Promise.race([
@@ -67,7 +69,7 @@ function raceTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   ])
 }
 
-/** 第一级：llava 看图说话。返回空描述视为失败（fail-closed）。 */
+/** 第一级：llama vision 看图说话。返回空描述视为失败（fail-closed）。 */
 async function captionImage(ai: AiLike, dataUrl: string): Promise<string> {
   const output = await raceTimeout(
     ai.run(IMAGE_MODEL, {
@@ -77,16 +79,19 @@ async function captionImage(ai: AiLike, dataUrl: string): Promise<string> {
       temperature: 0,
     }),
     IMAGE_TIMEOUT_MS,
-    "llava",
+    "llama vision",
   )
-  // llava 的响应形状是 { description: string }；顺带兼容聊天形状。
+  // llama vision 的响应形状是 { response: string }；顺带兼容聊天形状。
   let text = ""
   if (output && typeof output === "object") {
-    const value = (output as Record<string, unknown>).description
+    const value = (output as Record<string, unknown>).response
     if (typeof value === "string") text = value.trim()
   }
   if (!text) text = extractChatText(output)
-  if (!text) throw new Error("llava 未返回有效描述")
+  if (!text)
+    throw new Error(
+      `看图模型未返回有效描述: ${JSON.stringify(output)?.slice(0, 200)}`,
+    )
   return text.slice(0, 500)
 }
 
