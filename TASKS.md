@@ -695,3 +695,18 @@ SPA 兜底 200。前端交互回归与 worldchat.chat 线上冒烟待人工复�
 SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调用
 （findSpam 是词表，Neurons 额度不受影响）。
 
+## 阶段 20：房间列表卡片改版（已完成）
+
+来源：PLAN §12 候选 · 房间列表卡片改版。前端 only，零 AI、不动 protocol.ts。
+
+- [x] 长条圆角房间卡片（房间 tab + 首页热门）：`--radius-l` 16px、加高 padding；侧栏邀请/复制改为居中小 pill
+- [x] 人气「火」标志（i18n ×5：`hotBadge`）；同分类内按 occupancy 上浮（内置 / 自建各自 sort，原逻辑保留）；热房轻微抬高 + 暖色顶边
+- [x] 自建房有 `theme` 时卡片虚化透出 `/themes/{id}-thumb.jpg`（列表 API 已有 theme；房主上传大图仍只在房内，列表不拉）
+- [x] 涉及：`Rooms.tsx`、`HomePage.tsx`、`index.css`、`i18n.ts`、`sw.js` → v5；protocol.ts / Worker / AI 零改动
+
+本地冒烟（wrangler `--local` :8790）：
+- npm run build（tsc strict）通过
+- 首页热门改为长条卡（不再是 chip）
+- 两人进房后对应卡显示「火/Hot」并排到分类顶部
+- 自建巴黎主题房「烟雾测试咖啡馆」卡片可见虚化封面透出，文案可读
+
