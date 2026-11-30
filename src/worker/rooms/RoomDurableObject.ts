@@ -328,6 +328,20 @@ export class RoomDurableObject implements DurableObject {
       if (new URL(request.url).pathname === "/bg" && request.method === "POST") {
         return this.setBackground(request)
       }
+      // 阶段 17 审阅修订：在房成员查询，Worker 换背景鉴权用（房主或任一
+      // 在房成员都可改背景）。只认当前活跃会话，不落盘。
+      if (new URL(request.url).pathname === "/has-member" && request.method === "POST") {
+        let body: { userId?: string }
+        try {
+          body = JSON.parse(await request.text()) as typeof body
+        } catch {
+          return Response.json({ member: false }, { status: 400 })
+        }
+        const userId = (body.userId ?? "").trim()
+        const member =
+          !!userId && [...this.sessions.values()].some((s) => s.userId === userId)
+        return Response.json({ member })
+      }
       return new Response("Expected WebSocket", { status: 426 })
     }
 
@@ -737,6 +751,10 @@ export class RoomDurableObject implements DurableObject {
           `${LIKE_PREFIX}${targetId}:${session.userId}`,
         )
         if (reverse === undefined) {
+          // 单向心动（审阅修订）：给对方发一条匿名的「有人心动了你」——
+          // 只说有人、不说是谁；对方不在线就不发，也不落存储。重复心动
+          // 在上方 alreadyLiked 分支早退，不会反复打扰。
+          this.notifyUser(targetId, { type: "liked_you" })
           this.sendTo(socket, { type: "liked", targetId, mutual: false })
           return
         }
@@ -1065,6 +1083,23 @@ export class RoomDurableObject implements DurableObject {
   private matchKey(idA: string, idB: string): string {
     const [a, b] = [idA, idB].sort()
     return `${MATCH_PREFIX}${a}:${b}`
+  }
+
+  /**
+   * 按userId 给某人的所有在线连接发事件（阶段 17 审阅修订）：单向心动时
+   * 用它发匿名 liked_you。离线就不发——不留存、不累积，避免「心动轰炸」
+   * 攒着一堆等你上线。
+   */
+  private notifyUser(userId: string, event: ServerEvent): void {
+    const payload = JSON.stringify(event)
+    for (const [sock, session] of this.sessions) {
+      if (session.userId !== userId) continue
+      try {
+        sock.send(payload)
+      } catch {
+        this.sessions.delete(sock)
+      }
+    }
   }
 
   /** 配对记录 → 某一方视角的邀请（withName 是对方的名字快照）。 */

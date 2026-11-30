@@ -278,7 +278,7 @@ export default function Chat({
    */
   const [bgTheme, setBgTheme] = useState<RoomThemeId | undefined>(room.theme)
   const [bgImage, setBgImage] = useState<string | null>(null)
-  /** 背景管理面板（仅房主，room.isCreator 由目录判定）。 */
+  /** 背景管理面板（个人房间人人可用，审阅修订：不再限房主）。 */
   const [bgPanelOpen, setBgPanelOpen] = useState(false)
   const [bgUploading, setBgUploading] = useState(false)
   const [bgError, setBgError] = useState<string | null>(null)
@@ -292,6 +292,8 @@ export default function Chat({
    */
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
   const [visitToast, setVisitToast] = useState<string | null>(null)
+  /** 「有人心动了你」匿名实时提示（阶段 17 审阅修订）：几秒后自动消失。 */
+  const [likedYouToast, setLikedYouToast] = useState(false)
   const [visitors, setVisitors] = useState<ProfileVisitEntry[] | null>(null)
   const [matchInvite, setMatchInvite] = useState<MatchRoomInvite | null>(null)
   const [pendingMatch, setPendingMatch] = useState<MatchRoomInvite | null>(null)
@@ -419,11 +421,14 @@ export default function Chat({
       } else if (event.type === "profile_visits") {
         setVisitors(event.visits)
       } else if (event.type === "liked") {
-        // 心动回执：单向静默确认（对方不会有任何感知）；配对弹层走 match 事件
+        // 心动回执：确认自己这条已记录；配对弹层走 match 事件
         setLikedIds((prev) => new Set(prev).add(event.targetId))
         if (event.mutual && event.roomFailed) {
           setServerError(t(language, "matchRoomFailed"))
         }
+      } else if (event.type === "liked_you") {
+        // 有人心动了你（匿名）：实时轻提示，不给名字，相互心动才公开身份
+        setLikedYouToast(true)
       } else if (event.type === "match") {
         // 相互心动（阶段 17）：弹层 + 进入私聊房
         setMatchInvite(event.match)
@@ -480,6 +485,13 @@ export default function Chat({
     const timer = setTimeout(() => setVisitToast(null), 5000)
     return () => clearTimeout(timer)
   }, [visitToast])
+
+  // 「有人心动了你」匿名提示 5 秒后自动消失
+  useEffect(() => {
+    if (!likedYouToast) return
+    const timer = setTimeout(() => setLikedYouToast(false), 5000)
+    return () => clearTimeout(timer)
+  }, [likedYouToast])
 
   // 打开自己的主页（阶段 17）：拉一次真实访客名单；关掉时清空
   useEffect(() => {
@@ -679,7 +691,9 @@ export default function Chat({
         <span className="header-right">
           <ThemeToggle language={language} />
           <LanguageSwitcher language={language} onChange={onLanguageChange} />
-          {room.isCreator && (
+          {/* 背景入口（审阅修订）：所有个人房间（非官方）人人可换，
+              不再限于房主；官方房间没有此入口 */}
+          {room.kind === "user" && (
             <button className="toggle invite" onClick={() => setBgPanelOpen(true)}>
               {t(language, "bgChangeBtn")}
             </button>
@@ -768,6 +782,13 @@ export default function Chat({
         </div>
       )}
 
+      {/* 有人心动了你（匿名）：只提示有人，相互心动才互相公开 */}
+      {likedYouToast && (
+        <div className="visit-toast visit-toast--like" role="status">
+          {t(language, "likedYouToast")}
+        </div>
+      )}
+
       {/* 相互心动弹层（阶段 17）：双方都心动才配对，进入 24 小时私密房 */}
       {matchInvite && (
         <div className="overlay" onClick={() => setMatchInvite(null)} role="presentation">
@@ -800,8 +821,8 @@ export default function Chat({
         </div>
       )}
 
-      {/* 房主的背景管理面板（阶段 16）：换主题 / 上传图 / 恢复默认 / 合规提示 */}
-      {bgPanelOpen && room.isCreator && (
+      {/* 背景管理面板（阶段 16，审阅修订人人可用）：换主题 / 上传图 / 恢复默认 / 合规提示 */}
+      {bgPanelOpen && room.kind === "user" && (
         <div
           className="overlay"
           onClick={(e) => {

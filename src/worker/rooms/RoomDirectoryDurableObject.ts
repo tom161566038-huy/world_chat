@@ -250,7 +250,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
    * theme 同步到 Room DO 的 bg 键并广播（目录先写，DO 失败可重试自愈）。
    */
   private async setTheme(request: Request): Promise<Response> {
-    let body: { slug?: string; theme?: string | null; creatorId?: string }
+    let body: { slug?: string; theme?: string | null; creatorId?: string; viaMember?: boolean }
     try {
       body = JSON.parse(await request.text()) as typeof body
     } catch {
@@ -265,8 +265,13 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (room.closesAt !== undefined && Date.now() >= room.closesAt) {
       return errorResponse("closed", 410)
     }
-    if ((await this.state.storage.get<string>(`${CREATOR_PREFIX}${slug}`)) !== creatorId) {
-      return errorResponse("forbidden", 403)
+    // 阶段 17 审阅修订：Worker 已统一鉴权（房主 verify-creator 或在房成员
+    // has-member），成员改主题时带 viaMember:true 放行。该字段只信任内部
+    // 调用（目录 DO 无公网入口，与 system:true 同一信任模型）。
+    if (!body.viaMember) {
+      if ((await this.state.storage.get<string>(`${CREATOR_PREFIX}${slug}`)) !== creatorId) {
+        return errorResponse("forbidden", 403)
+      }
     }
 
     let theme: RoomThemeId | undefined

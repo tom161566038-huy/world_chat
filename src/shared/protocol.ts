@@ -171,5 +171,10 @@ export type ServerEvent =
     }
   /** 相互心动（阶段 17）：推给在线的双方；离线方落 pending，进房补发。 */
   | { type: "match"; match: MatchRoomInvite }
+  /**
+   * 有人心动了你（阶段 17 审阅修订）：单向心动时发给被心动的人的实时
+   * 匿名提示——只说有人，不说是谁（身份在相互心动后才互相公开）。
+   */
+  | { type: "liked_you" }
   | { type: "error"; code: string; message: string }
   | { type: "reported"; ok: true }

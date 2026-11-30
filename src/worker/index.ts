@@ -286,14 +286,42 @@ export default {
       }
       const creatorId = (body.creatorId ?? "").trim()
       if (!creatorId) return Response.json({ error: "bad_request" }, { status: 400 })
+      // 阶段 17 审阅修订：自建房的背景不再房主专属——房主不在房时仍可
+      // （verify-creator 快路径），否则任一在房成员都能改（Room DO 只认
+      // 活跃会话）。目录那份鉴权用 viaMember 标记放行（内部信任链，
+      // 与 system:true 同级；客户端无法直连目录 DO）。
+      const verify = await directoryStub(env).fetch("https://directory/verify-creator", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug, creatorId }),
+      })
+      let viaMember = false
+      if (!verify.ok) {
+        const stub = env.ROOM.get(env.ROOM.idFromName(slug))
+        const memberResponse = await stub.fetch("https://room/has-member", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ userId: creatorId }),
+        })
+        const member =
+          ((await memberResponse.json().catch(() => null)) as { member?: boolean } | null)
+            ?.member === true
+        if (!member) {
+          const error = ((await verify.json().catch(() => null)) as { error?: string } | null)
+            ?.error
+          return Response.json({ error: error ?? "forbidden" }, { status: verify.status })
+        }
+        viaMember = true
+      }
 
       if (roomBgMatch[2] === "theme") {
         // 换主题：目录先鉴权并写 Room 记录，再同步 Room DO 的 bg 键并广播；
-        // DO 那步失败时房主重试即可自愈（目录是权威）。
+        // DO 那步失败时重试即可自愈（目录是权威）。viaMember = 已通过
+        // 在房成员校验（非房主），目录据此放行。
         const dirResponse = await directoryStub(env).fetch("https://directory/theme", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ slug, theme: body.theme ?? null, creatorId }),
+          body: JSON.stringify({ slug, theme: body.theme ?? null, creatorId, viaMember }),
         })
         if (!dirResponse.ok) {
           const error = ((await dirResponse.json().catch(() => null)) as { error?: string } | null)
@@ -311,20 +339,11 @@ export default {
           : new Response(null, { status: 502 })
       }
 
-      // 上传/删除自定义图片：Worker 先按长度预检（大包不进鉴权），
-      // 再 verify-creator，最后才交给 Room DO sanitize + 限流。
+      // 上传/删除自定义图片：Worker 先按长度预检（大包不进鉴权）——
+      // 房主/在房成员身份已在上方统一鉴权，这里直接交给 Room DO sanitize + 限流。
       const image = body.image ?? null
       if (image !== null && image.length > 320_000) {
         return Response.json({ error: "bg_too_large" }, { status: 400 })
-      }
-      const verify = await directoryStub(env).fetch("https://directory/verify-creator", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slug, creatorId }),
-      })
-      if (!verify.ok) {
-        const error = ((await verify.json().catch(() => null)) as { error?: string } | null)?.error
-        return Response.json({ error: error ?? "forbidden" }, { status: verify.status })
       }
       const stub = env.ROOM.get(env.ROOM.idFromName(slug))
       const bgResponse = await stub.fetch("https://room/bg", {
