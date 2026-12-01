@@ -306,7 +306,7 @@ h1 {
   white-space: nowrap;
 }
 
-/* 房间列表行：进入按钮 + 复制分享链接（侧钮与长条卡中线对齐，不再被拉满高） */
+/* 房间列表行（2026-12-01 起整行只有房间卡一张，拉通全宽） */
 .room-row {
   display: flex;
   gap: 8px;
@@ -315,32 +315,6 @@ h1 {
 
 .room-row .room-item {
   flex: 1;
-}
-
-/* 次按钮档：极浅底、玫粉字（复制链接）；与长条卡同圆角 */
-.copy-link {
-  flex-shrink: 0;
-  align-self: center;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-l);
-  background: var(--bg-elevated);
-  color: var(--accent);
-  font-size: 13px;
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-  white-space: nowrap;
-}
-
-.copy-link:hover {
-  border-color: var(--accent);
-}
-
-/* 空房间的右侧按钮用邀请口吻：浅强调底，比「复制链接」更像主行动 */
-.copy-link--invite {
-  border-color: var(--accent-soft-deep);
-  background: var(--accent-soft);
-  font-weight: 500;
 }
 
 /* 阶段 9：房间行元信息（在房人数 / 创建者 / 关闭倒计时） */
@@ -427,6 +401,16 @@ h1 {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
+}
+
+/* 无房主（官方房）：共 N 人靠左，成员头像条推到右侧 */
+.room-foot--no-owner .room-foot-count {
+  flex: initial;
+  text-align: left;
+}
+
+.room-foot--no-owner .room-foot-people {
+  margin-left: auto;
 }
 
 /* 成员头像：轻微重叠 + 右下角小国旗角标 */

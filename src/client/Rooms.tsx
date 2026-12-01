@@ -182,18 +182,6 @@ export default function Rooms({
               members={members[room.slug]}
             />
           </button>
-          {/* 空房间的右侧按钮换成邀请口吻（复制仍是同一条 /r/<slug> 链接） */}
-          <button
-            className={isHot ? "copy-link" : "copy-link copy-link--invite"}
-            onClick={() => copyRoomLink(room.slug)}
-            title={roomLink(room.slug)}
-          >
-            {copiedSlug === room.slug
-              ? t(lang, "copied")
-              : isHot
-                ? t(lang, "copyLink")
-                : t(lang, "inviteFriend")}
-          </button>
         </div>
       </li>
     )

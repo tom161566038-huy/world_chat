@@ -67,7 +67,8 @@ export default function RoomFoot({ language, room, count, closesLabel, members }
   const ownerFlag = owner ? flagEmoji(owner.countryCode) : ""
 
   return (
-    <span className="room-foot">
+    // 无房主（官方房）：共 N 人靠左、成员头像靠右；有房主：房主 | 居中 | 成员
+    <span className={ownerId ? "room-foot" : "room-foot room-foot--no-owner"}>
       <span className="room-foot-owner">
         {ownerId ? (
           <>

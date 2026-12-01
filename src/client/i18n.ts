@@ -79,7 +79,6 @@ interface Strings {
   resetConfirmBtn: string
   copyLink: string
   copied: string
-  inviteFriend: string
   recentRoomsHeading: string
   // 房间不存在
   notFoundTitle: string
@@ -411,7 +410,6 @@ const STRINGS: Record<string, Strings> = {
     resetConfirmBtn: "确认注销，换新身份",
     copyLink: "复制链接",
     copied: "已复制",
-    inviteFriend: "邀请朋友",
     recentRoomsHeading: "最近去过",
     notFoundTitle: "找不到这个房间",
     notFoundBody: "房间「{room}」不存在，可能链接有误。",
@@ -722,7 +720,6 @@ const STRINGS: Record<string, Strings> = {
     resetConfirmBtn: "Confirm reset",
     copyLink: "Copy link",
     copied: "Copied",
-    inviteFriend: "Invite a friend",
     recentRoomsHeading: "Recently visited",
     notFoundTitle: "Room not found",
     notFoundBody: "The room “{room}” doesn't exist — the link may be wrong.",
@@ -1034,7 +1031,6 @@ const STRINGS: Record<string, Strings> = {
     resetConfirmBtn: "リセットを確認",
     copyLink: "リンクをコピー",
     copied: "コピーしました",
-    inviteFriend: "友達を招待",
     recentRoomsHeading: "最近行った部屋",
     notFoundTitle: "部屋が見つかりません",
     notFoundBody: "「{room}」という部屋は存在しません。リンクが間違っているかもしれません。",
@@ -1345,7 +1341,6 @@ const STRINGS: Record<string, Strings> = {
     resetConfirmBtn: "Confirmar restablecimiento",
     copyLink: "Copiar enlace",
     copied: "Copiado",
-    inviteFriend: "Invitar a un amigo",
     recentRoomsHeading: "Visitadas recientemente",
     notFoundTitle: "Sala no encontrada",
     notFoundBody: "La sala «{room}» no existe; puede que el enlace esté mal.",
@@ -1656,7 +1651,6 @@ const STRINGS: Record<string, Strings> = {
     resetConfirmBtn: "Confirmer la réinitialisation",
     copyLink: "Copier le lien",
     copied: "Copié",
-    inviteFriend: "Inviter un ami",
     recentRoomsHeading: "Salons récents",
     notFoundTitle: "Salon introuvable",
     notFoundBody: "Le salon « {room} » n'existe pas — le lien est peut-être erroné.",
