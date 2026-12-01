@@ -31,11 +31,13 @@ import {
   getVisitorId,
   sendGift,
   sendGreet,
+  sendInvite,
   unfollowUser,
 } from "./api"
 import Avatar from "./Avatar"
 import FeedCard from "./FeedCard"
 import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows } from "./profile"
+import { loadRecentRooms } from "./recentRooms"
 import { t } from "./i18n"
 
 /** 礼物三档（与服务端 GIFT_AMOUNTS 一致，全额到账）。2026-12-01 起用具体
@@ -274,6 +276,21 @@ export default function ProfileHome({
               : t(language, "errFallback"),
       )
     }
+  }
+
+  /** 邀请进房（2026-12-01）：目标 = 我最近去过的房间（进房时写入 recent）。 */
+  const inviteSlug = useMemo(() => loadRecentRooms()[0]?.slug ?? null, [])
+
+  async function doInvite(): Promise<void> {
+    if (busy || !viewer || !inviteSlug) return
+    setBusy(true)
+    setNote("")
+    const result = await sendInvite(member.userId, inviteSlug, {
+      name: viewer.name,
+      countryCode: viewer.countryCode,
+    })
+    setBusy(false)
+    setNote(result.ok ? t(language, "inviteSent") : t(language, "errFallback"))
   }
 
   // 房间档案兜底、全局字段覆盖（后者是保存过的权威值）
@@ -700,6 +717,18 @@ export default function ProfileHome({
               >
                 {t(language, "actionGreet")}
               </button>
+              {/* 邀请进房（2026-12-01）：进我最近去过的房间；没去过任何房间则藏。
+                  Chat overlay 场景下最近房间就是当前房间（进房时写入 recent）。 */}
+              {inviteSlug && (
+                <button
+                  type="button"
+                  className="profile-action-btn"
+                  disabled={busy}
+                  onClick={() => void doInvite()}
+                >
+                  {t(language, "actionInvite")}
+                </button>
+              )}
               <button
                 type="button"
                 className="profile-action-btn"

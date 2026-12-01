@@ -522,6 +522,32 @@ export async function sendGreet(
   }
 }
 
+/** 打招呼结果（SimpleActionOutcome：code 为普通 string）。 */
+export type InviteOutcome = { ok: true } | { ok: false; code: string }
+
+/**
+ * POST /api/invite：邀请对方进我最近的房间（2026-12-01）。免费操作，
+ * 落对方收件箱 kind "invite"（带 slug），点击直接进房。失败返回错误码。
+ */
+export async function sendInvite(
+  toId: string,
+  slug: string,
+  meta: { name: string; countryCode?: string },
+): Promise<InviteOutcome> {
+  try {
+    const res = await fetch("/api/invite", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ fromId: getVisitorId(), toId, slug, fromName: meta.name, countryCode: meta.countryCode }),
+    })
+    if (res.ok) return { ok: true }
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
 /** GET /api/user/{uuid}/gifts：某人收到的礼物（主页礼物段）；失败返回 null。 */
 export async function fetchUserGifts(visitorId: string): Promise<GiftRecord[] | null> {
   try {

@@ -301,6 +301,8 @@ interface Strings {
   actionFollow: string
   actionFollowDone: string
   actionGreet: string
+  actionInvite: string
+  inviteSent: string
   actionGift: string
   giftTitle: string
   giftBalance: string // {count}
@@ -597,6 +599,8 @@ const STRINGS: Record<string, Strings> = {
     actionFollow: "关注",
     actionFollowDone: "已关注",
     actionGreet: "打招呼",
+    actionInvite: "邀请",
+    inviteSent: "已发出房间邀请",
     actionGift: "送礼",
     giftTitle: "送礼物",
     giftBalance: "我的余额：{count} ✦",
@@ -913,6 +917,8 @@ const STRINGS: Record<string, Strings> = {
     actionFollow: "Follow",
     actionFollowDone: "Following",
     actionGreet: "Say hi",
+    actionInvite: "Invite",
+    inviteSent: "Room invite sent",
     actionGift: "Send a gift",
     giftTitle: "Send a gift",
     giftBalance: "My balance: {count} ✦",
@@ -1230,6 +1236,8 @@ const STRINGS: Record<string, Strings> = {
     actionFollow: "フォロー",
     actionFollowDone: "フォロー中",
     actionGreet: "あいさつ",
+    actionInvite: "招待",
+    inviteSent: "ルーム招待を送りました",
     actionGift: "ギフトを贈る",
     giftTitle: "ギフトを贈る",
     giftBalance: "残高：{count} ✦",
@@ -1546,6 +1554,8 @@ const STRINGS: Record<string, Strings> = {
     actionFollow: "Seguir",
     actionFollowDone: "Siguiendo",
     actionGreet: "Saludar",
+    actionInvite: "Invitar",
+    inviteSent: "Invitación enviada",
     actionGift: "Enviar regalo",
     giftTitle: "Enviar regalo",
     giftBalance: "Mi saldo: {count} ✦",
@@ -1862,6 +1872,8 @@ const STRINGS: Record<string, Strings> = {
     actionFollow: "S'abonner",
     actionFollowDone: "Abonné",
     actionGreet: "Dire bonjour",
+    actionInvite: "Inviter",
+    inviteSent: "Invitation envoyée",
     actionGift: "Offrir un cadeau",
     giftTitle: "Offrir un cadeau",
     giftBalance: "Mon solde : {count} ✦",

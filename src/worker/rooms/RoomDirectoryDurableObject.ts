@@ -172,6 +172,7 @@ const GIFT_PREFIX = "gift:"
 const GREET_PREFIX = "greet:"
 const FRATE_PREFIX = "frate:"
 const GRATE_PREFIX = "grate:"
+const INVITE_RATE_PREFIX = "invrate:"
 
 /** 每人收件箱滚动保留条数（新的顶掉旧的）。 */
 const MAX_NOTIFS = 50
@@ -220,6 +221,9 @@ const FOLLOW_RATE_MAX = 30
 const FOLLOW_RATE_WINDOW_MS = 60_000
 const GREET_RATE_MAX = 6
 const GREET_RATE_WINDOW_MS = 60_000
+/** 邀请限流：60 秒最多 10 次（免费操作，防刷收件箱）。 */
+const INVITE_RATE_MAX = 10
+const INVITE_RATE_WINDOW_MS = 60_000
 
 /** 全局档案文本字段限长（与房间档案 sanitizeProfile 的口径一致）。 */
 const GLOBAL_FIELD_MAX = {
@@ -363,6 +367,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     if (request.method === "POST" && url.pathname === "/gift") return this.gift(request)
     if (request.method === "POST" && url.pathname === "/greet") return this.greet(request)
+    if (request.method === "POST" && url.pathname === "/invite") return this.invite(request)
     if (request.method === "POST" && url.pathname === "/greet-respond") {
       return this.greetRespond(request)
     }
@@ -1051,11 +1056,16 @@ export class RoomDirectoryDurableObject implements DurableObject {
       ...(kind === "gift" && typeof entry.amount === "number" && GIFT_AMOUNTS.includes(entry.amount)
         ? { amount: entry.amount }
         : {}),
-      // 礼物/打招呼/心动带发起者 visitorId（点开对方主页用），必须是合法 UUID
-      ...((kind === "gift" || kind === "greet" || kind === "liked_you") &&
+      // 礼物/打招呼/心动/邀请带发起者 visitorId（点开对方主页用），必须是合法 UUID
+      ...((kind === "gift" || kind === "greet" || kind === "liked_you" || kind === "invite") &&
       typeof entry.fromId === "string" &&
       isValidVisitorId(entry.fromId)
         ? { fromId: entry.fromId }
+        : {}),
+      // 邀请/关房提醒带目标房间 slug（消息页点击直接进房）
+      ...((kind === "invite" || kind === "closing") &&
+      typeof entry.slug === "string" && /^[a-z0-9]{1,64}$/.test(entry.slug)
+        ? { slug: entry.slug }
         : {}),
       ...(kind === "greet"
         ? {
@@ -1697,6 +1707,51 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (keys.length > MAX_GREETS) {
       await Promise.all(keys.slice(MAX_GREETS).map((k) => this.state.storage.delete(k)))
     }
+    return json({ ok: true }, 201)
+  }
+
+  /**
+   * POST /invite：邀请对方进某个房间（2026-12-01，免费）。校验房间存在且
+   * 未关闭；落对方收件箱 kind "invite"（带 slug），消息页点击直接进房。
+   * 限流 invrate 10 次/分 + 收件箱自身写入限流兜底。
+   */
+  private async invite(request: Request): Promise<Response> {
+    let body: { fromId?: string; toId?: string; slug?: string; fromName?: string; countryCode?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const fromId = (body.fromId ?? "").trim()
+    const toId = (body.toId ?? "").trim()
+    const slug = (body.slug ?? "").trim()
+    if (!isValidVisitorId(fromId) || !isValidVisitorId(toId) || !/^[a-z0-9]{1,64}$/.test(slug)) {
+      return errorResponse("bad_request", 400)
+    }
+    if (fromId === toId) return errorResponse("self_action", 400)
+
+    // 房间必须存在且未关闭（closesAt 已过即关闭）
+    const now = Date.now()
+    const room = await this.state.storage.get<Room>(`${ROOM_PREFIX}${slug}`)
+    if (!room || (room.closesAt !== undefined && room.closesAt <= now)) {
+      return errorResponse("not_found", 404)
+    }
+
+    const rateKey = `${INVITE_RATE_PREFIX}${fromId}`
+    const window = await this.loadWindow(rateKey, now, INVITE_RATE_WINDOW_MS)
+    if (window.length >= INVITE_RATE_MAX) return errorResponse("rate_limited", 429)
+    await this.state.storage.put(rateKey, [...window, now])
+
+    const fromName = this.cleanField(body.fromName, 20) ?? "无名氏"
+    const countryCode = this.snapshotCountry(body.countryCode)
+    const entry = await this.writeInboxEntry(toId, {
+      kind: "invite",
+      name: fromName,
+      ...(countryCode ? { countryCode } : {}),
+      fromId,
+      slug,
+    })
+    if (!entry) return errorResponse("rate_limited", 429)
     return json({ ok: true }, 201)
   }
 

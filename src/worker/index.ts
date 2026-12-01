@@ -706,6 +706,7 @@ export default {
       "/api/gift": "gift",
       "/api/greet": "greet",
       "/api/greet/respond": "greet-respond",
+      "/api/invite": "invite",
     }
     if (request.method === "POST" && directoryProxy[url.pathname]) {
       return directoryStub(env).fetch(`https://directory/${directoryProxy[url.pathname]}`, {
