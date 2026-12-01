@@ -6,12 +6,18 @@
  */
 import type { LanguageCode } from "../shared/types"
 
-export const LANGUAGES: Array<{ code: LanguageCode; label: string; htmlLang: string }> = [
-  { code: "zh", label: "🇨🇳 中文", htmlLang: "zh-CN" },
-  { code: "en", label: "🇬🇧 English", htmlLang: "en" },
-  { code: "ja", label: "🇯🇵 日本語", htmlLang: "ja" },
-  { code: "es", label: "🇪🇸 Español", htmlLang: "es" },
-  { code: "fr", label: "🇫🇷 Français", htmlLang: "fr" },
+export const LANGUAGES: Array<{
+  code: LanguageCode
+  label: string
+  htmlLang: string
+  /** 界面语言对应国旗（切换器左侧外挂展示，2026-12-01）。 */
+  flag: string
+}> = [
+  { code: "zh", label: "中文", htmlLang: "zh-CN", flag: "🇨🇳" },
+  { code: "en", label: "English", htmlLang: "en", flag: "🇬🇧" },
+  { code: "ja", label: "日本語", htmlLang: "ja", flag: "🇯🇵" },
+  { code: "es", label: "Español", htmlLang: "es", flag: "🇪🇸" },
+  { code: "fr", label: "Français", htmlLang: "fr", flag: "🇫🇷" },
 ]
 
 export function htmlLangOf(code: LanguageCode): string {

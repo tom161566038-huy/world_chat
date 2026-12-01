@@ -149,14 +149,24 @@ h1 {
   flex-shrink: 0;
 }
 
-/* 紧凑语言切换器：页眉里的精致小控件，胶囊形。
-   字号抬到 18px 是为了国旗 emoji 够大（首页问候行的国旗已去掉，
-   切换器里的旗要顶上去，2026-12-01）。
+/* 紧凑语言切换器：左侧外挂当前语言国旗（下拉框外面的那面，跟原来
+   问候行的旗同档大小）+ 胶囊形下拉。选项里不放旗（2026-12-01）。
    箭头与右内边距不在这里写，统一走文件末尾的 select 控件规则 */
+.lang-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lang-flag {
+  font-size: 17px;
+  line-height: 1;
+}
+
 .lang-switcher {
-  padding: 4px 14px;
+  padding: 5px 14px;
   font-family: var(--font-ui);
-  font-size: 18px;
+  font-size: 15px;
   color: var(--ink-secondary);
   border: 1px solid var(--line);
   border-radius: 999px;
