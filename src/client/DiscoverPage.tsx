@@ -14,6 +14,7 @@ import type { ReactNode } from "react"
 import type { DiscoverUser, LanguageCode, Profile } from "../shared/types"
 import { fetchDiscover, getVisitorId, sendGreet } from "./api"
 import Avatar from "./Avatar"
+import GenderSym from "./GenderSym"
 import { COUNTRY_CODES, displayNameOf, flagEmoji, regionName } from "./profile"
 import { goldStars } from "./star"
 import { t } from "./i18n"
@@ -97,7 +98,6 @@ function DiscoverRow({
   onOpenProfile: DiscoverPageProps["onOpenProfile"]
 }) {
   const flag = flagEmoji(user.countryCode)
-  const genderSym = user.gender === "male" ? "♂" : user.gender === "female" ? "♀" : ""
   // 上传头像不进列表 JSON（脱敏），按行懒加载图片路由；预设色仍直接带在列表里
   const photoUrl = user.hasAvatar ? `/api/user/${user.userId}/avatar` : ""
   return (
@@ -142,9 +142,8 @@ function DiscoverRow({
             <span>
               <HighlightedName name={user.name} query={query} />
             </span>
-            {genderSym ? (
-              <span className={`gender-sym gender-sym--${user.gender}`}>{genderSym}</span>
-            ) : null}
+            {/* 性别用 SVG 符号（2026-12-01）：文字 ♂/♀ 字形重心不稳，总对不齐 */}
+            <GenderSym gender={user.gender} size={13} />
           </span>
           {user.bio ? <span className="discover-bio">{user.bio}</span> : null}
         </span>

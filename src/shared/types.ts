@@ -174,11 +174,19 @@ export interface FeedPost {
   userId: string
   name: string
   countryCode?: string
+  /** 性别快照（2026-12-01 帖头展示用）：male/female/other，旧帖缺省。 */
+  gender?: string
   avatar?: string
   text: string
   /** 配图（压缩 dataURL，最多 4 张；无图缺省）。 */
   images?: string[]
   at: number
+  /**
+   * 译文（2026-12-01，只在读响应里填、不落盘）：目录 DO 按观察者语言把
+   * text 翻译后的结果。聊天同款底线——原文永远在 text 里，前端展示译文
+   * 时必须带「查看原文」入口。缺省 = 原文已是观察者语言或本次翻译失败。
+   */
+  translatedText?: string
 }
 
 /** GET /api/feed 的响应：最新在前。 */

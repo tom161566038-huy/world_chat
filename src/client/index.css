@@ -2305,12 +2305,14 @@ svg.gender-sym {
 }
 
 .profile-chip--gender .gender-sym--male,
-.profile-field .gender-sym--male {
+.profile-field .gender-sym--male,
+.feed-card-gender.gender-sym--male {
   color: #3d84d8;
 }
 
 .profile-chip--gender .gender-sym--female,
-.profile-field .gender-sym--female {
+.profile-field .gender-sym--female,
+.feed-card-gender.gender-sym--female {
   color: #e0609c;
 }
 

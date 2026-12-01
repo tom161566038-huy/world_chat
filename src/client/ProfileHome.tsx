@@ -127,14 +127,14 @@ export default function ProfileHome({
     fetchUserPhotos(member.userId).then((list) => {
       if (!cancelled) setPhotos(list)
     })
-    fetchFeed().then((feed) => {
+    fetchFeed(getVisitorId(), language).then((feed) => {
       if (cancelled) return
       setPosts(feed ? feed.posts.filter((p) => p.userId === member.userId) : [])
     })
     return () => {
       cancelled = true
     }
-  }, [member.userId])
+  }, [member.userId, language])
 
   // 成就 tab 懒加载：数字统计（两种形态都要）；self 另拉钱包流水与收礼列表
   useEffect(() => {

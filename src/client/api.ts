@@ -424,10 +424,16 @@ export async function fetchRelationship(targetId: string): Promise<boolean | nul
   }
 }
 
-/** GET /api/feed：全站帖子流（最新在前）；失败返回 null。 */
-export async function fetchFeed(): Promise<FeedResponse | null> {
+/** GET /api/feed：全站帖子流（最新在前）；失败返回 null。
+ * visitorId + language（2026-12-01）：服务端按观察者语言翻译正文（translatedText），
+ * 原文始终在 text 里，展示侧必须保留「查看原文」入口。 */
+export async function fetchFeed(visitorId?: string, language?: string): Promise<FeedResponse | null> {
   try {
-    const res = await fetch("/api/feed")
+    const params = new URLSearchParams()
+    if (visitorId) params.set("visitor", visitorId)
+    if (language) params.set("lang", language)
+    const query = params.toString()
+    const res = await fetch(`/api/feed${query ? `?${query}` : ""}`)
     if (!res.ok) return null
     return (await res.json()) as FeedResponse
   } catch {
@@ -443,7 +449,7 @@ export type PostOutcome =
  * images：压缩 dataURL 配图（最多 4 张，发布页 2026-12-01 起）。 */
 export async function createPost(
   text: string,
-  meta: { name: string; countryCode?: string; avatar?: string; images?: string[] },
+  meta: { name: string; countryCode?: string; gender?: string; avatar?: string; images?: string[] },
 ): Promise<PostOutcome> {
   try {
     const res = await fetch("/api/feed", {

@@ -49,8 +49,10 @@
 // v45：禁横向橡皮筋（html/body overscroll-behavior-x:none，首页整页拖动）
 //      + 我的页星币/铃铛行去白底（透明吸顶）；
 // v46：滚动跟手修复——overflow-x hidden→clip（不劫持根滚动层）+
-//      他人主页 fixed 滚动层 overscroll-behavior:contain 防锁死 + 原生惯性
-const CACHE = "worldchat-shell-v46"
+//      他人主页 fixed 滚动层 overscroll-behavior:contain 防锁死 + 原生惯性；
+// v47：动态正文按观察者语言翻译（查看原文切换）+ 帖头名字右侧改性别符号
+//      （国旗留在头像角标）+ 搭子列表性别改 SVG 符号对齐
+const CACHE = "worldchat-shell-v47"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

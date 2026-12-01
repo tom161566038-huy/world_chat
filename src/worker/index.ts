@@ -696,7 +696,11 @@ export default {
       )
     }
     if (url.pathname === "/api/feed" && request.method === "GET") {
-      return directoryStub(env).fetch("https://directory/feed")
+      // visitor/lang（2026-12-01）：lang 是观察者语言，目录 DO 按它翻译帖子正文
+      const query = url.searchParams
+      return directoryStub(env).fetch(
+        `https://directory/feed?visitor=${encodeURIComponent(query.get("visitor") ?? "")}&lang=${encodeURIComponent(query.get("lang") ?? "")}`,
+      )
     }
     const directoryProxy: Record<string, string> = {
       "/api/follow": "follow",

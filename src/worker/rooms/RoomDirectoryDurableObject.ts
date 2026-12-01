@@ -34,6 +34,7 @@ import type {
   GreetRecord,
   InboxEntry,
   InboxResponse,
+  LanguageCode,
   LikedYouEntry,
   LikedYouResponse,
   MatchConversation,
@@ -49,6 +50,8 @@ import {
   type WalletState,
 } from "../../shared/wallet"
 import { findSpam } from "./moderation"
+import { createTranslateProvider, type TranslateEnv } from "../translate/provider"
+import type { TranslateProvider } from "../translate/types"
 
 /**
  * 自建房间目录（阶段 9）：单一实例（idFromName("directory")）的 SQLite DO。
@@ -168,6 +171,14 @@ const FING_PREFIX = "fing:"
 const FER_PREFIX = "fer:"
 const POST_PREFIX = "post:"
 const POSTDAY_PREFIX = "postday:"
+/** 帖子译文缓存（2026-12-01）：posttr:{postId}:{语言码} → 译文文本；
+ *  空串哨兵 = 「原文已是目标语言」（不展示译文）。帖子删除时顺手清。 */
+const POSTTR_PREFIX = "posttr:"
+/** 单次 /feed 读请求最多新翻译的条数：Workers 免费层单请求 50 个子请求上限，
+ *  超出的帖子本轮先给原文，下一轮请求继续补缓存（渐进填充）。 */
+const FEED_TR_MAX_PER_READ = 24
+/** 翻译并发分批大小（clients5 一次一条 GET，小批并发别把共享入口打爆）。 */
+const FEED_TR_BATCH = 6
 const GIFT_PREFIX = "gift:"
 const GREET_PREFIX = "greet:"
 const FRATE_PREFIX = "frate:"
@@ -268,7 +279,7 @@ function easternDateKey(now = Date.now()): string {
 const SLUG_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 const SLUG_LENGTH = 6
 
-interface DirectoryEnv {}
+interface DirectoryEnv extends TranslateEnv {}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -295,9 +306,18 @@ function generateSlug(): string {
 
 export class RoomDirectoryDurableObject implements DurableObject {
   private state: DurableObjectState
+  private env: DirectoryEnv
+  /** 动态译文用的 provider（懒建，复用与聊天同一默认链条）。 */
+  private feedTrProvider: TranslateProvider | null = null
 
-  constructor(state: DurableObjectState, _env: DirectoryEnv) {
+  constructor(state: DurableObjectState, env: DirectoryEnv) {
     this.state = state
+    this.env = env
+  }
+
+  private ensureTranslateProvider(): TranslateProvider {
+    if (!this.feedTrProvider) this.feedTrProvider = createTranslateProvider(this.env)
+    return this.feedTrProvider
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -365,7 +385,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (request.method === "GET" && url.pathname === "/rel") {
       return this.relationship(url.searchParams.get("visitorId") ?? "", url.searchParams.get("target") ?? "")
     }
-    if (request.method === "GET" && url.pathname === "/feed") return this.feedList()
+    if (request.method === "GET" && url.pathname === "/feed") return this.feedList(request)
     if (request.method === "POST" && url.pathname === "/feed") return this.feedPost(request)
     if (request.method === "POST" && url.pathname === "/feed-delete") return this.feedDelete(request)
     if (request.method === "GET" && url.pathname === "/gifts") {
@@ -1560,14 +1580,69 @@ export class RoomDirectoryDurableObject implements DurableObject {
     return json({ following })
   }
 
-  /** GET /feed：全站帖子流（最新在前，最多 50 条，纯时间序无推荐算法）。 */
-  private async feedList(): Promise<Response> {
+  /**
+   * GET /feed?lang=：全站帖子流（最新在前，最多 50 条，纯时间序无推荐算法）。
+   * 2026-12-01 起带 lang 参数时按观察者语言翻译正文（AI 管理员五人组帖子
+   * 各种母语，观察者应一律看到自己语言的版本，与聊天同款体验）：
+   * - 缓存 posttr:{postId}:{lang}，空串哨兵 = 原文已是目标语言；
+   * - 译文与原文相同也归为哨兵（无需翻译）；失败不缓存，下次请求重试；
+   * - 单请求最多新翻译 FEED_TR_MAX_PER_READ 条（免费层子请求上限），
+   *   其余本轮给原文、后续请求渐进补齐。
+   */
+  private async feedList(request: Request): Promise<Response> {
     const entries = await this.state.storage.list<FeedPost>({
       prefix: POST_PREFIX,
       reverse: true,
       limit: FEED_READ,
     })
-    const response: FeedResponse = { posts: [...entries.values()] }
+    const posts = [...entries.values()]
+    const lang = (new URL(request.url).searchParams.get("lang") ?? "").trim().toLowerCase()
+    if (!/^[a-z]{2,3}(-[a-z0-9-]{1,8}){0,2}$/.test(lang)) {
+      return json({ posts } satisfies FeedResponse)
+    }
+
+    // 先查缓存：命中译文挂 translatedText，空串哨兵当原文；未命中的进翻译队列
+    const keys = posts.map((post) => `${POSTTR_PREFIX}${post.id}:${lang}`)
+    const cached = await this.state.storage.get<string>(keys)
+    const pending: FeedPost[] = []
+    const translated = new Map<string, string | undefined>()
+    for (const post of posts) {
+      const hit = cached.get(`${POSTTR_PREFIX}${post.id}:${lang}`)
+      if (hit === undefined) pending.push(post)
+      else translated.set(post.id, hit || undefined)
+    }
+
+    // 翻译（sourceLang 留空让 provider 自动检测——发帖人不一定用档案语言写）
+    const capped = pending.slice(0, FEED_TR_MAX_PER_READ)
+    for (let i = 0; i < capped.length; i += FEED_TR_BATCH) {
+      const results = await Promise.all(
+        capped.slice(i, i + FEED_TR_BATCH).map(async (post) => {
+          try {
+            const result = await this.ensureTranslateProvider().translate({
+              text: post.text,
+              targetLang: lang as LanguageCode,
+            })
+            // 译文与原文相同 = 原本就是目标语言，存空串哨兵
+            return { post, text: result.text === post.text ? "" : result.text }
+          } catch (error) {
+            console.error(`[feed-tr] 翻译失败: ${post.id} -> ${lang}`, error)
+            return { post, text: null }
+          }
+        }),
+      )
+      for (const { post, text } of results) {
+        if (text === null) continue
+        await this.state.storage.put(`${POSTTR_PREFIX}${post.id}:${lang}`, text)
+        translated.set(post.id, text || undefined)
+      }
+    }
+
+    const response: FeedResponse = {
+      posts: posts.map((post) => {
+        const text = translated.get(post.id)
+        return text ? { ...post, translatedText: text } : post
+      }),
+    }
     return json(response)
   }
 
@@ -1583,6 +1658,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
       visitorId?: string
       name?: string
       countryCode?: string
+      gender?: string
       avatar?: string
       text?: string
       images?: unknown
@@ -1622,6 +1698,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
       userId: visitorId,
       name: this.cleanField(body.name, 20) ?? "无名氏",
       ...(this.snapshotCountry(body.countryCode) ? { countryCode: this.snapshotCountry(body.countryCode) } : {}),
+      // 性别快照（2026-12-01 帖头性别符号用）：只收合法值
+      ...(body.gender === "male" || body.gender === "female" || body.gender === "other"
+        ? { gender: body.gender }
+        : {}),
       ...(avatar ? { avatar } : {}),
       text,
       ...(images.length > 0 ? { images } : {}),
@@ -1632,11 +1712,17 @@ export class RoomDirectoryDurableObject implements DurableObject {
     // 顺手删前一日发帖计数键（美东日界滚动，仿 modQuota）
     await this.state.storage.delete(`${POSTDAY_PREFIX}${easternDateKey(now - 86_400_000)}:${visitorId}`)
 
-    // 滚动保留全站最近 MAX_POSTS 条
+    // 滚动保留全站最近 MAX_POSTS 条；被顶掉的帖子顺手清掉它的译文缓存
     const entries = await this.state.storage.list({ prefix: POST_PREFIX, reverse: true, limit: MAX_POSTS + 1 })
     const keys = [...entries.keys()]
     if (keys.length > MAX_POSTS) {
-      await Promise.all(keys.slice(MAX_POSTS).map((key) => this.state.storage.delete(key)))
+      for (const key of keys.slice(MAX_POSTS)) {
+        await this.state.storage.delete(key)
+        const trKeys = [
+          ...(await this.state.storage.list({ prefix: `${POSTTR_PREFIX}${key.slice(POST_PREFIX.length)}:` })).keys(),
+        ]
+        if (trKeys.length > 0) await this.state.storage.delete(trKeys)
+      }
     }
 
     if (rewarded) await this.credit(visitorId, POST_BONUS_AMOUNT, "post_bonus", now)

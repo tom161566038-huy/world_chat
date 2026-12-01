@@ -112,6 +112,7 @@ export default function ComposePage({
     const result = await createPost(finalText, {
       name: displayNameOf(profile),
       ...(profile.countryCode ? { countryCode: profile.countryCode } : {}),
+      ...(profile.gender ? { gender: profile.gender } : {}),
       ...(profile.avatar && !profile.avatar.startsWith("data:image/")
         ? { avatar: profile.avatar }
         : {}),

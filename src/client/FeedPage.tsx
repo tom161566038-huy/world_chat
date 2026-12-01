@@ -29,10 +29,11 @@ export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
 
   const load = useCallback(async () => {
     setLoadFailed(false)
-    const result = await fetchFeed()
+    // 带上观察者身份与语言：服务端按 language 翻译帖子正文（translatedText）
+    const result = await fetchFeed(myId, lang)
     if (result) setPosts(result.posts)
     else setLoadFailed(true)
-  }, [])
+  }, [myId, lang])
 
   useEffect(() => {
     void load()

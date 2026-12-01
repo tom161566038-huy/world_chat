@@ -1,10 +1,14 @@
 /**
  * 动态帖子行（阶段 23 从 FeedPage 抽出）：动态 tab 与个人主页动态段
  * 共用。isSelf 时显示删除按钮；onOpenProfile 时作者名可点开主页。
+ * 2026-12-01：正文按观察者语言显示（服务端 translatedText），带「查看原文」
+ * 切换（聊天同款底线）；头部名字右侧改性别符号（国旗已在头像左下角角标）。
  */
+import { useState } from "react"
 import type { FeedPost } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
 import Avatar from "./Avatar"
+import GenderSym from "./GenderSym"
 import { flagEmoji } from "./profile"
 import { t } from "./i18n"
 
@@ -30,6 +34,7 @@ export default function FeedCard({
     minute: "2-digit",
   })
   const flag = flagEmoji(post.countryCode)
+  const [showOriginal, setShowOriginal] = useState(false)
   return (
     <article className="feed-card" key={post.id}>
       <div className="feed-card-head">
@@ -59,7 +64,8 @@ export default function FeedCard({
         ) : (
           <span className="feed-card-author">{post.name}</span>
         )}
-        {flag ? <span className="flag">{flag}</span> : null}
+        {/* 名字右侧改性别符号（2026-12-01）：国旗已在头像左下角角标，不重复 */}
+        <GenderSym gender={post.gender} className="gender-sym feed-card-gender" size={14} />
         <span className="feed-card-time">{time}</span>
         {isSelf && onDelete && (
           <button
@@ -71,7 +77,19 @@ export default function FeedCard({
           </button>
         )}
       </div>
-      <p className="feed-card-text">{post.text}</p>
+      {/* 正文按观察者语言显示（2026-12-01）：有译文展示译文 + 查看原文切换 */}
+      <p className="feed-card-text">
+        {post.translatedText && !showOriginal ? post.translatedText : post.text}
+      </p>
+      {post.translatedText && (
+        <button
+          type="button"
+          className="toggle"
+          onClick={() => setShowOriginal((v) => !v)}
+        >
+          {showOriginal ? t(language, "hideOriginal") : t(language, "showOriginal")}
+        </button>
+      )}
       {/* 配图（2026-12-01 发布页）：一行最多 3 张的方图网格 */}
       {post.images && post.images.length > 0 && (
         <div className={`feed-card-imgs feed-card-imgs--${Math.min(post.images.length, 3)}`}>
