@@ -1,6 +1,6 @@
 /*
  * 视觉打磨：设计令牌统一进 :root，全站共用一套颜色 / 圆角 / 间距阶梯。
- * 气质取向：国际沙龙刊物式的干净与秩序（暖纸底、暮蓝强调、衬线品牌标题），
+ * 气质取向：国际沙龙刊物式的干净与秩序（暖纸底、玫瑰粉强调、衬线品牌标题），
  * 不用亮蓝、不堆阴影。间距只用 4 / 8 / 12 / 16 / 24 / 32 / 48。
  */
 :root {
@@ -10,10 +10,10 @@
   --ink: #1c1915;           /* 主文字 */
   --ink-secondary: #5c574f; /* 小节标题、说明 */
   --ink-muted: #8a847a;     /* 时间、人数、页脚、连接状态等元信息 */
-  --accent: #2c4a6e;        /* 暮蓝：链接 / 文字按钮 / 主按钮 */
-  --accent-strong: #223a57; /* 暮蓝加深：悬停 */
-  --accent-soft: #e8eef4;   /* 强调浅底：自己的气泡、选中提示 */
-  --accent-soft-deep: #d7e2ec;
+  --accent: #a84e64;        /* 玫瑰加深：链接 / 文字按钮 / 主按钮（与桃粉心同族） */
+  --accent-strong: #96455a; /* 玫瑰再深：悬停 */
+  --accent-soft: #f6e8ee;   /* 粉纱浅底：自己的气泡、选中提示 */
+  --accent-soft-deep: #eccdd9;
   --line: #e4dfd6;          /* 分割线 / 控件边框 */
   --danger: #a0432f;
   --danger-soft: #f7eae6;
@@ -23,7 +23,7 @@
   /* 有背景墙时界面铬的半透明暖纱（阶段 16 修订：alpha ~30 + 毛玻璃），
      低透明但靠 backdrop blur 保证文字可读 */
   --veil: rgba(255, 252, 248, 0.3);
-  --veil-accent: rgba(232, 238, 244, 0.34);
+  --veil-accent: rgba(246, 232, 238, 0.34);
 
   /* 圆角：小组件 8px、卡片/表单 12px、长条房间卡 16px */
   --radius-s: 8px;
@@ -279,7 +279,7 @@ h1 {
   flex: 1;
 }
 
-/* 次按钮档：极浅底、暮蓝字（复制链接）；与长条卡同圆角 */
+/* 次按钮档：极浅底、玫粉字（复制链接）；与长条卡同圆角 */
 .copy-link {
   flex-shrink: 0;
   align-self: center;
@@ -320,7 +320,7 @@ h1 {
   font-weight: 500;
 }
 
-/* 有人的房间（大厅列表）：徽章暮蓝浅底胶囊 + 小圆点，一眼看到哪里在聊 */
+/* 有人的房间（大厅列表）：徽章玫粉浅底胶囊 + 小圆点，一眼看到哪里在聊 */
 .occ-badge--live {
   display: inline-flex;
   align-items: center;
@@ -405,7 +405,8 @@ h1 {
   align-items: center;
 }
 
-/* 主按钮档：暮蓝底、浅色字、统一高度/圆角（创建、进入、发送、继续） */
+/* 主按钮档：桃粉渐变底、浅色字、统一高度/圆角（创建、进入、发送、继续）；
+   与心动按钮同款渐变，全站一个暧昧色系 */
 .entry button,
 .composer button,
 .form-actions > button:not(.link) {
@@ -413,7 +414,7 @@ h1 {
   font-size: 15px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: linear-gradient(135deg, #c96b83, #a84e64);
   color: #f9f7f2;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -428,7 +429,7 @@ h1 {
 .entry button:hover,
 .composer button:hover,
 .form-actions > button:not(.link):hover {
-  background: var(--accent-strong);
+  background: linear-gradient(135deg, #b45f77, #96455a);
 }
 
 .composer button:disabled {
@@ -476,7 +477,7 @@ h1 {
 }
 
 /* 聊天：空房引导与关闭横幅（阶段 9）。
-   引导用暮蓝浅底 + 主行动按钮：一个人的时候邀请是重点动作 */
+   引导用玫粉浅底 + 主行动按钮：一个人的时候邀请是重点动作 */
 .invite-hint {
   display: flex;
   flex-wrap: wrap;
@@ -625,7 +626,7 @@ h1 {
   border-color: color-mix(in srgb, var(--line) 70%, transparent);
 }
 
-/* 次按钮档（文字按钮）：无底、暮蓝字，悬停一条细下划线，全站一致 */
+/* 次按钮档（文字按钮）：无底、玫粉字，悬停一条细下划线，全站一致 */
 .link {
   margin-top: 16px;
   padding: 0;
@@ -860,7 +861,7 @@ h1 {
   margin-left: 4px;
 }
 
-/* 气泡：对方用抬起面，自己用暮蓝浅底，不大块亮蓝 */
+/* 气泡：对方用抬起面，自己用粉纱浅底，不大块亮粉 */
 .bubble {
   margin: 4px 0 0;
   padding: 8px 12px;
@@ -1479,7 +1480,7 @@ select,
 
 /*
  * 夜聊深色主题（阶段 17）：只覆盖设计令牌，界面结构与亮色共用。
- * 气质取向不变（暮蓝强调），底色走低饱和暖黑，不刺眼也不装神秘。
+ * 气质取向不变（玫瑰粉强调），底色走低饱和暖黑，不刺眼也不装神秘。
  */
 :root[data-theme="dark"] {
   --bg: #171a1f;
@@ -1487,10 +1488,10 @@ select,
   --ink: #ece7de;
   --ink-secondary: #b8b1a5;
   --ink-muted: #8f887c;
-  --accent: #8fb0d4;
-  --accent-strong: #adc6e2;
-  --accent-soft: #2a3441;
-  --accent-soft-deep: #354252;
+  --accent: #e9a3b6;
+  --accent-strong: #f0b5c5;
+  --accent-soft: #3a2a33;
+  --accent-soft-deep: #47323e;
   --line: #323845;
   --danger: #d3917e;
   --danger-soft: #392925;
@@ -1498,7 +1499,7 @@ select,
   --warning: #c8a061;
   --warning-soft: #332c1f;
   --veil: rgba(23, 26, 31, 0.35);
-  --veil-accent: rgba(42, 52, 65, 0.4);
+  --veil-accent: rgba(58, 42, 51, 0.4);
   color-scheme: dark;
 }
 
@@ -1521,7 +1522,7 @@ select,
  * 阶段 17 新组件：心动按钮、访客提示与名单、配对弹层、pending 横幅。
  */
 
-/* 心动按钮：资料卡/主页里的主操作，桃粉而非亮粉，与暮蓝家族共存 */
+/* 心动按钮：资料卡/主页里的主操作，桃粉而非亮粉，与玫瑰粉家族同调 */
 .like-btn {
   padding: 8px 18px;
   font-size: 14px;
@@ -1853,9 +1854,9 @@ select,
   transform: translateY(-1px);
 }
 
-/* 大厅标题：一行渐变字，从暮蓝到桃粉——「聊天认识 + 一点心动」的产品色 */
+/* 大厅标题：一行渐变字，浅桃到深玫——「全球缘分 + 一点心动」的产品色 */
 .page-top h1 {
-  background: linear-gradient(120deg, var(--accent), #b0566b);
+  background: linear-gradient(120deg, #c96b83, #8d4460);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
