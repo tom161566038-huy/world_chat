@@ -4,16 +4,14 @@
  * MessagesPage——铃铛不再弹框。30 秒轮询维持角标新鲜；聊天页收到
  * visit/liked_you/match 推送时由父组件递增 ping 触发即时刷新。
  */
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import type { InboxEntry } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
-import { fetchInbox, getVisitorId } from "./api"
 import { navigate } from "./router"
 import { goldStars } from "./star"
+import { useUnreadCount } from "./TabBar"
 import { t } from "./i18n"
-
-const POLL_MS = 30_000
 
 /**
  * 铃铛按钮：未读数 > 0 时右侧显示 (xx)；轮询发现新增时再短暂显示 +xx
@@ -82,22 +80,7 @@ export default function InboxPanel({
   /** 外部事件信号：值变化即重拉（聊天页收到推送时 +1）。 */
   ping?: number
 }) {
-  const [unread, setUnread] = useState(0)
-  const refresh = useCallback(async () => {
-    const data = await fetchInbox(getVisitorId())
-    if (data) setUnread(data.unread)
-  }, [])
-
-  useEffect(() => {
-    void refresh()
-    const timer = setInterval(() => void refresh(), POLL_MS)
-    return () => clearInterval(timer)
-  }, [refresh])
-
-  // 聊天页的 WS 推送（访客/心动/配对）触发即时刷新，不等下一轮轮询
-  useEffect(() => {
-    if (ping > 0) void refresh()
-  }, [ping, refresh])
-
+  // 未读轮询抽到 TabBar 的共享 hook（2026-12-01）：TabBar 角标与铃铛同源
+  const unread = useUnreadCount(ping)
   return <EnvelopeButton language={language} unread={unread} />
 }

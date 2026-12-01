@@ -2131,9 +2131,8 @@ select,
 
 /* ── 阶段 18：主页炫化 / 照片墙 / 收件箱 / 头像审核 ───────────────── */
 
-/* hero（2026-12-01 二修）：全屏背景墙——贴顶、左右到边，向下渐隐到页面
-   底色；fixed 不随内容滚动（拖动的只有前面白卡内容），整图 contain 完整
-   展示不裁切，轻微虚化保留氛围 */
+/* hero（2026-12-01 三修）：全屏背景墙——贴顶、左右到边，向下渐隐到页面
+   底色；fixed 不随内容滚动（拖动的只有前面白卡内容） */
 .profile-hero {
   position: fixed;
   top: 0;
@@ -2148,9 +2147,12 @@ select,
 .profile-hero-bg {
   width: 100%;
   height: 100%;
-  /* cover（2026-12-01）：铺满全宽不留白边，上下方向等比裁切 */
+  /* 取头像中间部分：cover 居中裁切后再放大 1.35 倍，只留中段构图；
+     虚化半径同步加大保氛围 */
   object-fit: cover;
-  filter: blur(6px) saturate(1.05);
+  object-position: center;
+  transform: scale(1.35);
+  filter: blur(14px) saturate(1.05);
 }
 
 .profile-hero-tint {
@@ -2218,6 +2220,12 @@ select,
 .profile-chip--gender .gender-sym,
 .profile-field .gender-sym {
   font-size: 15px;
+}
+
+/* 档案字段性别行：dd 纵向居中，符号与左侧标签文字对齐（2026-12-01） */
+.profile-field-dd--gender {
+  display: flex;
+  align-items: center;
 }
 
 .profile-chip--gender .gender-sym--male,
@@ -2685,9 +2693,50 @@ select,
   }
 }
 
-.tabbar-glyph {
-  font-size: 18px;
-  line-height: 1;
+/* 图标区（2026-12-01 实心 SVG 重做）：24px 图标，角标锚在右上角 */
+.tabbar-ic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+}
+
+.tabbar-ic svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+/* 首页 tab 新消息红点：小圆点压图标右上角 */
+.tabbar-dot {
+  position: absolute;
+  top: -1px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e5484d;
+  border: 1.5px solid var(--bg-elevated);
+}
+
+/* 我的 tab 新消息红圆：白字未读数（99+ 封顶） */
+.tabbar-badge {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-sizing: border-box;
 }
 
 .tabbar-label {
@@ -3996,12 +4045,20 @@ select,
   -webkit-backdrop-filter: blur(8px);
 }
 
+/* 我的页下半区（2026-12-01 再修）：去掉分层——容器与内部小卡都不再自带
+   底色/边框，整块只留 me-lower 一层背景 */
 .me-page .profile-home--inline {
-  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  background: none;
   border-radius: var(--radius-l);
   padding: 12px 16px 16px;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+}
+
+.me-page .profile-home--inline .me-card {
+  background: none;
+  border: none;
+  border-radius: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* ── 阶段 23：主页三 tab（档案 / 动态 / 成就）────────────────── */

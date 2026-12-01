@@ -9,7 +9,7 @@
  * GET /api/user 的全局档案是权威展示面（照片/技能/目标只存在目录 DO，
  * 按需 HTTP 拉取，join 热路径不带）。
  */
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import type { GlobalPhoto, GlobalProfile, GiftRecord } from "../shared/types"
 import type { LanguageCode, RoomMemberProfile } from "../shared/types"
@@ -302,11 +302,12 @@ export default function ProfileHome({
   // 性别符号（2026-12-01）：蓝色 ♂ / 粉色 ♀ 替代文字（头部徽章与档案行统一）
   const gsym = genderSymbol(merged.gender)
 
-  // hero 虚化背景：第一张照片优先，其次头像 dataURL（预设色块没有图，不铺）
+  // hero 虚化背景（2026-12-01 三修）：取头像中间部分虚化（CSS 放大裁切），
+  // 没设头像退回第一张照片；预设色块没有图，不铺
   const wallPhotos = photos ?? []
   const firstPhoto = wallPhotos.find((p): p is GlobalPhoto => p !== null) ?? null
   const avatarImage = merged.avatar?.startsWith("data:image/") ? merged.avatar : null
-  const heroImage = firstPhoto?.image ?? avatarImage
+  const heroImage = avatarImage ?? firstPhoto?.image
   const photoCount = wallPhotos.filter((p) => p !== null).length
   // 照片墙标题（2026-12-01）：自己=我的照片；他人按性别 他的/她的照片
   const targetGender = global?.gender ?? member.gender
@@ -335,6 +336,15 @@ export default function ProfileHome({
   const myId = getVisitorId()
   const milestones = stats ? deriveMilestones(stats) : []
 
+  /** 内容滚到顶（2026-12-01）：切 tab 时调用——embedded 是 window 滚动，
+   * overlay 是本组件根节点（fixed + overflow auto）滚动。 */
+  const rootRef = useRef<HTMLDivElement>(null)
+  function switchTab(next: ProfileTab): void {
+    setTab(next)
+    if (embedded) window.scrollTo({ top: 0 })
+    else rootRef.current?.scrollTo({ top: 0 })
+  }
+
   /** 钱包流水原因 → 本地化文案。 */
   function walletReasonLabel(reason: WalletReason): string {
     switch (reason) {
@@ -355,6 +365,7 @@ export default function ProfileHome({
 
   return (
     <div
+      ref={rootRef}
       className={
         (embedded ? "profile-home profile-home--inline" : "profile-home") +
         (!hideHeader && heroImage ? " profile-home--hero" : "")
@@ -416,7 +427,7 @@ export default function ProfileHome({
             role="tab"
             aria-selected={tab === "profile"}
             className={`profile-tab${tab === "profile" ? " profile-tab--on" : ""}`}
-            onClick={() => setTab("profile")}
+            onClick={() => switchTab("profile")}
           >
             {t(language, "profileTabProfile")}
           </button>
@@ -425,7 +436,7 @@ export default function ProfileHome({
             role="tab"
             aria-selected={tab === "feed"}
             className={`profile-tab${tab === "feed" ? " profile-tab--on" : ""}`}
-            onClick={() => setTab("feed")}
+            onClick={() => switchTab("feed")}
           >
             {t(language, "profileTabFeed")}
             {posts !== null && posts.length > 0 && (
@@ -437,7 +448,7 @@ export default function ProfileHome({
             role="tab"
             aria-selected={tab === "ach"}
             className={`profile-tab${tab === "ach" ? " profile-tab--on" : ""}`}
-            onClick={() => setTab("ach")}
+            onClick={() => switchTab("ach")}
           >
             {t(language, "profileTabAchievements")}
           </button>
@@ -486,7 +497,8 @@ export default function ProfileHome({
                 {rows.map(([k, v]) => (
                   <div className="profile-field" key={k}>
                     <dt>{k}</dt>
-                    <dd>
+                    {/* 性别行 dd 用 flex 垂直居中，符号不因字号偏大而下沉 */}
+                    <dd className={gsym && k === t(language, "genderLabel") ? "profile-field-dd--gender" : undefined}>
                       {gsym && k === t(language, "genderLabel") ? (
                         <span className={`gender-sym ${gsym.cls}`}>{gsym.sym}</span>
                       ) : (
