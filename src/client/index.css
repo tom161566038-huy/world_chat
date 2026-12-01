@@ -2118,6 +2118,8 @@ select,
 }
 
 .profile-head--split.profile-head--hero {
+  position: relative; /* 抬到 hero（定位层）之上：负 margin 压上去的是内容，不能被背景盖住 */
+  z-index: 1;
   margin-top: -72px; /* 压在 hero 上，海报感 */
 }
 
