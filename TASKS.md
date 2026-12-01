@@ -867,6 +867,15 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       圆形白描边小圆徽并贴近头像；设过上传头像的行 = 头像虚化铺底 +
       渐变压暗 + 文字翻白（与主页 hero 同语言）；打招呼按钮改 👋 圆形
       图标按钮（aria-label 保留文案）
+- [x] 补丁（审阅反馈）：上传头像用户在列表不显示头像——/discover 脱敏
+      从不回 dataURL（设计如此）。新增 `DiscoverUser.hasAvatar` 标记 +
+      公开路由 GET /api/user/{uuid}/avatar（目录 DO /avatar 出 dataURL，
+      Worker 解包成真图片响应 + content-type + cache-control 120s），
+      列表行 <img loading="lazy"> 按视口懒加载、虚化背景同 URL 复用
+      浏览器缓存；列表 JSON 保持轻（不嵌 200 张图）。国旗角标改 Android
+      centerCrop 式：emoji 字号放大到旗面高度 ≥ 圆径（短边撑满不漏白），
+      长边溢出居中裁剪。avatar 路由冒烟：非法/无头像 404 不落 SPA HTML，
+      预设色仍直接随列表带 avatar 字段；dataURL 解包路径待部署后线上验
 - [x] 验证：npm run build 通过；:8790 Python 冒烟——3 个不同
       gender/age/country 档案按 updatedAt 降序出现在 /api/discover、
       无 dataURL、bio 裁 120、limit=1/99999 生效且 cap 200、空昵称不出现

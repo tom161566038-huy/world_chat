@@ -236,6 +236,8 @@ export interface DiscoverUser {
   age?: number
   bio?: string
   avatar?: string
+  /** 有上传头像（dataURL 不进列表 JSON，客户端懒加载 /api/user/{id}/avatar）。 */
+  hasAvatar?: boolean
 }
 
 /** GET /api/discover 的响应：按档案 updatedAt 降序，最多 limit 条。 */

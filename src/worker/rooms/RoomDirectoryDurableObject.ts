@@ -311,6 +311,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (request.method === "GET" && url.pathname === "/user-photos") {
       return this.getUserPhotos(url.searchParams.get("visitorId") ?? "")
     }
+    // 头像原图（阶段 25 补丁）：dataURL 原样出，Worker 解包成图片响应
+    if (request.method === "GET" && url.pathname === "/avatar") {
+      return this.getAvatar(url.searchParams.get("visitorId") ?? "")
+    }
     if (request.method === "POST" && url.pathname === "/me") return this.saveMe(request)
     if (request.method === "POST" && url.pathname === "/photo") return this.savePhoto(request)
     if (request.method === "POST" && url.pathname === "/me-delete") return this.deleteMe(request)
@@ -860,6 +864,14 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
     const profile = await this.state.storage.get<GlobalProfile>(`${USER_PREFIX}${visitorId}`)
     return json({ profile: profile ?? null })
+  }
+
+  /** GET /avatar：当前生效头像原图（dataURL 原样）；预设色/没有 → null。 */
+  private async getAvatar(visitorId: string): Promise<Response> {
+    if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
+    const profile = await this.state.storage.get<GlobalProfile>(`${USER_PREFIX}${visitorId}`)
+    const avatar = profile?.avatar?.startsWith("data:image/") ? profile.avatar : null
+    return json({ avatar })
   }
 
   /** GET /user-photos：6 槽照片墙（整对象含描述 caption），缺槽为 null。 */
@@ -1450,6 +1462,8 @@ export class RoomDirectoryDurableObject implements DurableObject {
       ...(typeof profile.age === "number" ? { age: profile.age } : {}),
       ...(profile.bio ? { bio: profile.bio.slice(0, 120) } : {}),
       ...(profile.avatar && isPresetAvatarColor(profile.avatar) ? { avatar: profile.avatar } : {}),
+      // 上传头像只给标记，图片本体走 /api/user/{id}/avatar 懒加载（列表 JSON 保持轻）
+      ...(profile.avatar?.startsWith("data:image/") ? { hasAvatar: true } : {}),
     }))
     const response: DiscoverResponse = { users }
     return json(response)

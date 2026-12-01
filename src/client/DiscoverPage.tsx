@@ -53,13 +53,13 @@ function DiscoverRow({
 }) {
   const flag = flagEmoji(user.countryCode)
   const genderSym = user.gender === "male" ? "♂" : user.gender === "female" ? "♀" : ""
-  // 设过上传头像的行：头像虚化铺底 + 渐变压暗，文字翻白（与主页 hero 同一语言）
-  const photo = user.avatar && user.avatar.startsWith("data:image/") ? user.avatar : ""
+  // 上传头像不进列表 JSON（脱敏），按行懒加载图片路由；预设色仍直接带在列表里
+  const photoUrl = user.hasAvatar ? `/api/user/${user.userId}/avatar` : ""
   return (
     <div className="discover-row">
       <button
         type="button"
-        className={`discover-main${photo ? " discover-main--photo" : ""}`}
+        className={`discover-main${photoUrl ? " discover-main--photo" : ""}`}
         onClick={() =>
           onOpenProfile({
             userId: user.userId,
@@ -68,14 +68,24 @@ function DiscoverRow({
           })
         }
       >
-        {photo ? (
+        {photoUrl ? (
           <>
-            <span className="discover-bg" style={{ backgroundImage: `url(${photo})` }} aria-hidden="true" />
+            <span className="discover-bg" style={{ backgroundImage: `url(${photoUrl})` }} aria-hidden="true" />
             <span className="discover-bg-tint" aria-hidden="true" />
           </>
         ) : null}
         <span className="discover-ava">
-          <Avatar avatar={user.avatar} seed={user.userId} label={user.name} size={56} />
+          {photoUrl ? (
+            <img
+              className="avatar avatar-img"
+              style={{ width: 56, height: 56, fontSize: 25 }}
+              src={photoUrl}
+              loading="lazy"
+              alt={user.name}
+            />
+          ) : (
+            <Avatar avatar={user.avatar} seed={user.userId} label={user.name} size={56} />
+          )}
           {flag ? (
             <span className="discover-flag" aria-hidden="true">
               {flag}

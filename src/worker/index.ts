@@ -596,6 +596,26 @@ export default {
         `https://directory/user-photos?visitorId=${encodeURIComponent(photosMatch[1] ?? "")}`,
       )
     }
+    // 头像原图（阶段 25 补丁）：列表脱敏不回 dataURL，客户端按行懒加载此路由。
+    // dataURL 解包成真图片响应（img src 可直接用），短缓存保证改头像后分钟级生效。
+    const avatarMatch = /^\/api\/user\/([0-9a-f-]{36})\/avatar$/.exec(url.pathname)
+    if (avatarMatch && request.method === "GET") {
+      const res = await directoryStub(env).fetch(
+        `https://directory/avatar?visitorId=${encodeURIComponent(avatarMatch[1] ?? "")}`,
+      )
+      if (!res.ok) return res
+      const body = (await res.json().catch(() => null)) as { avatar?: string | null } | null
+      const dataUrl = body?.avatar
+      if (!dataUrl || !dataUrl.startsWith("data:image/")) {
+        return new Response(null, { status: 404 })
+      }
+      const comma = dataUrl.indexOf(",")
+      const mime = dataUrl.slice(5, comma).split(";")[0] ?? "image/jpeg"
+      const bytes = Uint8Array.from(atob(dataUrl.slice(comma + 1)), (c) => c.charCodeAt(0))
+      return new Response(bytes, {
+        headers: { "content-type": mime, "cache-control": "public, max-age=120" },
+      })
+    }
     if (url.pathname === "/api/inbox" && request.method === "GET") {
       if (!isValidVisitorId(uuidQuery)) return Response.json({ error: "bad_request" }, { status: 400 })
       return directoryStub(env).fetch(
