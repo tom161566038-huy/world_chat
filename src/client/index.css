@@ -29,6 +29,9 @@
   --success: #3e6b4f;
   --warning: #8a5a1e;
   --warning-soft: #f6efe2;
+  /* 品牌冷渐变（2026-12-01）：浅蓝→紫→红——无背景房卡 / 无头像用户行
+     共用的整卡底色，白字浮在上面 */
+  --grad-cool: linear-gradient(120deg, #6f9ff0, #9b74d6 52%, #e57992);
   /* 有背景墙时界面铬的半透明白纱（阶段 16 修订：alpha ~30 + 毛玻璃），
      低透明但靠 backdrop blur 保证文字可读 */
   --veil: rgba(255, 255, 255, 0.32);
@@ -358,14 +361,15 @@ h1 {
   font-weight: 400;
 }
 
-/* 房间列表底行（2026-12-01）：左房主卡 · 中共 N 人 · 右在房成员头像条 */
+/* 房间列表底行（2026-12-01）：左房主卡 · 中共 N 人 · 右在房成员头像条
+   （渐变卡上统一白字） */
 .room-foot {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-top: 6px;
   font-size: 12px;
-  color: var(--ink-muted);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .room-foot-owner {
@@ -381,23 +385,23 @@ h1 {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 500;
-  color: var(--ink-secondary);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .room-foot-count {
   flex: 1;
   text-align: center;
   font-weight: 500;
-  color: var(--ink-secondary);
+  color: rgba(255, 255, 255, 0.92);
   white-space: nowrap;
 }
 
-/* 关闭倒计时：房间名字右侧一枚小灰胶囊，逐分钟自动刷新 */
+/* 关闭倒计时：房间名字右侧一枚白玻璃胶囊（渐变卡上白字可读），逐分钟刷新 */
 .room-closes {
   padding: 1px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink-muted) 10%, transparent);
-  color: var(--ink-muted);
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
   font-size: 11px;
   font-weight: 400;
   white-space: nowrap;
@@ -443,8 +447,9 @@ h1 {
   pointer-events: none;
 }
 
+/* 有人的房间：渐变卡上用白描边示意（不再换边框色相） */
 .room-row--occupied .room-item {
-  border-color: var(--accent-soft-deep);
+  border-color: rgba(255, 255, 255, 0.55);
 }
 
 .chat-title .occ-badge {
@@ -642,7 +647,8 @@ h1 {
   gap: 12px;
 }
 
-/* 房间卡片（阶段 20）：长条圆角 */
+/* 房间卡片（阶段 20；2026-12-01 统一）：长条圆角，无背景房也整卡
+   品牌冷渐变（浅蓝→紫→红）+ 白字，与有 banner 房同一套文字规格 */
 .room-item {
   display: flex;
   flex-direction: column;
@@ -650,9 +656,10 @@ h1 {
   width: 100%;
   min-height: 88px;
   padding: 18px 20px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--radius-l);
-  background: var(--bg-elevated);
+  background: var(--grad-cool);
+  color: #fff;
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s ease;
@@ -662,13 +669,13 @@ h1 {
 }
 
 .room-item:hover {
-  border-color: var(--accent);
+  border-color: rgba(255, 255, 255, 0.55);
 }
 
 .room-title {
   font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
+  font-weight: 700;
+  color: #fff;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -684,13 +691,13 @@ h1 {
   margin-top: 4px;
   font-size: 13px;
   line-height: 1.35;
-  color: var(--ink-muted);
+  color: rgba(255, 255, 255, 0.92);
   font-style: italic;
 }
 
 .room-topic {
   font-size: 13px;
-  color: var(--ink-secondary);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 /* 人气「火」标志：有人在房时显示，暖色胶囊，不用 emoji */
@@ -1980,7 +1987,7 @@ select,
 }
 
 .room-row--occupied .room-item {
-  border-top: 2px solid #d99aa8;
+  border-top: 2px solid rgba(255, 255, 255, 0.6);
 }
 
 /* 人气房在同列表里视觉上「浮」更高一点（排序已按人数上浮） */
