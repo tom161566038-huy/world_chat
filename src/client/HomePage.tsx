@@ -132,7 +132,11 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
                 <li key={room.slug}>
                   <div
                     className={rowClass}
-                    style={cover ? ({ "--room-cover": cover } as React.CSSProperties) : undefined}
+                    style={
+                      cover
+                        ? ({ "--room-cover": `url(${cover})` } as React.CSSProperties)
+                        : undefined
+                    }
                   >
                     <button className="room-item" onClick={() => onEnter(room.slug)}>
                       <span className="room-title">
