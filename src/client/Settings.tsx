@@ -275,21 +275,29 @@ export default function Settings({
           <span className="panel-spacer" aria-hidden="true" />
         </div>
 
-        {/* 头像圈本身即上传入口（阶段 22）：不摆「头像」文案标签；预设色与重置仍保留。 */}
+        {/* 头像圈本身即上传入口（阶段 22）：点头像自然上传，不摆文字按钮；
+            已不是默认头像时右侧给「恢复默认」 */}
         <div className="settings-row avatar-row">
           <div className="avatar-editor">
-            {/* 上传中（保存触发 AI 审核）：头像本体上盖转圈，防止以为没反应 */}
-            <span className="avatar-busy-wrap">
-              <Avatar
-                avatar={avatar}
-                seed={getVisitorId()}
-                label={displayNameOf(profile)}
-                size={64}
-                onClick={() => fileRef.current?.click()}
-                title={t(lang, "avatarUpload")}
-              />
-              {avatarUploading && <span className="upload-spin upload-spin--round" aria-hidden="true" />}
-            </span>
+            <div className="avatar-editor-row">
+              {/* 上传中（保存触发 AI 审核）：头像本体上盖转圈，防止以为没反应 */}
+              <span className="avatar-busy-wrap">
+                <Avatar
+                  avatar={avatar}
+                  seed={getVisitorId()}
+                  label={displayNameOf(profile)}
+                  size={64}
+                  onClick={() => fileRef.current?.click()}
+                  title={t(lang, "avatarUpload")}
+                />
+                {avatarUploading && <span className="upload-spin upload-spin--round" aria-hidden="true" />}
+              </span>
+              {avatar && (
+                <button type="button" className="toggle" onClick={() => setAvatar("")}>
+                  {t(lang, "avatarReset")}
+                </button>
+              )}
+            </div>
             <div className="avatar-presets">
               {AVATAR_PRESET_COLORS.map((color) => (
                 <button
@@ -301,14 +309,6 @@ export default function Settings({
                   aria-label={color}
                 />
               ))}
-            </div>
-            <div className="avatar-actions">
-              <button type="button" className="toggle" onClick={() => fileRef.current?.click()}>
-                {t(lang, "avatarUpload")}
-              </button>
-              <button type="button" className="toggle" onClick={() => setAvatar("")}>
-                {t(lang, "avatarReset")}
-              </button>
             </div>
             <input
               ref={fileRef}

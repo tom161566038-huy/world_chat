@@ -1380,13 +1380,14 @@ h1 {
   border-color: var(--ink);
 }
 
-.avatar-actions {
+/* 头像行：左头像圈（点击即上传）+ 右「恢复默认」（非默认才出现） */
+.avatar-editor-row {
   display: flex;
-  gap: 12px;
   align-items: center;
+  gap: 14px;
 }
 
-.avatar-actions .toggle {
+.avatar-editor-row .toggle {
   margin: 0;
 }
 
