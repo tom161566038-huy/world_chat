@@ -43,12 +43,17 @@ export default function Settings({
   profile,
   onSave,
   onClose,
+  onResetIdentity,
 }: {
   profile: Profile
   onSave: (next: Profile) => void
   onClose: () => void
+  /** 注销当前身份（重操作）：由 App 层执行——删服务端全局档案 + 换访客 id。 */
+  onResetIdentity: () => void
 }) {
   const lang = profile.language
+  /** 换身份两步确认：第一次点只布防，再点才真注销；离开面板自动撤防。 */
+  const [resetArmed, setResetArmed] = useState(false)
   const [nickname, setNickname] = useState(profile.nickname ?? "")
   const [gender, setGender] = useState(profile.gender ?? "")
   const [age, setAge] = useState(profile.age !== undefined ? String(profile.age) : "")
@@ -215,7 +220,19 @@ export default function Settings({
         role="dialog"
         aria-label={t(lang, "settingsTitle")}
       >
-        <h2>{t(lang, "settingsTitle")}</h2>
+        {/* 弹层统一顶栏（2026-12-01）：左关闭 + 居中标题 */}
+        <div className="panel-top">
+          <button
+            type="button"
+            className="panel-close"
+            onClick={onClose}
+            aria-label={t(lang, "closeBtn")}
+          >
+            ×
+          </button>
+          <h2>{t(lang, "settingsTitle")}</h2>
+          <span className="panel-spacer" aria-hidden="true" />
+        </div>
 
         {/* 头像圈本身即上传入口（阶段 22）：不摆「头像」文案标签；预设色与重置仍保留。 */}
         <div className="settings-row avatar-row">
@@ -411,6 +428,22 @@ export default function Settings({
             {t(lang, "cancel")}
           </button>
         </span>
+
+        {/* 注销当前身份（阶段 22 移入设置）：重操作，两步确认——
+            第一次点布防显示警示文案，再点才真执行。 */}
+        <div className={resetArmed ? "settings-reset settings-reset--armed" : "settings-reset"}>
+          <button
+            type="button"
+            className="settings-reset-btn"
+            onClick={() => {
+              if (resetArmed) onResetIdentity()
+              else setResetArmed(true)
+            }}
+          >
+            {resetArmed ? t(lang, "resetConfirmBtn") : t(lang, "changeIdentity")}
+          </button>
+          {resetArmed && <p className="settings-reset-warn">{t(lang, "resetConfirmText")}</p>}
+        </div>
       </form>
     </div>
   )

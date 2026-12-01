@@ -63,8 +63,14 @@ interface Strings {
   enterRoomNote: string // {room}
   // 房间列表
   helloRooms: string // {name}
+  /** 首页问候（2026-12-01）：日期 + 欢迎，{date} 已按语言本地化。 */
+  homeWelcome: string // {date} {name}
   roomsHeading: string
+  createRoomFee: string // {count} 建房扣星币提示
   changeIdentity: string
+  /** 注销当前身份（设置面板内）两步确认文案。 */
+  resetConfirmText: string
+  resetConfirmBtn: string
   copyLink: string
   copied: string
   inviteFriend: string
@@ -343,8 +349,12 @@ const STRINGS: Record<string, Strings> = {
     continueBtn: "继续",
     enterRoomNote: "填好后将进入房间「{room}」。",
     helloRooms: "你好，{name}！挑个房间开聊吧。",
+    homeWelcome: "{date}，欢迎你，{name}！",
     roomsHeading: "房间",
+    createRoomFee: "创建将花费 {count}✦ 星币（打卡、发帖都能免费赚）",
     changeIdentity: "换个身份",
+    resetConfirmText: "注销后当前身份、主页资料、收件箱和星币都会清空，无法恢复。确定要换新身份吗？",
+    resetConfirmBtn: "确认注销，换新身份",
     copyLink: "复制链接",
     copied: "已复制",
     inviteFriend: "邀请朋友",
@@ -605,8 +615,12 @@ const STRINGS: Record<string, Strings> = {
     continueBtn: "Continue",
     enterRoomNote: "You'll join “{room}” after this.",
     helloRooms: "Hi, {name}! Pick a room and start chatting.",
+    homeWelcome: "Welcome, {name}! Today is {date}.",
     roomsHeading: "Rooms",
+    createRoomFee: "Creating costs {count}✦ stars (earn them free via check-ins and posts)",
     changeIdentity: "Change identity",
+    resetConfirmText: "Resetting clears this identity — profile, home page, inbox and stars are wiped for good. Continue with a new identity?",
+    resetConfirmBtn: "Confirm reset",
     copyLink: "Copy link",
     copied: "Copied",
     inviteFriend: "Invite a friend",
@@ -868,8 +882,12 @@ const STRINGS: Record<string, Strings> = {
     continueBtn: "続ける",
     enterRoomNote: "入力すると「{room}」の部屋に入ります。",
     helloRooms: "こんにちは、{name}さん！部屋を選んでチャットを始めましょう。",
+    homeWelcome: "{date}、ようこそ、{name}さん！",
     roomsHeading: "部屋",
+    createRoomFee: "作成には {count}✦ スターがかかります（チェックインや投稿で無料で稼げます）",
     changeIdentity: "表示名を変える",
+    resetConfirmText: "リセットすると現在の身元（プロフィール・ホーム・受信箱・スター）が消え、元に戻せません。新しい身元に切り替えますか？",
+    resetConfirmBtn: "リセットを確認",
     copyLink: "リンクをコピー",
     copied: "コピーしました",
     inviteFriend: "友達を招待",
@@ -1130,8 +1148,12 @@ const STRINGS: Record<string, Strings> = {
     continueBtn: "Continuar",
     enterRoomNote: "Después de esto entrarás en «{room}».",
     helloRooms: "¡Hola, {name}! Elige una sala y empieza a chatear.",
+    homeWelcome: "Te damos la bienvenida, {name}. Hoy es {date}.",
     roomsHeading: "Salas",
+    createRoomFee: "Crear cuesta {count}✦ estrellas (gánalas gratis con check-ins y publicaciones)",
     changeIdentity: "Cambiar identidad",
+    resetConfirmText: "Al restablecer se borra esta identidad — perfil, página, bandeja de entrada y estrellas, sin poder recuperarse. ¿Continuar con una identidad nueva?",
+    resetConfirmBtn: "Confirmar restablecimiento",
     copyLink: "Copiar enlace",
     copied: "Copiado",
     inviteFriend: "Invitar a un amigo",
@@ -1392,8 +1414,12 @@ const STRINGS: Record<string, Strings> = {
     continueBtn: "Continuer",
     enterRoomNote: "Vous rejoindrez « {room} » après cette étape.",
     helloRooms: "Bonjour, {name} ! Choisissez un salon et discutez.",
+    homeWelcome: "Bienvenue, {name} ! Nous sommes le {date}.",
     roomsHeading: "Salons",
+    createRoomFee: "La création coûte {count}✦ étoiles (gagnez-en gratuitement via les pointages et publications)",
     changeIdentity: "Changer d'identité",
+    resetConfirmText: "La réinitialisation efface cette identité — profil, page, boîte de réception et étoiles — de façon définitive. Continuer avec une nouvelle identité ?",
+    resetConfirmBtn: "Confirmer la réinitialisation",
     copyLink: "Copier le lien",
     copied: "Copié",
     inviteFriend: "Inviter un ami",

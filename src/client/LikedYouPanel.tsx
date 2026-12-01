@@ -52,17 +52,17 @@ export default function LikedYouPanel({
       }}
     >
       <div className="me-list-panel" role="dialog" aria-label={t(language, "likedYouTitle")}>
-        <div className="me-list-top">
+        <div className="panel-top">
           <button
             type="button"
-            className="me-list-back"
+            className="panel-close"
             onClick={onBack}
             aria-label={t(language, "closeBtn")}
           >
-            ←
+            ×
           </button>
           <h2>{t(language, "likedYouTitle")}</h2>
-          <span className="me-list-spacer" aria-hidden="true" />
+          <span className="panel-spacer" aria-hidden="true" />
         </div>
         <p className="me-list-intro">{t(language, "likedYouIntro")}</p>
 

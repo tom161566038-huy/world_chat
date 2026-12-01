@@ -10,6 +10,7 @@ import { BUILTIN_ROOMS } from "../shared/rooms"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { createRoom, fetchRooms, getVisitorId } from "./api"
 import InstallHint from "./InstallHint"
+import { CREATE_ROOM_FEE } from "../shared/wallet"
 import { roomMeta, t } from "./i18n"
 import { ThemePicker } from "./roomThemes"
 import { displayNameOf, flagEmoji } from "./profile"
@@ -31,11 +32,6 @@ const DURATIONS: Array<{
 interface RoomsProps {
   profile: Profile
   onEnter: (slug: string) => void
-  onResetProfile: () => void
-  /** 顶部切换语言：上层写回 profile 持久化，整个界面立即跟随。 */
-  onLanguageChange: (language: LanguageCode) => void
-  /** 打开设置面板（游客身份阶段）。 */
-  onOpenSettings: () => void
 }
 
 function closesLabel(lang: LanguageCode, closesAt: number): string {
@@ -47,8 +43,6 @@ function closesLabel(lang: LanguageCode, closesAt: number): string {
 export default function Rooms({
   profile,
   onEnter,
-  onResetProfile,
-  onOpenSettings,
 }: RoomsProps) {
   const lang: LanguageCode = profile.language
   const [occupancy, setOccupancy] = useState<Record<string, number>>({})
@@ -127,6 +121,8 @@ export default function Rooms({
       setCreateError(t(lang, "errCreateFull"))
     } else if (result.code === "filtered") {
       setCreateError(t(lang, "errCreateFiltered"))
+    } else if (result.code === "insufficient_balance") {
+      setCreateError(t(lang, "errInsufficientBalance"))
     } else if (result.code === "bad_request" || result.code.startsWith("invalid_")) {
       setCreateError(t(lang, "errCreateInvalid"))
     } else {
@@ -215,6 +211,80 @@ export default function Rooms({
       </p>
       {loadFailed && <p className="load-error">{t(lang, "errLoadRooms")}</p>}
 
+      {/* 创建房间（2026-12-01 移到顶部，收费 10✦）：标题+话题+时长+主题 */}
+      {!showForm && (
+        <button className="link create-link" onClick={() => setShowForm(true)}>
+          {t(lang, "createRoom")}
+          <span className="create-fee-chip"> {CREATE_ROOM_FEE}✦</span>
+        </button>
+      )}
+
+      {showForm && (
+        <form className="create-form" onSubmit={submitCreate}>
+          <label>
+            {t(lang, "roomTitleLabel")}
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={t(lang, "roomTitlePlaceholder")}
+              maxLength={40}
+              required
+            />
+          </label>
+          <label>
+            {t(lang, "roomTopicLabel")}
+            <input
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder={t(lang, "roomTopicPlaceholder")}
+              maxLength={80}
+            />
+          </label>
+          <label>
+            {t(lang, "durationLabel")}
+            <select value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
+              {DURATIONS.map(({ minutes, labelKey }) => (
+                <option key={minutes} value={minutes}>
+                  {t(lang, labelKey)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {/* 房间主题背景（阶段 16）：缩略图单选，默认 = 无背景 */}
+          <div className="theme-field">
+            <span className="theme-field-label">{t(lang, "themeLabel")}</span>
+            <ThemePicker language={lang} value={theme} onPick={setTheme} />
+          </div>
+          {createError && (
+            <p className="create-error" role="alert">
+              {createError}
+            </p>
+          )}
+          <p className="create-fee">{t(lang, "createRoomFee", { count: String(CREATE_ROOM_FEE) })}</p>
+          <span className="form-actions">
+            <button type="submit" disabled={creating || !title.trim()}>
+              {creating ? t(lang, "creating") : t(lang, "createSubmit")}
+            </button>
+            <button type="button" className="link" onClick={() => setShowForm(false)}>
+              {t(lang, "cancel")}
+            </button>
+          </span>
+        </form>
+      )}
+
+      {created && (
+        <div className="created-panel">
+          <p>{t(lang, "roomCreated")}</p>
+          <p className="created-link">{roomLink(created.slug)}</p>
+          <span className="form-actions">
+            <button onClick={() => onEnter(created.slug)}>{t(lang, "continueBtn")}</button>
+            <button className="link" onClick={() => copyRoomLink(created.slug)}>
+              {copiedSlug === created.slug ? t(lang, "copied") : t(lang, "copyLink")}
+            </button>
+          </span>
+        </div>
+      )}
+
       <div className="rooms">
         <h2>{t(lang, "roomsHeading")}</h2>
         <ul>
@@ -237,88 +307,7 @@ export default function Rooms({
             )}
           </ul>
         )}
-        {!showForm && (
-          <button className="link create-link" onClick={() => setShowForm(true)}>
-            {t(lang, "createRoom")}
-          </button>
-        )}
-
-        {showForm && (
-          <form className="create-form" onSubmit={submitCreate}>
-            <label>
-              {t(lang, "roomTitleLabel")}
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={t(lang, "roomTitlePlaceholder")}
-                maxLength={40}
-                required
-              />
-            </label>
-            <label>
-              {t(lang, "roomTopicLabel")}
-              <input
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder={t(lang, "roomTopicPlaceholder")}
-                maxLength={80}
-              />
-            </label>
-            <label>
-              {t(lang, "durationLabel")}
-              <select value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
-                {DURATIONS.map(({ minutes, labelKey }) => (
-                  <option key={minutes} value={minutes}>
-                    {t(lang, labelKey)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {/* 房间主题背景（阶段 16）：缩略图单选，默认 = 无背景 */}
-            <div className="theme-field">
-              <span className="theme-field-label">{t(lang, "themeLabel")}</span>
-              <ThemePicker language={lang} value={theme} onPick={setTheme} />
-            </div>
-            {createError && (
-              <p className="create-error" role="alert">
-                {createError}
-              </p>
-            )}
-            <span className="form-actions">
-              <button type="submit" disabled={creating || !title.trim()}>
-                {creating ? t(lang, "creating") : t(lang, "createSubmit")}
-              </button>
-              <button type="button" className="link" onClick={() => setShowForm(false)}>
-                {t(lang, "cancel")}
-              </button>
-            </span>
-          </form>
-        )}
-
-        {created && (
-          <div className="created-panel">
-            <p>{t(lang, "roomCreated")}</p>
-            <p className="created-link">{roomLink(created.slug)}</p>
-            <span className="form-actions">
-              <button onClick={() => onEnter(created.slug)}>{t(lang, "continueBtn")}</button>
-              <button className="link" onClick={() => copyRoomLink(created.slug)}>
-                {copiedSlug === created.slug ? t(lang, "copied") : t(lang, "copyLink")}
-              </button>
-            </span>
-          </div>
-        )}
-
-        {/* 设置入口：块级换行，与创建表单/换个身份都分行 */}
-        <button className="link settings-link" onClick={onOpenSettings}>
-          {t(lang, "settingsBtn")}
-        </button>
-
-        {/* 独立间距类：与「创建房间」拉开距离，不影响其它 .link */}
-        <button className="link identity-link" onClick={onResetProfile}>
-          {t(lang, "changeIdentity")}
-        </button>
-
-        {/* 安装到主屏幕入口：已在独立窗口/已关闭时不渲染 */}
+        {/* 安装到主屏幕入口（文案与落地页统一）：已在独立窗口/已关闭时不渲染 */}
         <InstallHint language={lang} />
       </div>
 

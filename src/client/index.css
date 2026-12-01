@@ -149,12 +149,14 @@ h1 {
   flex-shrink: 0;
 }
 
-/* 紧凑语言切换器：页眉里的精致小控件，胶囊形，不抢主内容。
+/* 紧凑语言切换器：页眉里的精致小控件，胶囊形。
+   字号抬到 18px 是为了国旗 emoji 够大（首页问候行的国旗已去掉，
+   切换器里的旗要顶上去，2026-12-01）。
    箭头与右内边距不在这里写，统一走文件末尾的 select 控件规则 */
 .lang-switcher {
-  padding: 5px 14px;
+  padding: 4px 14px;
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 18px;
   color: var(--ink-secondary);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -469,20 +471,33 @@ h1 {
   margin-top: 0;
 }
 
-/* 列表页「创建房间 / 设置 / 换个身份」三个块级按钮等距排列：
-   .link 默认 inline 会并排成一行，这里改成块级换行，宽度收缩不撑满。
-   双类选择器 .link.identity-link 抬高优先级，压过后面的 .link { margin-top: 16px } */
-.link.identity-link {
+/* 列表页块级入口按钮：.link 默认 inline 会并排成一行，
+   这里改成块级换行，宽度收缩不撑满 */
+
+/* 「创建房间」入口按钮 */
+.link.create-link {
   display: block;
   width: fit-content;
   margin-top: 24px;
 }
 
-/* 「创建房间」与下面两个入口按钮保持同一档间距 */
-.link.create-link {
-  display: block;
-  width: fit-content;
-  margin-top: 24px;
+/* 创建入口旁的星币费用小徽（2026-12-01 建房收费 10✦） */
+.create-fee-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  font-size: 12px;
+  color: var(--accent, #ab3563);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+}
+
+/* 表单内的费用说明：小字弱化，让扣费在提交前就看得到 */
+.create-fee {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
 }
 
 /* 创建成功面板：链接 + 进入/复制 */
@@ -1042,7 +1057,8 @@ h1 {
 
 .settings-panel,
 .profile-card {
-  width: min(420px, 100%);
+  /* 弹层宽度全站统一：按打卡弹层的 400px 上限（2026-12-01） */
+  width: min(400px, calc(100vw - 32px));
   max-height: min(80vh, 640px);
   overflow-y: auto;
   padding: 24px;
@@ -1050,13 +1066,6 @@ h1 {
   border-radius: var(--radius-m);
   background: var(--bg-elevated);
   text-align: left;
-}
-
-.settings-panel h2 {
-  margin: 0 0 16px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
 }
 
 /* 左 label 右输入（沿用创建表单的布局语义） */
@@ -1118,6 +1127,40 @@ h1 {
 
 .settings-panel .form-actions .link {
   margin-top: 0;
+}
+
+/* 注销当前身份（阶段 22 移入设置）：危险区，表单底部单独一块；
+   两步确认——第一次点只布防显示警示，再点才真执行 */
+.settings-reset {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.settings-reset-btn {
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated);
+  cursor: pointer;
+}
+
+.settings-reset-btn:hover {
+  background: var(--danger-soft);
+}
+
+/* 布防后的确认按钮升级为实心危险色，视觉上明确「这一下是真的」 */
+.settings-reset--armed .settings-reset-btn {
+  background: var(--danger);
+  color: #fff;
+}
+
+.settings-reset-warn {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--danger);
 }
 
 /* 头像编辑：当前头像 + 预设色板 + 上传/恢复 */
@@ -2063,7 +2106,8 @@ select,
 }
 
 .inbox-panel {
-  width: min(420px, calc(100vw - 32px));
+  /* 弹层宽度全站统一：400px 上限（2026-12-01） */
+  width: min(400px, calc(100vw - 32px));
   max-height: min(70vh, 560px);
   overflow-y: auto;
   padding: 20px;
@@ -2071,11 +2115,6 @@ select,
   border-radius: var(--radius-m);
   background: var(--bg-elevated);
   animation: wc-pop-in 0.2s ease;
-}
-
-.inbox-panel h2 {
-  margin: 0 0 12px;
-  font-size: 17px;
 }
 
 .inbox-section {
@@ -2859,8 +2898,6 @@ select,
 .me-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   margin-bottom: 12px;
 }
 
@@ -2872,23 +2909,6 @@ select,
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
   border: 1px solid var(--line);
-}
-
-.me-topbar-btn {
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
-  color: var(--ink-secondary);
-  font-size: 16px;
-  cursor: pointer;
-  line-height: 1;
-}
-
-.me-topbar-btn:hover {
-  color: var(--accent);
-  border-color: var(--accent-soft-deep);
 }
 
 .me-card {
@@ -2998,11 +3018,13 @@ select,
   overflow-y: auto;
 }
 
-/* 「心动你的人」面板：顶栏左返回右占位、标题居中，下方简介 + 统一用户列表 */
+/* 「心动你的人」面板：顶栏（通用 panel-top）+ 简介 + 统一用户列表。
+   弹层宽度全站统一（2026-12-01）：一律按打卡弹层的
+   min(400px, calc(100vw - 32px))，不再各开各的。 */
 .me-list-panel {
   display: flex;
   flex-direction: column;
-  width: min(480px, calc(100vw - 32px));
+  width: min(400px, calc(100vw - 32px));
   max-height: min(80vh, 640px);
   padding: 16px;
   border: 1px solid var(--line);
@@ -3010,22 +3032,25 @@ select,
   background: var(--bg-elevated);
 }
 
-.me-list-top {
+/* 弹层通用顶栏：左关闭按钮 + 居中标题 + 右占位（等宽撑住居中） */
+.panel-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex: none;
 }
 
-.me-list-top h2 {
+.panel-top h2 {
   margin: 0;
   font-size: 17px;
   font-weight: 600;
   color: var(--ink);
   font-family: var(--font-ui);
+  text-align: center;
 }
 
-.me-list-back {
+.panel-close {
   flex: none;
   width: 32px;
   height: 32px;
@@ -3038,14 +3063,20 @@ select,
   cursor: pointer;
 }
 
-.me-list-back:hover {
+.panel-close:hover {
   color: var(--accent);
   border-color: var(--accent-soft-deep);
 }
 
-.me-list-spacer {
+.panel-spacer {
   flex: none;
   width: 32px;
+}
+
+/* 设置/收件箱面板顶栏下要有空隙（其它面板后续元素自带 margin） */
+.settings-panel .panel-top,
+.inbox-panel .panel-top {
+  margin-bottom: 14px;
 }
 
 .me-list-intro {

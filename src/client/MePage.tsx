@@ -1,10 +1,11 @@
 /**
  * 我的 tab（阶段 22，2026-12-01 修订）：虚化头像底（有头像虚化头像，
  * 没有虚化默认色块——不再用聊天房间主题墙）+ 顶栏星币/设置 + 名字卡
- * （圆头像撤掉，头像上传只在设置面板）+ 统计卡两枚：连续登录天数
- * （点开打卡弹层，附「还需 N 天获得 50✦」）/ 心动你（点开实名列表，
- * 2026-12-01 起心动不再匿名）；动态入口、内联主页详情（去重头）保留。
- * 无 VIP / 课程 / 真钱模块。
+ * （圆头像恢复展示：没设过头像用 seed 稳定色块打底，点开设置面板）
+ * + 统计卡两枚：连续登录天数（点开打卡弹层，附「还需 N 天获得 50✦」）/
+ * 心动你（点开实名列表，2026-12-01 起心动不再匿名）；动态入口、
+ * 内联主页详情（去重头）保留。换身份是注销级重操作，入口在设置面板
+ * 二次确认后执行，本页不再放。无 VIP / 课程 / 真钱模块。
  */
 import { useEffect, useState } from "react"
 import type { LanguageCode, Profile } from "../shared/types"
@@ -17,6 +18,7 @@ import {
   fetchWallet,
   getVisitorId,
 } from "./api"
+import Avatar from "./Avatar"
 import CheckinCard from "./CheckinCard"
 import LikedYouPanel from "./LikedYouPanel"
 import ProfileHome from "./ProfileHome"
@@ -27,7 +29,6 @@ import { t } from "./i18n"
 interface MePageProps {
   profile: Profile
   onOpenSettings: () => void
-  onResetProfile: () => void
   /** 心动列表点行开对方主页（App 层 overlay）。 */
   onOpenProfile: (member: { userId: string; displayName: string; countryCode?: string }) => void
 }
@@ -35,7 +36,6 @@ interface MePageProps {
 export default function MePage({
   profile,
   onOpenSettings,
-  onResetProfile,
   onOpenProfile,
 }: MePageProps) {
   const lang: LanguageCode = profile.language
@@ -115,19 +115,18 @@ export default function MePage({
           <span className="me-stars" title={t(lang, "meWalletHeading")}>
             ✦ {balance === null ? "…" : balance}
           </span>
-          <button
-            type="button"
-            className="me-topbar-btn"
-            onClick={onOpenSettings}
-            aria-label={t(lang, "settingsTitle")}
-            title={t(lang, "settingsTitle")}
-          >
-            ⚙
-          </button>
         </header>
 
         <section className="me-card me-profile-card">
           <div className="me-profile-row">
+            <Avatar
+              avatar={profile.avatar}
+              seed={myId}
+              label={name}
+              size={56}
+              onClick={onOpenSettings}
+              title={t(lang, "editProfile")}
+            />
             <div className="me-profile-info">
               <div className="me-name">
                 {name}
@@ -186,10 +185,6 @@ export default function MePage({
           onBack={() => {}}
           onEditProfile={onOpenSettings}
         />
-
-        <button className="link identity-link" onClick={onResetProfile}>
-          {t(lang, "changeIdentity")}
-        </button>
       </div>
 
       {checkinOpen && (
@@ -200,7 +195,7 @@ export default function MePage({
           }}
         >
           <div className="me-checkin-panel" role="dialog" aria-label={t(lang, "checkinTitle")}>
-            <CheckinCard language={lang} onWallet={onWalletSync} />
+            <CheckinCard language={lang} onWallet={onWalletSync} onClose={() => setCheckinOpen(false)} />
           </div>
         </div>
       )}

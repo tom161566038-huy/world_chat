@@ -17,10 +17,13 @@ const GAIN_MS = 1600
 export default function CheckinCard({
   language,
   onWallet,
+  onClose,
 }: {
   language: LanguageCode
   /** 打卡成功/刷新后回传服务端钱包态（我的页统计数字同步用）。 */
   onWallet?: (state: WalletState) => void
+  /** 弹层用法传入：渲染统一顶栏（左关闭 + 居中标题），自己的小标题让位。 */
+  onClose?: () => void
 }) {
   const [wallet, setWallet] = useState<WalletState | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -80,14 +83,39 @@ export default function CheckinCard({
           +{gain} ✦
         </span>
       )}
-      <div className="checkin-head">
-        <h3 className="checkin-title">{t(language, "checkinTitle")}</h3>
-        {streak > 0 && (
-          <span className="checkin-streak">
-            {t(language, "checkinStreak", { count: String(streak) })}
-          </span>
-        )}
-      </div>
+      {onClose ? (
+        // 弹层统一顶栏（2026-12-01）：左关闭 + 居中标题，连续天数徽章留在下方
+        <>
+          <div className="panel-top">
+            <button
+              type="button"
+              className="panel-close"
+              onClick={onClose}
+              aria-label={t(language, "closeBtn")}
+            >
+              ×
+            </button>
+            <h2>{t(language, "checkinTitle")}</h2>
+            <span className="panel-spacer" aria-hidden="true" />
+          </div>
+          {streak > 0 && (
+            <div className="checkin-head">
+              <span className="checkin-streak">
+                {t(language, "checkinStreak", { count: String(streak) })}
+              </span>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="checkin-head">
+          <h3 className="checkin-title">{t(language, "checkinTitle")}</h3>
+          {streak > 0 && (
+            <span className="checkin-streak">
+              {t(language, "checkinStreak", { count: String(streak) })}
+            </span>
+          )}
+        </div>
+      )}
       <p className="checkin-balance" title={t(language, "meWalletHeading")}>
         <span className="checkin-balance-num">{balance}</span>
         <span className="checkin-balance-unit">

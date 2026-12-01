@@ -207,6 +207,7 @@ export default function App() {
             profile={profile}
             onSave={setProfile}
             onClose={() => setSettingsOpen(false)}
+            onResetIdentity={resetIdentity}
           />
         )}
       </>
@@ -222,9 +223,6 @@ export default function App() {
         <Rooms
           profile={profile}
           onEnter={(slug) => navigate(`/r/${encodeURIComponent(slug)}`)}
-          onLanguageChange={(language) => setProfile({ ...profile, language })}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onResetProfile={resetIdentity}
         />
       )
     } else if (route.name === "me") {
@@ -232,7 +230,6 @@ export default function App() {
         <MePage
           profile={profile}
           onOpenSettings={() => setSettingsOpen(true)}
-          onResetProfile={resetIdentity}
           onOpenProfile={(member) =>
             setProfileTarget({ userId: member.userId, displayName: member.displayName, ...(member.countryCode ? { countryCode: member.countryCode } : {}) })
           }
@@ -291,6 +288,7 @@ export default function App() {
             profile={profile}
             onSave={setProfile}
             onClose={() => setSettingsOpen(false)}
+            onResetIdentity={resetIdentity}
           />
         )}
       </div>

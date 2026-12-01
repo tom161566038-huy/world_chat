@@ -115,7 +115,19 @@ export default function InboxPanel({
           }}
         >
           <div className="inbox-panel" role="dialog" aria-label={t(language, "inboxTitle")}>
-            <h2>{t(language, "inboxTitle")}</h2>
+            {/* 弹层统一顶栏（2026-12-01）：左关闭 + 居中标题 */}
+            <div className="panel-top">
+              <button
+                type="button"
+                className="panel-close"
+                onClick={() => setOpen(false)}
+                aria-label={t(language, "closeBtn")}
+              >
+                ×
+              </button>
+              <h2>{t(language, "inboxTitle")}</h2>
+              <span className="panel-spacer" aria-hidden="true" />
+            </div>
             <div className="inbox-section">
               {entries === null ? null : entries.length === 0 ? (
                 <p className="inbox-empty">{t(language, "inboxEmpty")}</p>

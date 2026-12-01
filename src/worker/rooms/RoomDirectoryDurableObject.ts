@@ -36,6 +36,7 @@ import type {
 } from "../../shared/types"
 import {
   checkinReward,
+  CREATE_ROOM_FEE,
   nextStreak,
   type CheckinRecord,
   type WalletHistoryEntry,
@@ -426,6 +427,14 @@ export class RoomDirectoryDurableObject implements DurableObject {
       break
     }
     if (!slug) return errorResponse("too_many_rooms", 409)
+
+    // 建房费用（2026-12-01）：非 system 房扣 10✦，余额不足拒建。放在全部
+    // 校验之后——走到这里只剩目录写入，不再回滚（DO 写几乎不失败，真失败
+    // 也只是目录少一条，流水里可查这笔扣款）。
+    if (!system) {
+      const charged = await this.debit(creatorId, CREATE_ROOM_FEE, "room_create", now)
+      if (charged === null) return errorResponse("insufficient_balance", 402)
+    }
 
     const room: Room = {
       id: slug,

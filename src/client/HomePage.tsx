@@ -10,8 +10,8 @@ import { fetchRooms } from "./api"
 import CheckinCard from "./CheckinCard"
 import InboxPanel from "./InboxPanel"
 import LanguageSwitcher from "./LanguageSwitcher"
-import { roomMeta, t } from "./i18n"
-import { displayNameOf, flagEmoji } from "./profile"
+import { htmlLangOf, roomMeta, t } from "./i18n"
+import { displayNameOf } from "./profile"
 import { loadRecentRooms } from "./recentRooms"
 
 interface HomePageProps {
@@ -72,11 +72,14 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
         </span>
       </div>
       <p className="subtitle">
-        {t(lang, "helloRooms", { name: displayNameOf(profile) })}
-        {/* 国旗识别不到就不显示，不用占位旗 */}
-        {flagEmoji(profile.countryCode) && (
-          <span className="flag"> {flagEmoji(profile.countryCode)}</span>
-        )}
+        {t(lang, "homeWelcome", {
+          date: new Intl.DateTimeFormat(htmlLangOf(lang), {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          }).format(new Date()),
+          name: displayNameOf(profile),
+        })}
       </p>
 
       <CheckinCard language={lang} />

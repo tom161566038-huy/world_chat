@@ -87,7 +87,7 @@ export type RoomApiErrorCode =
   | "quota_exhausted"
   /** 阶段 19A：今天的打卡星币已经领过了 */
   | "already_claimed"
-  /** 阶段 19B：星币余额不足（送礼/打招呼扣款失败） */
+  /** 阶段 19B：星币余额不足（送礼/打招呼/建房扣款失败，2026-12-01 起含建房） */
   | "insufficient_balance"
   /** 阶段 19B：对自己操作（关注/送礼/打招呼自己） */
   | "self_action"

@@ -2,8 +2,7 @@
  * 安装到主屏幕入口（PWA）：
  * - 已在独立窗口（display-mode: standalone / iOS navigator.standalone）：不渲染
  * - 能收到 beforeinstallprompt（Android/桌面 Chrome 等）：一键安装按钮
- * - iOS Safari：给「分享 → 添加到主屏幕」步骤说明
- * - 其它浏览器：一句「用浏览器菜单添加到主屏幕」
+ * - 文案统一（2026-12-01）：一律用 splash 引导那句「浏览器菜单 → 添加到主屏幕」
  * 关闭状态存独立 key（worldchat:installHintDismissed），克制不打扰。
  * beforeinstallprompt 由 installPrompt.ts 尽早捕获，避免挂载前丢失。
  */
@@ -23,14 +22,6 @@ const DISMISS_KEY = "worldchat:installHintDismissed"
 function isStandalone(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean }
   return window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true
-}
-
-/** iOS Safari（含 iPadOS 桌面 UA 的 iPad）：不能编程式触发安装。 */
-function isIosSafari(): boolean {
-  return (
-    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-  )
 }
 
 export default function InstallHint({ language }: { language: LanguageCode }) {
@@ -64,11 +55,9 @@ export default function InstallHint({ language }: { language: LanguageCode }) {
     clearInstallPrompt()
   }
 
-  const text = promptEvent
-    ? t(language, "installHintText")
-    : isIosSafari()
-      ? t(language, "installIosHint")
-      : t(language, "installMenuHint")
+  // 文案统一（2026-12-01）：一律按 splash 引导的「浏览器菜单 → 添加到主屏幕」
+  // 一句；Android 能一键装时按钮仍在，装完整条隐藏。
+  const text = t(language, "installMenuHint")
 
   return (
     <aside className="install-hint">
