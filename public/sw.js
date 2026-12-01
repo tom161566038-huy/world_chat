@@ -11,8 +11,9 @@
 // v15：房间列表底行（房主卡/共 N 人/在房成员头像条）；
 // v16：搭子页改全站用户列表（筛选/搜索/一键打招呼）+ 顶部走马灯推送；
 // v17：房间卡去右侧邀请按钮拉通全宽 + banner url() 修复 + 官方房共 N 人靠左；
-// v18：关闭倒计时移到房间名右侧 + 每分钟自动刷新
-const CACHE = "worldchat-shell-v18"
+// v18：关闭倒计时移到房间名右侧 + 每分钟自动刷新；
+// v19：banner 房卡左侧粉纱 + 全卡白字 + 标题粗体
+const CACHE = "worldchat-shell-v19"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

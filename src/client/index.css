@@ -721,15 +721,17 @@ h1 {
   pointer-events: none;
 }
 
+/* 有背景的房间卡（2026-12-01 修订）：左侧纱改品牌粉，文字整卡白字，
+   标题加粗——粉纱压在实图上保住左侧可读性，右侧透出图片 */
 .room-row--themed .room-item::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--bg-elevated) 92%, transparent),
-    color-mix(in srgb, var(--bg-elevated) 62%, transparent) 55%,
-    color-mix(in srgb, var(--bg-elevated) 28%, transparent)
+    color-mix(in srgb, var(--accent) 92%, transparent),
+    color-mix(in srgb, var(--accent) 62%, transparent) 55%,
+    color-mix(in srgb, var(--accent) 28%, transparent)
   );
   z-index: -1;
   pointer-events: none;
@@ -737,7 +739,32 @@ h1 {
 
 .room-row--themed .room-item {
   background: transparent;
-  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: #fff;
+}
+
+/* 白字覆盖：标题粗体，次级文字改白色（原灰阶在粉底上看不清） */
+.room-row--themed .room-title {
+  color: #fff;
+  font-weight: 700;
+}
+
+.room-row--themed .room-topic,
+.room-row--themed .room-vibe,
+.room-row--themed .room-foot-count,
+.room-row--themed .room-foot-owner-name,
+.room-row--themed .room-closes {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.room-row--themed .room-foot-owner {
+  color: #fff;
+}
+
+/* 名字右侧关闭胶囊：粉底上改白玻璃感 */
+.room-row--themed .room-closes {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
 }
 
 /* 次按钮档（文字按钮）：无底、玫粉字，悬停一条细下划线，全站一致 */
@@ -2914,7 +2941,9 @@ select,
   line-height: 0;
 }
 
-/* 圆形国旗角标：白描边小圆徽，紧贴头像左下角 */
+/* 圆形国旗角标：白描边小圆徽，紧贴头像左下角。
+   Android centerCrop 式展示：emoji 字号放大到旗面高度 ≥ 圆径（短边撑满
+   不漏白），横向超出部分被 overflow 裁掉（长边居中裁剪）。 */
 .discover-flag {
   position: absolute;
   left: -3px;
@@ -2926,7 +2955,7 @@ select,
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  font-size: 16px;
+  font-size: 30px;
   line-height: 1;
   background: rgba(255, 255, 255, 0.92);
   border: 2px solid #fff;
