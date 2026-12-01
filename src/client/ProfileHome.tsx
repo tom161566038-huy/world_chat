@@ -38,8 +38,19 @@ import FeedCard from "./FeedCard"
 import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows } from "./profile"
 import { t } from "./i18n"
 
-/** 礼物三档（与服务端 GIFT_AMOUNTS 一致，全额到账）。 */
-const GIFT_TIERS: readonly number[] = [5, 20, 100]
+/** 礼物三档（与服务端 GIFT_AMOUNTS 一致，全额到账）。2026-12-01 起用具体
+ * 物品标价：🌹小花 5✦ / 🍫巧克力 20✦ / 🚗小汽车 100✦。 */
+const GIFT_TIERS: ReadonlyArray<{ amount: number; sym: string; key: GiftItemKey }> = [
+  { amount: 5, sym: "🌹", key: "giftItemFlower" },
+  { amount: 20, sym: "🍫", key: "giftItemChoco" },
+  { amount: 100, sym: "🚗", key: "giftItemCar" },
+]
+type GiftItemKey = "giftItemFlower" | "giftItemChoco" | "giftItemCar"
+/** 金额 → 物品（礼物列表行按金额回查；未知金额返回 null 用 ✦ 兜底）。 */
+function giftItemOf(language: LanguageCode, amount: number): { sym: string; name: string } | null {
+  const hit = GIFT_TIERS.find((g) => g.amount === amount)
+  return hit ? { sym: hit.sym, name: t(language, hit.key) } : null
+}
 /** 打招呼发起价（与服务端 GREET_COST 一致；对方回应免费）。 */
 const GREET_COST = 5
 const GREET_TEXT_MAX = 60
@@ -612,14 +623,22 @@ export default function ProfileHome({
                 {gifts !== null && gifts.length > 0 && (
                   <>
                     <h3 className="ach-heading">{t(language, "giftsHeading")}</h3>
-                    {gifts.map((gift) => (
-                      <div className="gift-row" key={gift.id}>
-                        <span className="gift-row-kind" aria-hidden="true">
-                          ✦
-                        </span>
-                        <span className="gift-row-text">
-                          {t(language, "giftFrom", { name: gift.fromName, count: String(gift.amount) })}
-                        </span>
+                    {gifts.map((gift) => {
+                      const item = giftItemOf(language, gift.amount)
+                      return (
+                        <div className="gift-row" key={gift.id}>
+                          <span className="gift-row-kind" aria-hidden="true">
+                            {item?.sym ?? "✦"}
+                          </span>
+                          <span className="gift-row-text">
+                            {item
+                              ? t(language, "giftFromItem", {
+                                  name: gift.fromName,
+                                  item: item.name,
+                                  count: String(gift.amount),
+                                })
+                              : t(language, "giftFrom", { name: gift.fromName, count: String(gift.amount) })}
+                          </span>
                         <span className="gift-row-time">
                           {new Date(gift.at).toLocaleString(language, {
                             month: "short",
@@ -628,8 +647,9 @@ export default function ProfileHome({
                             minute: "2-digit",
                           })}
                         </span>
-                      </div>
-                    ))}
+                        </div>
+                      )
+                    })}
                   </>
                 )}
               </>
@@ -702,15 +722,19 @@ export default function ProfileHome({
               {t(language, "giftBalance", { count: balance === null ? "…" : String(balance) })}
             </p>
             <div className="gift-sheet-options">
-              {GIFT_TIERS.map((amount) => (
+              {GIFT_TIERS.map((item) => (
                 <button
-                  key={amount}
+                  key={item.amount}
                   type="button"
                   className="gift-sheet-btn"
-                  disabled={busy || (balance !== null && balance < amount)}
-                  onClick={() => void doGift(amount)}
+                  disabled={busy || (balance !== null && balance < item.amount)}
+                  onClick={() => void doGift(item.amount)}
                 >
-                  {amount} ✦
+                  <span className="gift-sheet-item" aria-hidden="true">
+                    {item.sym}
+                  </span>
+                  <span className="gift-sheet-name">{t(language, item.key)}</span>
+                  <span className="gift-sheet-price">{item.amount} ✦</span>
                 </button>
               ))}
             </div>

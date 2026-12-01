@@ -308,6 +308,10 @@ interface Strings {
   giftsHeading: string
   giftsEmpty: string
   giftFrom: string // {name} {count}
+  giftItemFlower: string
+  giftItemChoco: string
+  giftItemCar: string
+  giftFromItem: string // {name} {item} {count}
   greetTitle: string
   greetPlaceholder: string
   greetHint: string // {count}
@@ -598,6 +602,10 @@ const STRINGS: Record<string, Strings> = {
     giftsHeading: "收到的礼物",
     giftsEmpty: "还没收到过礼物。",
     giftFrom: "{name} 送了 {count} ✦",
+    giftItemFlower: "小花",
+    giftItemChoco: "巧克力",
+    giftItemCar: "小汽车",
+    giftFromItem: "{name} 送了你一份 {item}（{count} ✦）",
     greetTitle: "打个招呼",
     greetPlaceholder: "附一句话介绍自己（最多 60 字）",
     greetHint: "发起花 {count} ✦，对方回应免费；回应后开一个只有你们两人的 24 小时私聊房。",
@@ -908,6 +916,10 @@ const STRINGS: Record<string, Strings> = {
     giftsHeading: "Gifts received",
     giftsEmpty: "No gifts yet.",
     giftFrom: "{name} sent {count} ✦",
+    giftItemFlower: "Flower",
+    giftItemChoco: "Chocolate",
+    giftItemCar: "Car",
+    giftFromItem: "{name} sent you a {item} ({count} ✦)",
     greetTitle: "Say hi",
     greetPlaceholder: "Add a one-line intro (up to 60 characters)",
     greetHint: "Costs {count} ✦ to send; replying is free. If they reply, a private room just for you two opens for 24 hours.",
@@ -1219,6 +1231,10 @@ const STRINGS: Record<string, Strings> = {
     giftsHeading: "受け取ったギフト",
     giftsEmpty: "まだギフトはありません。",
     giftFrom: "{name} が {count} ✦ 送りました",
+    giftItemFlower: "花",
+    giftItemChoco: "チョコレート",
+    giftItemCar: "車",
+    giftFromItem: "{name} が {item}（{count} ✦）を送りました",
     greetTitle: "あいさつする",
     greetPlaceholder: "ひとこと自己紹介を添えて（60 字まで）",
     greetHint: "送信に {count} ✦。返信は無料で、返ってくると二人だけの 24 時間限定チャットルームが開きます。",
@@ -1529,6 +1545,10 @@ const STRINGS: Record<string, Strings> = {
     giftsHeading: "Regalos recibidos",
     giftsEmpty: "Todavía no hay regalos.",
     giftFrom: "{name} envió {count} ✦",
+    giftItemFlower: "Flor",
+    giftItemChoco: "Chocolate",
+    giftItemCar: "Coche",
+    giftFromItem: "{name} te envió un {item} ({count} ✦)",
     greetTitle: "Saludar",
     greetPlaceholder: "Añade una breve presentación (hasta 60 caracteres)",
     greetHint: "Enviar cuesta {count} ✦; responder es gratis. Si responde, se abre una sala privada solo para vosotros durante 24 horas.",
@@ -1839,6 +1859,10 @@ const STRINGS: Record<string, Strings> = {
     giftsHeading: "Cadeaux reçus",
     giftsEmpty: "Pas encore de cadeaux.",
     giftFrom: "{name} a offert {count} ✦",
+    giftItemFlower: "Fleur",
+    giftItemChoco: "Chocolat",
+    giftItemCar: "Voiture",
+    giftFromItem: "{name} vous a offert un {item} ({count} ✦)",
     greetTitle: "Dire bonjour",
     greetPlaceholder: "Ajoutez une courte présentation (60 caractères max)",
     greetHint: "L'envoi coûte {count} ✦ ; la réponse est gratuite. Si la personne répond, un salon privé rien que pour vous deux s'ouvre pour 24 heures.",
