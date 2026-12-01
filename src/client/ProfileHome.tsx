@@ -254,11 +254,13 @@ export default function ProfileHome({
       setNote(t(language, "greetSent"))
     } else {
       setNote(
-        result.code === "insufficient_balance"
-          ? t(language, "errInsufficientBalance")
-          : result.code === "filtered"
-            ? t(language, "errFiltered")
-            : t(language, "errFallback"),
+        result.code === "greet_duplicated"
+          ? t(language, "greetDupToast")
+          : result.code === "insufficient_balance"
+            ? t(language, "errInsufficientBalance")
+            : result.code === "filtered"
+              ? t(language, "errFiltered")
+              : t(language, "errFallback"),
       )
     }
   }

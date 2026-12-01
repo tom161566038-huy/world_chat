@@ -115,3 +115,5 @@ export type RoomApiErrorCode =
   | "daily_limit"
   /** 阶段 19B：这条打招呼已经被回应过了 */
   | "greet_answered"
+  /** 2026-12-01：同一天已经给这个人打过招呼了（打招呼只是通知，一天一次） */
+  | "greet_duplicated"

@@ -42,7 +42,6 @@ function DiscoverRow({
   user,
   greeted,
   busy,
-  note,
   onGreet,
   onOpenProfile,
 }: {
@@ -50,7 +49,6 @@ function DiscoverRow({
   user: DiscoverUser
   greeted: boolean
   busy: boolean
-  note: string
   onGreet: (user: DiscoverUser) => void
   onOpenProfile: DiscoverPageProps["onOpenProfile"]
 }) {
@@ -115,7 +113,6 @@ function DiscoverRow({
       >
         👋
       </button>
-      {note ? <span className="discover-note">{note}</span> : null}
     </div>
   )
 }
@@ -132,9 +129,16 @@ export default function DiscoverPage({ profile, onOpenProfile, onEnterRoom }: Di
   const [search, setSearch] = useState("")
   /** 已打过招呼的 userId（本地记忆，成功后按钮置灰）。 */
   const [greeted, setGreeted] = useState<Set<string>>(new Set())
-  /** 行内提示（userId → 文案）：成功 greetSent / 失败给原因。 */
-  const [notes, setNotes] = useState<Record<string, string>>({})
+  /** 结果 toast（2026-12-01）：成功/重复/失败都顶部轻提示，不再挤行内。 */
+  const [toast, setToast] = useState("")
   const [busyId, setBusyId] = useState("")
+
+  // toast 3 秒自动消失；连续操作时重置计时
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(""), 3000)
+    return () => clearTimeout(timer)
+  }, [toast])
 
   const load = useCallback(async () => {
     setLoadFailed(false)
@@ -186,17 +190,17 @@ export default function DiscoverPage({ profile, onOpenProfile, onEnterRoom }: Di
     setBusyId("")
     if (result.ok) {
       setGreeted((prev) => new Set(prev).add(user.userId))
-      setNotes((prev) => ({ ...prev, [user.userId]: t(lang, "greetSent") }))
+      setToast(t(lang, "greetSent"))
     } else {
-      setNotes((prev) => ({
-        ...prev,
-        [user.userId]:
-          result.code === "insufficient_balance"
+      setToast(
+        result.code === "greet_duplicated"
+          ? t(lang, "greetDupToast")
+          : result.code === "insufficient_balance"
             ? t(lang, "errInsufficientBalance")
             : result.code === "filtered"
               ? t(lang, "errFiltered")
               : t(lang, "errFallback"),
-      }))
+      )
     }
   }
 
@@ -279,11 +283,15 @@ export default function DiscoverPage({ profile, onOpenProfile, onEnterRoom }: Di
           user={user}
           greeted={greeted.has(user.userId)}
           busy={busyId === user.userId}
-          note={notes[user.userId] ?? ""}
           onGreet={(target) => void greet(target)}
           onOpenProfile={onOpenProfile}
         />
       ))}
+      {toast && (
+        <div className="greet-toast" role="status">
+          {toast}
+        </div>
+      )}
     </main>
   )
 }

@@ -315,11 +315,9 @@ interface Strings {
   greetSent: string
   inboxGift: string // {name} {count}
   inboxGreet: string // {name}
-  respondGreetBtn: string
-  greetAnsweredText: string
   errInsufficientBalance: string
   errDailyLimit: string
-  errGreetAnswered: string
+  greetDupToast: string
   errAlreadyFollowing: string
   // 全站用户列表 + 走马灯（阶段 25）
   discoverTitle: string
@@ -607,11 +605,9 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "已送达对方的收件箱，等 TA 回应吧",
     inboxGift: "{name} 送了你 {count} ✦",
     inboxGreet: "{name} 向你打招呼",
-    respondGreetBtn: "回应",
-    greetAnsweredText: "你已回应，私聊房在「私聊」列表里",
     errInsufficientBalance: "星币不够，先去首页打卡领星币吧",
     errDailyLimit: "今天的发帖数用完了（每天 5 帖），明天再来",
-    errGreetAnswered: "这条招呼已经回应过了",
+    greetDupToast: "今天已经打过招呼啦，明天再来吧。",
     errAlreadyFollowing: "已经关注过 TA 了",
     discoverTitle: "搭子",
     filterAll: "全部",
@@ -919,11 +915,9 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "Delivered to their inbox — wait for their reply",
     inboxGift: "{name} sent you {count} ✦",
     inboxGreet: "{name} said hi to you",
-    respondGreetBtn: "Reply",
-    greetAnsweredText: "You replied — the private room is in the \"Private chats\" list",
     errInsufficientBalance: "Not enough ✦ — claim today's check-in stars on the home tab first",
     errDailyLimit: "You've used up today's posts (5 per day) — come back tomorrow",
-    errGreetAnswered: "This greeting was already answered",
+    greetDupToast: "Already greeted today. Come back tomorrow.",
     errAlreadyFollowing: "You already follow them",
     discoverTitle: "Buddies",
     filterAll: "All",
@@ -1232,11 +1226,9 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "相手の受信箱に届きました。返信を待ちましょう",
     inboxGift: "{name} から {count} ✦ 届きました",
     inboxGreet: "{name} からあいさつが届きました",
-    respondGreetBtn: "返信",
-    greetAnsweredText: "返信済み。チャットルームは「プライベートチャット」一覧にあります",
     errInsufficientBalance: "✦ が足りません。ホームタブのチェックインで受け取ってください",
     errDailyLimit: "今日の投稿枠（5 件）を使い切りました。また明日",
-    errGreetAnswered: "このあいさつはすでに返信済みです",
+    greetDupToast: "今日はすでに挨拶済みです。また明日。",
     errAlreadyFollowing: "すでにフォローしています",
     discoverTitle: "相棒",
     filterAll: "すべて",
@@ -1544,11 +1536,9 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "Entregado en su bandeja: espera su respuesta",
     inboxGift: "{name} te envió {count} ✦",
     inboxGreet: "{name} te ha saludado",
-    respondGreetBtn: "Responder",
-    greetAnsweredText: "Ya respondiste; la sala privada está en la lista «Chats privados»",
     errInsufficientBalance: "No tienes suficientes ✦; reclama primero las estrellas de hoy en la pestaña de inicio",
     errDailyLimit: "Has agotado las publicaciones de hoy (5 al día); vuelve mañana",
-    errGreetAnswered: "Este saludo ya fue respondido",
+    greetDupToast: "Ya lo saludaste hoy. Vuelve mañana.",
     errAlreadyFollowing: "Ya lo sigues",
     discoverTitle: "Compañeros",
     filterAll: "Todos",
@@ -1856,11 +1846,9 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "Livré dans sa boîte de réception — attendez sa réponse",
     inboxGift: "{name} vous a offert {count} ✦",
     inboxGreet: "{name} vous dit bonjour",
-    respondGreetBtn: "Répondre",
-    greetAnsweredText: "Vous avez répondu — le salon privé est dans la liste « Discussions privées »",
     errInsufficientBalance: "Pas assez de ✦ — réclamez d'abord les étoiles du jour dans l'onglet Accueil",
     errDailyLimit: "Vous avez épuisé vos publications du jour (5 par jour) — à demain",
-    errGreetAnswered: "Ce bonjour a déjà reçu une réponse",
+    greetDupToast: "Vous avez déjà salué aujourd'hui. Revenez demain.",
     errAlreadyFollowing: "Vous vous êtes déjà abonné à cette personne",
     discoverTitle: "Copains",
     filterAll: "Tous",

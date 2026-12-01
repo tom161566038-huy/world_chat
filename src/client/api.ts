@@ -522,28 +522,6 @@ export async function sendGreet(
   }
 }
 
-export type GreetRespondOutcome =
-  | { ok: true; slug: string }
-  | { ok: false; code: string }
-
-/** POST /api/greet/respond：回应打招呼（免费），成功返回建成的私聊房 slug。 */
-export async function respondGreet(greetId: string): Promise<GreetRespondOutcome> {
-  try {
-    const res = await fetch("/api/greet/respond", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ visitorId: getVisitorId(), greetId }),
-    })
-    const body = (await res.json().catch(() => null)) as
-      | { ok?: boolean; slug?: string; error?: string }
-      | null
-    if (res.ok && body?.ok && body.slug) return { ok: true, slug: body.slug }
-    return { ok: false, code: body?.error ?? "bad_request" }
-  } catch {
-    return { ok: false, code: "network" }
-  }
-}
-
 /** GET /api/user/{uuid}/gifts：某人收到的礼物（主页礼物段）；失败返回 null。 */
 export async function fetchUserGifts(visitorId: string): Promise<GiftRecord[] | null> {
   try {

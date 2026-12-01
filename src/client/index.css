@@ -3079,11 +3079,21 @@ select,
   border-color: var(--line);
 }
 
-.discover-note {
-  flex: none;
-  max-width: 120px;
-  font-size: 11px;
-  color: var(--ink-muted);
+/* 搭子页打招呼结果 toast（2026-12-01）：顶部居中浮层，成功/当天重复都提示，
+   不再挤在行内（保持用户行原宽度） */
+.greet-toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #f7e9ec;
+  color: #8d3d50;
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgba(28, 25, 21, 0.12);
+  animation: wc-toast-in 0.25s ease-out;
 }
 
 /* ── 阶段 25：全站顶部走马灯推送（一次性滚过即消失的浮层）── */
@@ -3465,27 +3475,6 @@ select,
   font-size: 13px;
   color: var(--ink-secondary);
   word-break: break-word;
-}
-
-.inbox-quote--done {
-  color: var(--ink-muted);
-}
-
-.inbox-respond {
-  flex: none;
-  padding: 6px 12px;
-  font-size: 13px;
-  border: none;
-  border-radius: var(--radius-s);
-  background: var(--btn-grad);
-  color: #f9f7f2;
-  cursor: pointer;
-}
-
-.inbox-error {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

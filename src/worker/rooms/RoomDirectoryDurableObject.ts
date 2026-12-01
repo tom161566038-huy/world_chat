@@ -1641,6 +1641,20 @@ export class RoomDirectoryDurableObject implements DurableObject {
     const countryCode = this.snapshotCountry(body.countryCode)
 
     const now = Date.now()
+    // 同一天（美东日界）对同一人只能打一次招呼（2026-12-01）：打招呼只是
+    // 通知不是开房，重复打没有意义。扫收件人 greet 键族（≤50 条）判重，
+    // 放在限流/扣款之前——重复打不产生任何副作用。
+    const today = easternDateKey(now)
+    const existing = await this.state.storage.list<GreetRecord>({
+      prefix: `${GREET_PREFIX}${toId}:`,
+      limit: MAX_GREETS,
+    })
+    for (const record of existing.values()) {
+      if (record.fromId === fromId && easternDateKey(record.at) === today) {
+        return errorResponse("greet_duplicated", 409)
+      }
+    }
+
     const rateKey = `${GRATE_PREFIX}${fromId}`
     const window = await this.loadWindow(rateKey, now, GREET_RATE_WINDOW_MS)
     if (window.length >= GREET_RATE_MAX) return errorResponse("rate_limited", 429)
