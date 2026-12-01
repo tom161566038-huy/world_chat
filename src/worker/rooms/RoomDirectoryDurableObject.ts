@@ -173,6 +173,7 @@ const GREET_PREFIX = "greet:"
 const FRATE_PREFIX = "frate:"
 const GRATE_PREFIX = "grate:"
 const INVITE_RATE_PREFIX = "invrate:"
+const CLOSENOTE_PREFIX = "closenote:"
 
 /** 每人收件箱滚动保留条数（新的顶掉旧的）。 */
 const MAX_NOTIFS = 50
@@ -224,6 +225,8 @@ const GREET_RATE_WINDOW_MS = 60_000
 /** 邀请限流：60 秒最多 10 次（免费操作，防刷收件箱）。 */
 const INVITE_RATE_MAX = 10
 const INVITE_RATE_WINDOW_MS = 60_000
+/** 关房前提醒窗口：closesAt 前 5 分钟（2026-12-01），每房只发一次。 */
+const CLOSE_WARN_MS = 5 * 60_000
 
 /** 全局档案文本字段限长（与房间档案 sanitizeProfile 的口径一致）。 */
 const GLOBAL_FIELD_MAX = {
@@ -497,6 +500,8 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     history.push(now)
     await this.state.storage.put(rateKey, history)
+    // 关房前 5 分钟提醒房主（2026-12-01）：排 earliest 闹钟
+    await this.scheduleCloseAlarm()
     return json({ room }, 201)
   }
 
@@ -782,11 +787,68 @@ export class RoomDirectoryDurableObject implements DurableObject {
             this.state.storage.delete(`${MROOM_PREFIX}${room.slug}`),
             // 阶段 21：氛围摘要随房清理
             this.state.storage.delete(`${VIBE_PREFIX}${room.slug}`),
+            // 关房前提醒标记随房清理（2026-12-01）
+            this.state.storage.delete(`${CLOSENOTE_PREFIX}${room.slug}`),
           ]),
         ),
       )
     }
     return entries.size - expired.length
+  }
+
+  /**
+   * 关房前提醒（2026-12-01）：自建房关闭前 5 分钟给房主发一条收件箱提醒
+   * （kind "closing"，带 slug，消息页点击回到自己房间）。每房只发一次——
+   * 提醒过就落 closenote 标记。闹钟编排在 alarm()；本方法只排最早的一次。
+   */
+  private async scheduleCloseAlarm(): Promise<void> {
+    const now = Date.now()
+    let next: number | null = null
+    const rooms = await this.state.storage.list<Room>({ prefix: ROOM_PREFIX })
+    for (const room of rooms.values()) {
+      if (room.closesAt === undefined) continue
+      const trigger = room.closesAt - CLOSE_WARN_MS
+      if (trigger <= now) continue
+      if (await this.state.storage.get(`${CLOSENOTE_PREFIX}${room.slug}`)) continue
+      if (next === null || trigger < next) next = trigger
+    }
+    if (next === null) return
+    const current = await this.state.storage.getAlarm()
+    if (current === null || next < current - 1000) {
+      await this.state.storage.setAlarm(next)
+    }
+  }
+
+  /** 目录 DO 闹钟：到点的房发关房提醒，顺带清扫过期房并排下一轮。 */
+  async alarm(): Promise<void> {
+    const now = Date.now()
+    // 过期房先清（也兜底懒清扫的空档）
+    await this.purgeExpired(now)
+    const rooms = await this.state.storage.list<Room>({ prefix: ROOM_PREFIX })
+    let next: number | null = null
+    for (const room of rooms.values()) {
+      if (room.closesAt === undefined) continue
+      if (room.closesAt <= now) continue
+      const trigger = room.closesAt - CLOSE_WARN_MS
+      const noteKey = `${CLOSENOTE_PREFIX}${room.slug}`
+      if (trigger <= now) {
+        // 到提醒窗口了：只发一次（标记先行，防止收件箱限流导致重发循环）
+        if (!(await this.state.storage.get(noteKey))) {
+          await this.state.storage.put(noteKey, now)
+          const creatorId = await this.state.storage.get<string>(`${CREATOR_PREFIX}${room.slug}`)
+          if (creatorId && isValidVisitorId(creatorId)) {
+            await this.writeInboxEntry(creatorId, {
+              kind: "closing",
+              name: room.title,
+              slug: room.slug,
+            })
+          }
+        }
+      } else if (!(await this.state.storage.get(noteKey)) && (next === null || trigger < next)) {
+        next = trigger
+      }
+    }
+    if (next !== null) await this.state.storage.setAlarm(next)
   }
 
   /**
