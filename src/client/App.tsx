@@ -3,6 +3,7 @@ import { BUILTIN_ROOMS } from "../shared/rooms"
 import type { Profile, Room, RoomMemberProfile } from "../shared/types"
 import { deleteMyProfile, fetchCountryCode, getVisitorId, lookupRoom, resetVisitorId } from "./api"
 import Chat from "./Chat"
+import ComposePage from "./ComposePage"
 import DiscoverPage from "./DiscoverPage"
 import Docs from "./Docs"
 import FeedPage from "./FeedPage"
@@ -188,6 +189,11 @@ export default function App() {
     }
   }, [route, uiLang])
 
+  // 大厅 tab / 二级页切换时滚回顶部（2026-12-01）：页面是 window 滚动
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [route.name])
+
   if (route.name === "privacy") {
     return <Docs kind="privacy" lang={uiLang} />
   }
@@ -250,6 +256,9 @@ export default function App() {
           onEnterRoom={(slug) => navigate(`/r/${encodeURIComponent(slug)}`)}
         />
       )
+    } else if (route.name === "compose") {
+      // 动态发布页（2026-12-01）：二级页，无底栏 TabBar
+      page = <ComposePage profile={profile} />
     } else if (route.name === "buddies") {
       // 搭子 tab（阶段 25）：全站用户列表（BuddiesPage 关注/粉丝页撤入口但组件保留）
       page = (
@@ -284,8 +293,10 @@ export default function App() {
         {page}
         {/* 全站顶部走马灯（阶段 25）：大厅所有 tab 覆盖 */}
         <PushTicker language={uiLang} />
-        {/* 消息页是二级页：不带底栏（2026-12-01） */}
-        {route.name !== "inbox" && <TabBar active={route.name} language={uiLang} />}
+        {/* 消息/发布页是二级页：不带底栏（2026-12-01） */}
+        {route.name !== "inbox" && route.name !== "compose" && (
+          <TabBar active={route.name} language={uiLang} />
+        )}
         {/* 大厅侧主页 overlay（阶段 19B）：非自己时带操作条（关注/打招呼/送礼） */}
         {profileTarget && (
           <ProfileHome

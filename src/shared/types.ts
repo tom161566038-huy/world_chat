@@ -165,7 +165,8 @@ export interface LikedYouResponse {
 }
 
 /**
- * 动态帖子（阶段 19B）：纯文字 ≤280 字，全站滚动保留最近 300 条。
+ * 动态帖子（阶段 19B；2026-12-01 加图）：文字 ≤280 字 + 最多 4 张配图
+ * （压缩 dataURL，发布页上传），全站滚动保留最近 300 条。
  * avatar 只在预设色时落盘（绝不存头像 dataURL，与收件箱同一底线）。
  */
 export interface FeedPost {
@@ -175,6 +176,8 @@ export interface FeedPost {
   countryCode?: string
   avatar?: string
   text: string
+  /** 配图（压缩 dataURL，最多 4 张；无图缺省）。 */
+  images?: string[]
   at: number
 }
 

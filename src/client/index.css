@@ -1367,6 +1367,31 @@ h1 {
   color: var(--danger);
 }
 
+/* 添加到主屏幕提示（2026-12-01 从房间页底部迁入设置）：中性一行字 + 可选一键装 */
+.settings-install-tip {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+.settings-install-btn {
+  display: block;
+  margin: 0 auto;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated);
+  cursor: pointer;
+}
+
+.settings-install-btn:hover {
+  border-color: var(--ink-muted);
+}
+
 /* 头像编辑：当前头像 + 预设色板 + 上传/恢复 */
 .avatar-row {
   align-items: flex-start;
@@ -1381,25 +1406,6 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.avatar-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.swatch {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.swatch.selected {
-  border-color: var(--ink);
 }
 
 /* 头像行：左头像圈（点击即上传）+ 右「恢复默认」（非默认才出现） */
@@ -2226,6 +2232,11 @@ select,
 .profile-field-dd--gender {
   display: flex;
   align-items: center;
+}
+
+/* SVG 性别符号（2026-12-01 三修）：几何重心稳定，非 flex 场景也居中基线 */
+svg.gender-sym {
+  vertical-align: middle;
 }
 
 .profile-chip--gender .gender-sym--male,
@@ -3101,6 +3112,12 @@ select,
   margin-top: 18px;
 }
 
+/* 弹层里的「重置/不保存」链接：全局 .link 的 margin-top 会把它压低，
+   与右侧主按钮中线对不齐（2026-12-01 三修），弹层内一律归零 */
+.filter-panel-actions > .link {
+  margin-top: 0;
+}
+
 .filter-panel-actions > button:not(.link) {
   min-width: 96px;
   padding: 10px 20px;
@@ -3348,42 +3365,58 @@ select,
   }
 }
 
-/* 动态 tab：发帖框 */
-.feed-composer {
-  margin-top: 12px;
-  padding: 12px;
+/* 动态 tab 头部：居中标题 + 右上角笔形发布入口（2026-12-01 发布迁出） */
+.feed-top {
+  position: relative;
+}
+
+.feed-pen-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius-m);
+  border-radius: 50%;
   background: var(--bg-elevated);
-}
-
-.feed-composer-input {
-  width: 100%;
-  min-height: 72px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  background: var(--bg);
   color: var(--ink);
-  font: inherit;
-  resize: vertical;
-  box-sizing: border-box;
+  cursor: pointer;
 }
 
-.feed-composer-foot {
+.feed-pen-btn:hover {
+  border-color: var(--ink-muted);
+}
+
+/* 动态发布页（2026-12-01）：/compose 二级页 */
+.compose-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 8px;
 }
 
-.feed-composer-count {
-  font-size: 12px;
-  color: var(--ink-muted);
+.compose-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.feed-composer-submit {
-  padding: 8px 18px;
+.compose-publish {
+  padding: 8px 20px;
   border: none;
   border-radius: var(--radius-s);
   background: var(--btn-grad);
@@ -3392,20 +3425,139 @@ select,
   cursor: pointer;
 }
 
-.feed-composer-submit:disabled {
+.compose-publish:disabled {
   background: var(--line);
   color: var(--ink-muted);
   cursor: default;
 }
 
-.feed-composer-submit:hover:not(:disabled) {
+.compose-publish:hover:not(:disabled) {
   background: var(--btn-grad-hover);
 }
 
-.feed-note {
-  margin: 8px 0 0;
-  font-size: 13px;
+.compose-input {
+  width: 100%;
+  min-height: 160px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+/* 配图区：缩略格 + 「下一张」添加入口（一张一入口） */
+.compose-imgs {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.compose-img-slot {
+  position: relative;
+  width: 96px;
+  height: 96px;
+}
+
+.compose-img-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  display: block;
+}
+
+.compose-img-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.compose-img-add {
+  width: 96px;
+  height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated);
+  color: var(--ink-muted);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.compose-img-add:disabled {
+  cursor: default;
+}
+
+.compose-img-add-label {
+  font-size: 12px;
+}
+
+/* 话题输入：固定 # 前缀 */
+.compose-topic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+}
+
+.compose-topic-hash {
   color: var(--accent);
+  font-weight: 700;
+}
+
+.compose-topic input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+.compose-topic input:focus {
+  outline: none;
+}
+
+/* 草稿询问小弹窗：居中窄卡 */
+.compose-draft-panel {
+  width: min(320px, 86vw);
+  margin: 38vh auto 0;
+  padding: 20px;
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  text-align: center;
+}
+
+.compose-draft-panel p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 /* 动态 tab：帖子流 */
@@ -3461,6 +3613,34 @@ select,
 .feed-empty {
   font-size: 14px;
   color: var(--ink-muted);
+}
+
+/* 帖子配图（2026-12-01 发布页）：一行最多 3 张的方图网格，1 张给大图 */
+.feed-card-imgs {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.feed-card-imgs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  display: block;
+  aspect-ratio: 1;
+}
+
+.feed-card-imgs--1 img {
+  aspect-ratio: 4 / 3;
+}
+
+.feed-card-imgs--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.feed-card-imgs--3 {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 /* 他人主页操作条（阶段 19B）：关注 / 打招呼 / 送礼 */

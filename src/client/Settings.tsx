@@ -12,7 +12,12 @@ import { MAX_PHOTOS, MAX_PHOTO_CAPTION_CHARS } from "../shared/profile"
 import Avatar from "./Avatar"
 import { fetchUserPhotos, getVisitorId, saveMyProfile, savePhoto } from "./api"
 import {
-  AVATAR_PRESET_COLORS,
+  clearInstallPrompt,
+  getInstallPrompt,
+  subscribeInstallPrompt,
+  type InstallPromptEvent,
+} from "./installPrompt"
+import {
   COUNTRY_CODES,
   compressAvatar,
   compressImage,
@@ -60,6 +65,8 @@ export default function Settings({
   const lang = profile.language
   /** 注销二次确认弹窗：点「注销账户」只弹出确认框，确认才真注销。 */
   const [resetArmed, setResetArmed] = useState(false)
+  /** 添加到主屏幕（2026-12-01 从房间页迁入）：能一键安装时显示安装按钮。 */
+  const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(getInstallPrompt)
   const [nickname, setNickname] = useState(profile.nickname ?? "")
   const [gender, setGender] = useState(profile.gender ?? "")
   const [age, setAge] = useState(profile.age !== undefined ? String(profile.age) : "")
@@ -96,6 +103,18 @@ export default function Settings({
       cancelled = true
     }
   }, [])
+
+  // 浏览器安装事件通常在页面加载早期触发，订阅补抓（与 InstallHint 同款）
+  useEffect(() => subscribeInstallPrompt(() => setInstallEvent(getInstallPrompt())), [])
+
+  /** 一键安装（Android/桌面 Chrome）：事件只能 prompt 一次，用完即弃。 */
+  async function installApp() {
+    if (!installEvent) return
+    await installEvent.prompt()
+    await installEvent.userChoice.catch(() => null)
+    clearInstallPrompt()
+    setInstallEvent(null)
+  }
 
   async function pickAvatarFile(file: File | undefined) {
     if (!file) return
@@ -298,18 +317,6 @@ export default function Settings({
                 </button>
               )}
             </div>
-            <div className="avatar-presets">
-              {AVATAR_PRESET_COLORS.map((color) => (
-                <button
-                  type="button"
-                  key={color}
-                  className={`swatch${avatar.toLowerCase() === color ? " selected" : ""}`}
-                  style={{ backgroundColor: color }}
-                  onClick={() => setAvatar(color)}
-                  aria-label={color}
-                />
-              ))}
-            </div>
             <input
               ref={fileRef}
               type="file"
@@ -323,7 +330,6 @@ export default function Settings({
           </div>
         </div>
         {avatarError && <p className="settings-error">{t(lang, "avatarTooLarge")}</p>}
-        <p className="settings-hint">{t(lang, "avatarModerationHint")}</p>
 
         {/* 照片墙（阶段 24 编辑态改版）：已传几张就摆几张（带删除 × + 描述框），
             后面只补一个「+」空槽（指向第一个空位），传满 6 张后不再出现空槽。 */}
@@ -484,6 +490,17 @@ export default function Settings({
             {t(lang, "cancel")}
           </button>
         </span>
+
+        {/* 添加到主屏幕（2026-12-01 从房间页底部迁入）：指引一句 +
+            Android/桌面 Chrome 可一键安装；已装成独立窗口时按钮自然消失。 */}
+        <div className="settings-reset">
+          <p className="settings-install-tip">{t(lang, "installMenuHint")}</p>
+          {installEvent && (
+            <button type="button" className="settings-install-btn" onClick={() => void installApp()}>
+              {t(lang, "installBtn")}
+            </button>
+          )}
+        </div>
 
         {/* 注销当前身份（阶段 24 收口）：全局只有「我的 → 设置」打开时给入口，
             点击弹出二次确认弹窗，确认才真执行（聊天页顶栏设置面板无此入口）。 */}

@@ -439,10 +439,11 @@ export type PostOutcome =
   | { ok: true; post: FeedPost; rewarded: boolean }
   | { ok: false; code: string }
 
-/** POST /api/feed：发帖（每日限 5、前 3 帖有奖，判奖全在服务端）。 */
+/** POST /api/feed：发帖（每日限 5、前 3 帖有奖，判奖全在服务端）。
+ * images：压缩 dataURL 配图（最多 4 张，发布页 2026-12-01 起）。 */
 export async function createPost(
   text: string,
-  meta: { name: string; countryCode?: string; avatar?: string },
+  meta: { name: string; countryCode?: string; avatar?: string; images?: string[] },
 ): Promise<PostOutcome> {
   try {
     const res = await fetch("/api/feed", {

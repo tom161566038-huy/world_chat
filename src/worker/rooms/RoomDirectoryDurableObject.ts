@@ -210,6 +210,9 @@ const MAX_GREETS = 50
 /** 发帖：正文 ≤280 字；每日限 5 帖；每日前 3 帖各奖 +2✦。 */
 const POST_MAX_CHARS = 280
 const POST_DAILY_LIMIT = 5
+/** 配图上限：4 张，单张压缩 dataURL ≤300k 字符（与照片墙压缩档对齐）。 */
+const POST_IMAGE_MAX_COUNT = 4
+const POST_IMAGE_MAX_CHARS = 300_000
 const POST_BONUS_DAILY = 3
 const POST_BONUS_AMOUNT = 2
 /** 打招呼：附话 ≤60 字，发起固定花 5✦（对方回应免费）。 */
@@ -1572,9 +1575,18 @@ export class RoomDirectoryDurableObject implements DurableObject {
    * POST /feed：发帖。正文 ≤280 字 + findSpam；每日限 5 帖（美东日界，
    * 写时顺手删前一日计数键）；每日前 3 帖各奖 +2✦（credit post_bonus）。
    * 全站滚动保留 300 条；avatar 只在预设色时落盘（绝不存 dataURL）。
+   * 配图（2026-12-01 发布页）：最多 4 张压缩 dataURL，单张 ≤300k 字符，
+   * 只查形状不过 AI 审核（与照片墙 POST /api/me/photo 同底线）。
    */
   private async feedPost(request: Request): Promise<Response> {
-    let body: { visitorId?: string; name?: string; countryCode?: string; avatar?: string; text?: string }
+    let body: {
+      visitorId?: string
+      name?: string
+      countryCode?: string
+      avatar?: string
+      text?: string
+      images?: unknown
+    }
     try {
       body = JSON.parse(await request.text()) as typeof body
     } catch {
@@ -1585,6 +1597,16 @@ export class RoomDirectoryDurableObject implements DurableObject {
     const text = this.cleanField(body.text, POST_MAX_CHARS)
     if (!text) return errorResponse("bad_request", 400)
     if (findSpam(text)) return errorResponse("filtered", 400)
+    // 配图：形状校验（data:image/ 前缀 + 长度上限），超限整组丢弃不 500
+    const rawImages = Array.isArray(body.images) ? body.images : []
+    const images = rawImages
+      .filter(
+        (img): img is string =>
+          typeof img === "string" &&
+          img.startsWith("data:image/") &&
+          img.length <= POST_IMAGE_MAX_CHARS,
+      )
+      .slice(0, POST_IMAGE_MAX_COUNT)
 
     const now = Date.now()
     const today = easternDateKey(now)
@@ -1602,6 +1624,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
       ...(this.snapshotCountry(body.countryCode) ? { countryCode: this.snapshotCountry(body.countryCode) } : {}),
       ...(avatar ? { avatar } : {}),
       text,
+      ...(images.length > 0 ? { images } : {}),
       at: now,
     }
     await this.state.storage.put<FeedPost>(`${POST_PREFIX}${id}`, post)

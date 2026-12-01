@@ -10,7 +10,6 @@ import { BUILTIN_ROOMS, HOT_ROOM_MIN } from "../shared/rooms"
 import type { RoomMemberChip } from "../shared/roomDirectory"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { createRoom, fetchRooms, getVisitorId } from "./api"
-import InstallHint from "./InstallHint"
 import { CREATE_ROOM_FEE } from "../shared/wallet"
 import { roomMeta, t } from "./i18n"
 import { ThemePicker } from "./roomThemes"
@@ -287,7 +286,8 @@ export default function Rooms({
           })}
         </ul>
 
-        <h2>{t(lang, "userRoomsHeading")}</h2>
+        {/* 自建房间（2026-12-01 用户要求）：分组标题撤掉，与官方房连排；
+            「添加到主屏幕」提示迁到 我的 → 设置 */}
         {userRoomsSorted.length > 0 && (
           <ul>
             {userRoomsSorted.map((r) =>
@@ -296,8 +296,6 @@ export default function Rooms({
             )}
           </ul>
         )}
-        {/* 安装到主屏幕入口（文案与落地页统一）：已在独立窗口/已关闭时不渲染 */}
-        <InstallHint language={lang} />
       </div>
 
       <footer className="footer-links">

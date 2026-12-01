@@ -72,12 +72,10 @@ function FeedIcon(): ReactNode {
 }
 
 function RoomsIcon(): ReactNode {
-  // 相邻三所小房子
+  // 单所房子（2026-12-01 三修，用户指定）：方窗洞（evenodd）区别于首页的门洞房
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor">
-      <path d="M1.6 9.4 5 6.2l3.4 3.2V20H1.6z" />
-      <path d="M9.4 9.4l3.4-3.2L16.2 9.4V20H9.4z" />
-      <path d="M17.2 9.4l3.4-3.2L24 9.4V20h-6.8z" />
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor" fillRule="evenodd">
+      <path d="M12 2.6 2.4 11h2.2v10h14.8V11h2.2zM9.6 12.8h4.8v4.4H9.6z" />
     </svg>
   )
 }

@@ -296,6 +296,12 @@ interface Strings {
   retryBtn: string
   feedComposerPlaceholder: string
   feedSubmitBtn: string
+  composeAddImage: string
+  composeTopicPlaceholder: string
+  composeDraftPrompt: string
+  composeDraftSave: string
+  composeDraftLeave: string
+  composeImgFailed: string
   feedPosted: string
   feedPostReward: string
   feedEmpty: string
@@ -602,6 +608,12 @@ const STRINGS: Record<string, Strings> = {
     retryBtn: "重试",
     feedComposerPlaceholder: "说点什么吧（最多 280 字）…",
     feedSubmitBtn: "发布",
+    composeAddImage: "添加图片",
+    composeTopicPlaceholder: "加入话题（如：美食）",
+    composeDraftPrompt: "内容还没发布，要保存到草稿本吗？",
+    composeDraftSave: "保存草稿",
+    composeDraftLeave: "不保存",
+    composeImgFailed: "这张图片处理失败，换一张试试",
     feedPosted: "已发布",
     feedPostReward: "已发布，奖励 +2 ✦（每日前 3 帖）",
     feedEmpty: "还没有动态。发第一帖吧。",
@@ -932,6 +944,12 @@ const STRINGS: Record<string, Strings> = {
     retryBtn: "Retry",
     feedComposerPlaceholder: "Say something (up to 280 characters)…",
     feedSubmitBtn: "Post",
+    composeAddImage: "Add photo",
+    composeTopicPlaceholder: "Add a topic (e.g. food)",
+    composeDraftPrompt: "Not posted yet — save to drafts?",
+    composeDraftSave: "Save draft",
+    composeDraftLeave: "Discard",
+    composeImgFailed: "Couldn't process that photo — try another one",
     feedPosted: "Posted",
     feedPostReward: "Posted — earned +2 ✦ (first 3 posts each day)",
     feedEmpty: "No posts yet. Be the first to share something.",
@@ -1263,6 +1281,12 @@ const STRINGS: Record<string, Strings> = {
     retryBtn: "再試行",
     feedComposerPlaceholder: "何か書いてみましょう（280 字まで）…",
     feedSubmitBtn: "投稿",
+    composeAddImage: "写真を追加",
+    composeTopicPlaceholder: "トピックを追加（例：グルメ）",
+    composeDraftPrompt: "まだ投稿していません。下書きに保存しますか？",
+    composeDraftSave: "下書き保存",
+    composeDraftLeave: "保存しない",
+    composeImgFailed: "その写真は処理できませんでした。別の写真をお試しください",
     feedPosted: "投稿しました",
     feedPostReward: "投稿しました。+2 ✦ を獲得（毎日最初の 3 件）",
     feedEmpty: "まだ投稿がありません。最初の一言をどうぞ。",
@@ -1592,6 +1616,12 @@ const STRINGS: Record<string, Strings> = {
     unfollowBtn: "Dejar de seguir",
     retryBtn: "Reintentar",
     feedComposerPlaceholder: "Di algo (hasta 280 caracteres)…",
+    composeAddImage: "Añadir foto",
+    composeTopicPlaceholder: "Añadir tema (p. ej., comida)",
+    composeDraftPrompt: "Aún no has publicado — ¿guardar en borradores?",
+    composeDraftSave: "Guardar borrador",
+    composeDraftLeave: "No guardar",
+    composeImgFailed: "No se pudo procesar esa foto — prueba con otra",
     feedSubmitBtn: "Publicar",
     feedPosted: "Publicado",
     feedPostReward: "Publicado: +2 ✦ (las 3 primeras publicaciones de cada día)",
@@ -1922,6 +1952,12 @@ const STRINGS: Record<string, Strings> = {
     unfollowBtn: "Se désabonner",
     retryBtn: "Réessayer",
     feedComposerPlaceholder: "Dites quelque chose (280 caractères max)…",
+    composeAddImage: "Ajouter une photo",
+    composeTopicPlaceholder: "Ajouter un sujet (ex : cuisine)",
+    composeDraftPrompt: "Pas encore publié — enregistrer dans les brouillons ?",
+    composeDraftSave: "Enregistrer le brouillon",
+    composeDraftLeave: "Ne pas enregistrer",
+    composeImgFailed: "Impossible de traiter cette photo — essayez-en une autre",
     feedSubmitBtn: "Publier",
     feedPosted: "Publié",
     feedPostReward: "Publié : +2 ✦ (les 3 premières publications de la journée)",

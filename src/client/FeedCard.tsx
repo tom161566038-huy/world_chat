@@ -57,6 +57,14 @@ export default function FeedCard({
         )}
       </div>
       <p className="feed-card-text">{post.text}</p>
+      {/* 配图（2026-12-01 发布页）：一行最多 3 张的方图网格 */}
+      {post.images && post.images.length > 0 && (
+        <div className={`feed-card-imgs feed-card-imgs--${Math.min(post.images.length, 3)}`}>
+          {post.images.map((img, index) => (
+            <img key={index} src={img} alt="" loading="lazy" />
+          ))}
+        </div>
+      )}
     </article>
   )
 }

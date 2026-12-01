@@ -38,6 +38,7 @@ import {
 import Avatar from "./Avatar"
 import FeedCard from "./FeedCard"
 import { GIFT_TIERS, giftItemOf } from "./giftItems"
+import GenderSym from "./GenderSym"
 import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows } from "./profile"
 import { loadRecentRooms } from "./recentRooms"
 import { goldStars, StarSym } from "./star"
@@ -299,7 +300,8 @@ export default function ProfileHome({
     : member
   const flag = flagEmoji(merged.countryCode)
   const rows = profileFieldRows(language, merged)
-  // 性别符号（2026-12-01）：蓝色 ♂ / 粉色 ♀ 替代文字（头部徽章与档案行统一）
+  // 性别符号（2026-12-01 三修 SVG 化）：几何符号替代文字 ♂/♀，中线稳定；
+  // gsym 仅用于「男/女才显示符号」的判定（other/private/未填显示文字）
   const gsym = genderSymbol(merged.gender)
 
   // hero 虚化背景（2026-12-01 三修）：取头像中间部分虚化（CSS 放大裁切），
@@ -409,9 +411,11 @@ export default function ProfileHome({
                   </span>
                 )}
                 {gsym && (
-                  <span className={`gender-sym ${gsym.cls} profile-gender-plain`}>
-                    {gsym.sym}
-                  </span>
+                  <GenderSym
+                    gender={merged.gender}
+                    className="gender-sym profile-gender-plain"
+                    size={16}
+                  />
                 )}
                 {/* 语言徽章只给自己看（别人的聊天语言档案里没有，不编造） */}
                 {isSelf && <span className="profile-chip profile-chip--lang">{selfLanguageName}</span>}
@@ -497,10 +501,10 @@ export default function ProfileHome({
                 {rows.map(([k, v]) => (
                   <div className="profile-field" key={k}>
                     <dt>{k}</dt>
-                    {/* 性别行 dd 用 flex 垂直居中，符号不因字号偏大而下沉 */}
+                    {/* 性别行 dd 用 flex 垂直居中；符号为 SVG，几何重心稳定（三修） */}
                     <dd className={gsym && k === t(language, "genderLabel") ? "profile-field-dd--gender" : undefined}>
                       {gsym && k === t(language, "genderLabel") ? (
-                        <span className={`gender-sym ${gsym.cls}`}>{gsym.sym}</span>
+                        <GenderSym gender={merged.gender} className="gender-sym" />
                       ) : (
                         v
                       )}
