@@ -17,7 +17,6 @@ import { displayNameOf, flagEmoji } from "./profile"
 import { DONATE_CN_URL, DONATE_INTL_URL } from "./links"
 import { roomLink } from "./router"
 import { copyText } from "./share"
-import ThemeToggle from "./ThemeToggle"
 
 /** 关闭时长预设（分钟），与目录 DO 的 DURATION_PRESETS_MINUTES 一致。 */
 const DURATIONS: Array<{
@@ -209,7 +208,6 @@ export default function Rooms({
       <div className="page-top">
         <h1>WorldChat</h1>
         <span className="page-top-actions">
-          <ThemeToggle language={lang} />
           <LanguageSwitcher language={lang} onChange={onLanguageChange} />
         </span>
       </div>

@@ -1,32 +1,34 @@
 /*
  * 视觉打磨：设计令牌统一进 :root，全站共用一套颜色 / 圆角 / 间距阶梯。
- * 气质取向：国际沙龙刊物式的干净与秩序（暖纸底、玫瑰粉强调、衬线品牌标题），
- * 不用亮蓝、不堆阴影。间距只用 4 / 8 / 12 / 16 / 24 / 32 / 48。
+ * 只维护一套浅色主题（2026-12-01 起）：浅灰底 + 桃粉渐变主按钮 +
+ * 蓝紫粉横渐变品牌标题，暧昧的「全球缘分」气质，不再分深浅色。
+ * 间距只用 4 / 8 / 12 / 16 / 24 / 32 / 48。
  */
 :root {
   /* 颜色令牌 */
-  --bg: #f6f3ee;            /* 暖纸色页面底 */
-  --bg-elevated: #fffcf8;   /* 抬起面：卡片、输入、顶栏 */
-  --ink: #1c1915;           /* 主文字 */
-  --ink-secondary: #5c574f; /* 小节标题、说明 */
-  --ink-muted: #8a847a;     /* 时间、人数、页脚、连接状态等元信息 */
+  --bg: #f4f3f6;            /* 浅灰页面底（微紫调，和粉紫主色同一族） */
+  --bg-elevated: #ffffff;   /* 抬起面：卡片、输入、顶栏 */
+  --ink: #1e1b22;           /* 主文字 */
+  --ink-secondary: #5c5763; /* 小节标题、说明 */
+  --ink-muted: #8a8494;     /* 时间、人数、页脚、连接状态等元信息 */
   --accent: #9d2f5a;        /* 深玫瑰偏紫红：链接 / 文字按钮 / 主按钮 */
   --accent-strong: #822548; /* 再深一档：悬停 */
   --accent-soft: #f5e3ec;   /* 粉纱浅底：自己的气泡、选中提示 */
   --accent-soft-deep: #e6c6d6;
-  /* 主按钮竖渐变：上浅下深、白字；悬停整条压深一档 */
-  --btn-grad: linear-gradient(180deg, #b03a67, #6b2140);
-  --btn-grad-hover: linear-gradient(180deg, #9d2f5a, #5a1b35);
-  --line: #e4dfd6;          /* 分割线 / 控件边框 */
+  /* 主按钮竖渐变：从白开始向下变深、白字；悬停整条压深一档 */
+  --btn-grad: linear-gradient(180deg, #ffffff, #b03a67 55%, #6b2140);
+  --btn-grad-hover: linear-gradient(180deg, #f7ecf1, #9d2f5a 55%, #5a1b35);
+  --line: #e3e1e6;          /* 分割线 / 控件边框 */
   --danger: #a0432f;
   --danger-soft: #f7eae6;
   --success: #3e6b4f;
   --warning: #8a5a1e;
   --warning-soft: #f6efe2;
-  /* 有背景墙时界面铬的半透明暖纱（阶段 16 修订：alpha ~30 + 毛玻璃），
+  /* 有背景墙时界面铬的半透明白纱（阶段 16 修订：alpha ~30 + 毛玻璃），
      低透明但靠 backdrop blur 保证文字可读 */
-  --veil: rgba(255, 252, 248, 0.3);
-  --veil-accent: rgba(246, 232, 238, 0.34);
+  --veil: rgba(255, 255, 255, 0.32);
+  --veil-accent: rgba(243, 232, 240, 0.34);
+  color-scheme: light;
 
   /* 圆角：小组件 8px、卡片/表单 12px、长条房间卡 16px */
   --radius-s: 8px;
@@ -1482,36 +1484,6 @@ select,
 }
 
 /*
- * 夜聊深色主题（阶段 17）：只覆盖设计令牌，界面结构与亮色共用。
- * 气质取向不变（玫瑰粉强调），底色走低饱和暖黑，不刺眼也不装神秘。
- */
-:root[data-theme="dark"] {
-  --bg: #171a1f;
-  --bg-elevated: #20242b;
-  --ink: #ece7de;
-  --ink-secondary: #b8b1a5;
-  --ink-muted: #8f887c;
-  --accent: #e9a3b6;
-  --accent-strong: #f0b5c5;
-  --accent-soft: #3a2a33;
-  --accent-soft-deep: #47323e;
-  --line: #323845;
-  --danger: #d3917e;
-  --danger-soft: #392925;
-  --success: #86b294;
-  --warning: #c8a061;
-  --warning-soft: #332c1f;
-  --veil: rgba(23, 26, 31, 0.35);
-  --veil-accent: rgba(58, 42, 51, 0.4);
-  color-scheme: dark;
-}
-
-/* 深色下照片背景的白纱换成黑纱，压高光同时保住文字对比 */
-:root[data-theme="dark"] .chat-bg--photo::after {
-  background: rgba(23, 26, 31, 0.35);
-}
-
-/*
  * 阶段 17 新组件：心动按钮、访客提示与名单、配对弹层、pending 横幅。
  */
 
@@ -1552,11 +1524,6 @@ select,
   text-align: center;
 }
 
-:root[data-theme="dark"] .visit-toast {
-  background: #3a272d;
-  color: #dda3b0;
-}
-
 /* 相互心动的 pending 横幅：一句话 + 进入私聊，占位在消息区顶部 */
 .match-banner {
   display: flex;
@@ -1569,12 +1536,6 @@ select,
   background: #f7e9ec;
   color: #8d3d50;
   font-size: 13px;
-}
-
-:root[data-theme="dark"] .match-banner {
-  border-color: #553a42;
-  background: #3a272d;
-  color: #dda3b0;
 }
 
 .match-banner span {
@@ -1772,11 +1733,6 @@ select,
   box-shadow: 0 10px 26px rgba(28, 25, 21, 0.12);
 }
 
-:root[data-theme="dark"] .room-item:hover,
-:root[data-theme="dark"] .room-row--hot .room-item {
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-}
-
 .recent-chip {
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
@@ -1847,9 +1803,9 @@ select,
   transform: translateY(-1px);
 }
 
-/* 大厅标题：一行渐变字，深玫到深紫红——「全球缘分 + 一点心动」的产品色 */
+/* 大厅标题：一行横渐变字，蓝→紫→粉——「全球缘分 + 一点心动」的产品色 */
 .page-top h1 {
-  background: linear-gradient(120deg, #b03a67, #6b2140);
+  background: linear-gradient(120deg, #2c4a6e, #7a3d85, #d4658a);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -2838,15 +2794,6 @@ select,
     color-mix(in srgb, var(--bg) 28%, transparent) 0%,
     color-mix(in srgb, var(--bg) 48%, transparent) 40%,
     color-mix(in srgb, var(--bg) 82%, transparent) 100%
-  );
-}
-
-:root[data-theme="dark"] .me-photo-wall-veil {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bg) 34%, transparent) 0%,
-    color-mix(in srgb, var(--bg) 55%, transparent) 40%,
-    color-mix(in srgb, var(--bg) 86%, transparent) 100%
   );
 }
 

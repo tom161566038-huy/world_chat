@@ -10,7 +10,6 @@ import { fetchRooms } from "./api"
 import CheckinCard from "./CheckinCard"
 import InboxPanel from "./InboxPanel"
 import LanguageSwitcher from "./LanguageSwitcher"
-import ThemeToggle from "./ThemeToggle"
 import { roomMeta, t } from "./i18n"
 import { displayNameOf, flagEmoji } from "./profile"
 import { loadRecentRooms } from "./recentRooms"
@@ -69,7 +68,6 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
         <span className="page-top-actions">
           {/* 全局收件箱（阶段 18，阶段 19A 从房间 tab 移来）：信封 + 未读角标 */}
           <InboxPanel language={lang} onEnterRoom={(slug) => onEnter(slug)} />
-          <ThemeToggle language={lang} />
           <LanguageSwitcher language={lang} onChange={onLanguageChange} />
         </span>
       </div>

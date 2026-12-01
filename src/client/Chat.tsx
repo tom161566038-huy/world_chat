@@ -27,7 +27,6 @@ import { compressBackground, displayNameOf, flagEmoji, memberOf, profilePayloadO
 import { recordRecentRoom } from "./recentRooms"
 import { navigate, roomLink } from "./router"
 import { copyText } from "./share"
-import ThemeToggle from "./ThemeToggle"
 import { wsUrl } from "./wsUrl"
 
 interface ChatProps {
@@ -697,7 +696,6 @@ export default function Chat({
           {remainingLabel && <span className="closes-chip">{remainingLabel}</span>}
         </span>
         <span className="header-right">
-          <ThemeToggle language={language} />
           <LanguageSwitcher language={language} onChange={onLanguageChange} />
           {/* 全局收件箱（阶段 18）：信封 + 未读角标，面板见下方 */}
           <InboxPanel language={language} ping={inboxPing} onEnterRoom={enterMatchRoom} />

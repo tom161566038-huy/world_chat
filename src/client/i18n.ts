@@ -216,7 +216,6 @@ interface Strings {
   likedYouToast: string
   visitorsHeading: string
   visitorsEmpty: string
-  themeToggle: string
   // 我的主页 / 全局档案 / 收件箱（阶段 18）
   meBtn: string
   skillsLabel: string
@@ -480,7 +479,6 @@ const STRINGS: Record<string, Strings> = {
     likedYouToast: "有人对你心动了",
     visitorsHeading: "最近看过你的人",
     visitorsEmpty: "还没有人看过你的主页。去房间里打个招呼吧。",
-    themeToggle: "切换深色/浅色主题",
     countryLabel: "国家/地区",
     countryAuto: "自动探测",
     tabHome: "首页",
@@ -736,7 +734,6 @@ const STRINGS: Record<string, Strings> = {
     likedYouToast: "Someone has a crush on you",
     visitorsHeading: "Recent profile visitors",
     visitorsEmpty: "No profile visitors yet. Go say hi in a room!",
-    themeToggle: "Toggle dark/light theme",
     countryLabel: "Country/Region",
     countryAuto: "Auto-detect",
     tabHome: "Home",
@@ -993,7 +990,6 @@ const STRINGS: Record<string, Strings> = {
     likedYouToast: "誰かがあなたに気になりました",
     visitorsHeading: "最近あなたを見た人",
     visitorsEmpty: "まだ誰もあなたのプロフィールを見ていません。部屋で挨拶してみましょう。",
-    themeToggle: "ダーク/ライトテーマの切り替え",
     countryLabel: "国/地域",
     countryAuto: "自動検出",
     tabHome: "ホーム",
@@ -1249,7 +1245,6 @@ const STRINGS: Record<string, Strings> = {
     likedYouToast: "Alguien te ha enviado un «me gusta»",
     visitorsHeading: "Quién vio tu perfil últimamente",
     visitorsEmpty: "Nadie ha visto tu perfil todavía. Saluda en una sala.",
-    themeToggle: "Cambiar tema oscuro/claro",
     countryLabel: "País/Región",
     countryAuto: "Detección automática",
     tabHome: "Inicio",
@@ -1505,7 +1500,6 @@ const STRINGS: Record<string, Strings> = {
     likedYouToast: "Quelqu'un a un coup de cœur pour vous",
     visitorsHeading: "Qui a vu votre profil récemment",
     visitorsEmpty: "Personne n'a encore vu votre profil. Allez dire bonjour dans un salon.",
-    themeToggle: "Basculer le thème sombre/clair",
     countryLabel: "Pays/Région",
     countryAuto: "Détection automatique",
     tabHome: "Accueil",
