@@ -140,9 +140,8 @@ interface Strings {
   createSubmit: string
   creating: string
   roomCreated: string
-  createdBy: string // {name}
   occupants: string // {count}
-  occupantsEmpty: string
+  occupantsTotal: string // {count} 房间列表底行居中的「共 N 人」
   closesInMinutes: string // {count}
   closesInHours: string // {count}
   errCreateRateLimited: string
@@ -466,9 +465,8 @@ const STRINGS: Record<string, Strings> = {
     createSubmit: "创建",
     creating: "创建中…",
     roomCreated: "房间创建好了！到点关闭前都可以聊，把链接发给朋友吧：",
-    createdBy: "{name} 创建",
     occupants: "{count} 人在房",
-    occupantsEmpty: "暂无在房",
+    occupantsTotal: "共{count}人",
     closesInMinutes: "{count} 分钟后关闭",
     closesInHours: "{count} 小时后关闭",
     errCreateRateLimited: "创建太频繁了，一小时后再试",
@@ -763,9 +761,8 @@ const STRINGS: Record<string, Strings> = {
     createSubmit: "Create",
     creating: "Creating…",
     roomCreated: "Your room is ready! Share the link with friends — it stays open until closing time:",
-    createdBy: "Created by {name}",
     occupants: "{count} in room",
-    occupantsEmpty: "Empty",
+    occupantsTotal: "{count} here",
     closesInMinutes: "Closes in {count} min",
     closesInHours: "Closes in {count} h",
     errCreateRateLimited: "Creating too often — try again in an hour",
@@ -1061,9 +1058,8 @@ const STRINGS: Record<string, Strings> = {
     createSubmit: "作成",
     creating: "作成中…",
     roomCreated: "部屋ができました！閉鎖まで利用できるので、リンクを友達に送りましょう：",
-    createdBy: "{name} さんが作成",
     occupants: "{count} 人在室中",
-    occupantsEmpty: "誰もいない",
+    occupantsTotal: "共{count}人",
     closesInMinutes: "あと {count} 分で閉鎖",
     closesInHours: "あと {count} 時間で閉鎖",
     errCreateRateLimited: "作成が多すぎます。1 時間ほど待ってからお試しください",
@@ -1358,9 +1354,8 @@ const STRINGS: Record<string, Strings> = {
     createSubmit: "Crear",
     creating: "Creando…",
     roomCreated: "¡Tu sala está lista! Comparte el enlace con tus amigos antes de que cierre:",
-    createdBy: "Creada por {name}",
     occupants: "{count} en la sala",
-    occupantsEmpty: "Nadie todavía",
+    occupantsTotal: "{count} personas",
     closesInMinutes: "Cierra en {count} min",
     closesInHours: "Cierra en {count} h",
     errCreateRateLimited: "Estás creando demasiadas salas; espera una hora",
@@ -1655,9 +1650,8 @@ const STRINGS: Record<string, Strings> = {
     createSubmit: "Créer",
     creating: "Création…",
     roomCreated: "Votre salon est prêt ! Partagez le lien avec vos amis avant la fermeture :",
-    createdBy: "Créé par {name}",
     occupants: "{count} dans le salon",
-    occupantsEmpty: "Vide",
+    occupantsTotal: "{count} personnes",
     closesInMinutes: "Ferme dans {count} min",
     closesInHours: "Ferme dans {count} h",
     errCreateRateLimited: "Trop de créations — réessayez dans une heure",

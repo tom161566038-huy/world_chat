@@ -55,12 +55,28 @@ export interface RoomsListResponse {
    * AI 失败时列表仍照常返回，不含该键或保留旧文案——前端缺省不渲染。
    */
   vibes?: Record<string, string>
+  /**
+   * slug -> 在房成员快照（2026-12-01，最多 4 个，随占用上报更新）。
+   * 房间列表右下角的成员头像条用；只有当前有人在房才有条目。
+   */
+  members?: Record<string, RoomMemberChip[]>
 }
 
-/** Room DO → 目录 DO 的在房人数上报。 */
+/**
+ * 房间列表用的成员紧凑快照（2026-12-01）：Room DO 随占用上报带出，
+ * 不带头像 dataURL（太大）——前端用 Avatar 由 userId 稳定派生色块。
+ */
+export interface RoomMemberChip {
+  userId: string
+  displayName: string
+  countryCode?: string
+}
+
+/** Room DO → 目录 DO 的在房人数上报（2026-12-01 起可带成员快照）。 */
 export interface OccupancyUpdate {
   slug: string
   count: number
+  members?: RoomMemberChip[]
 }
 
 /** 创建/查询接口的错误码（前端据此映射本地化文案）。 */

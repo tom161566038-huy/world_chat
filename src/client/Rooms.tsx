@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react"
 import type { RoomThemeId } from "../shared/roomThemes"
 import { BUILTIN_ROOMS, HOT_ROOM_MIN } from "../shared/rooms"
+import type { RoomMemberChip } from "../shared/roomDirectory"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { createRoom, fetchRooms, getVisitorId } from "./api"
 import InstallHint from "./InstallHint"
@@ -14,6 +15,7 @@ import { CREATE_ROOM_FEE } from "../shared/wallet"
 import { roomMeta, t } from "./i18n"
 import { ThemePicker } from "./roomThemes"
 import { displayNameOf, flagEmoji } from "./profile"
+import RoomFoot from "./RoomFoot"
 import { DONATE_CN_URL, DONATE_INTL_URL } from "./links"
 import { roomLink } from "./router"
 import { copyText } from "./share"
@@ -48,6 +50,8 @@ export default function Rooms({
   const [occupancy, setOccupancy] = useState<Record<string, number>>({})
   /** 阶段 21：slug → AI 氛围一句话；缺省/失败不挡列表。 */
   const [vibes, setVibes] = useState<Record<string, string>>({})
+  /** slug → 在房成员快照（2026-12-01，最多 4 个）：列表右下角头像条。 */
+  const [members, setMembers] = useState<Record<string, RoomMemberChip[]>>({})
   const [userRooms, setUserRooms] = useState<Room[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
@@ -68,6 +72,7 @@ export default function Rooms({
       setUserRooms(data.rooms)
       setOccupancy(data.occupancy)
       setVibes(data.vibes ?? {})
+      setMembers(data.members ?? {})
       setLoadFailed(false)
     } else {
       setLoadFailed(true)
@@ -164,16 +169,14 @@ export default function Rooms({
             </span>
             <span className="room-topic">{topicText}</span>
             {vibe ? <span className="room-vibe">{vibe}</span> : null}
-            <span className="room-meta">
-              <span
-                className={isHot ? "occ-badge occ-badge--live" : "occ-badge occ-badge--empty"}
-              >
-                {isHot
-                  ? t(lang, "occupants", { count: String(count) })
-                  : t(lang, "occupantsEmpty")}
-              </span>
-              {meta ? <span className="closes-at">{meta}</span> : null}
-            </span>
+            {/* 底行（2026-12-01）：左房主卡 · 中共 N 人 · 右在房成员头像 */}
+            <RoomFoot
+              language={lang}
+              room={room}
+              count={count}
+              closesLabel={meta}
+              members={members[room.slug]}
+            />
           </button>
           {/* 空房间的右侧按钮换成邀请口吻（复制仍是同一条 /r/<slug> 链接） */}
           <button
@@ -301,12 +304,8 @@ export default function Rooms({
         {userRoomsSorted.length > 0 && (
           <ul>
             {userRoomsSorted.map((r) =>
-              roomRow(
-                r,
-                r.title,
-                r.topic,
-                `${r.createdByName ? `${t(lang, "createdBy", { name: r.createdByName })} · ` : ""}${closesLabel(lang, r.closesAt ?? Date.now())}`,
-              ),
+              // 房主名已在左下角房主卡展示（2026-12-01），meta 只剩关闭倒计时
+              roomRow(r, r.title, r.topic, closesLabel(lang, r.closesAt ?? Date.now())),
             )}
           </ul>
         )}

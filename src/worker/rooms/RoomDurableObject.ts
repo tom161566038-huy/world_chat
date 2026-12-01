@@ -1499,12 +1499,28 @@ export class RoomDurableObject implements DurableObject {
     )
   }
 
-  /** 把当前会话数上报给房间目录，大厅列表据此展示在房人数。 */
+  /**
+   * 把当前会话数上报给房间目录，大厅列表据此展示在房人数。
+   * 2026-12-01 起顺带带最多 4 个在房成员的紧凑快照（id/名字/国旗，
+   * 不带头像 dataURL——目录只按「谁在房」展示头像色块+国旗），列表
+   * 右下角成员条用；count=0 时目录清空对应快照。
+   */
   private notifyOccupancy(): void {
     const slug = this.state.id.name
     if (!slug) return
     const count = this.sessions.size
-    const update: OccupancyUpdate = { slug, count }
+    const members: OccupancyUpdate["members"] = []
+    for (const session of this.sessions.values()) {
+      if (members.length >= 4) break
+      const profile = session.profile
+      if (!profile || profile.isAi) continue
+      members.push({
+        userId: profile.userId,
+        displayName: profile.displayName,
+        ...(profile.countryCode ? { countryCode: profile.countryCode } : {}),
+      })
+    }
+    const update: OccupancyUpdate = { slug, count, ...(members.length > 0 ? { members } : {}) }
     const stub = this.env.ROOM_DIRECTORY.get(this.env.ROOM_DIRECTORY.idFromName("directory"))
     this.state.waitUntil(
       stub

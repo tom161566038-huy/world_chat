@@ -2,6 +2,7 @@ import type {
   CreateRoomInput,
   OccupancyUpdate,
   RoomApiErrorCode,
+  RoomMemberChip,
   RoomVibeRecord,
   RoomsListResponse,
 } from "../../shared/roomDirectory"
@@ -88,6 +89,8 @@ const CREATOR_ID_MAX_CHARS = 64
  */
 const ROOM_PREFIX = "room:"
 const OCC_PREFIX = "occ:"
+/** 在房成员快照（2026-12-01）：`members:{slug}` → RoomMemberChip[]，随占用上报覆盖写。 */
+const MEMBERS_PREFIX = "members:"
 const RATE_PREFIX = "rate:"
 const CREATOR_PREFIX = "creator:"
 
@@ -498,13 +501,34 @@ export class RoomDirectoryDurableObject implements DurableObject {
         vibes[key.slice(VIBE_PREFIX.length)] = record.text.trim()
       }
     }
+    // 在房成员快照（2026-12-01）：列表右下角成员头像条用
+    const memberEntries = await this.state.storage.list<RoomMemberChip[]>({
+      prefix: MEMBERS_PREFIX,
+    })
+    const members: Record<string, RoomMemberChip[]> = {}
+    for (const [key, chips] of memberEntries) {
+      if (Array.isArray(chips) && chips.length > 0) {
+        members[key.slice(MEMBERS_PREFIX.length)] = chips
+      }
+    }
+    // 房主 id（2026-12-01）：非私密自建房随列表带 ownerId，列表左下角房主卡用
+    const creatorEntries = await this.state.storage.list<string>({ prefix: CREATOR_PREFIX })
+    const creators = new Map<string, string>()
+    for (const [key, creatorId] of creatorEntries) {
+      creators.set(key.slice(CREATOR_PREFIX.length), creatorId)
+    }
     const response: RoomsListResponse = {
       // 私密心动房（阶段 17）不进公开列表，只靠 /r/<slug> 直链进
       rooms: [...entries.values()]
         .filter((room) => !room.private)
+        .map((room) => {
+          const creatorId = creators.get(room.slug)
+          return !room.private && creatorId ? { ...room, ownerId: creatorId } : room
+        })
         .sort((a, b) => b.createdAt - a.createdAt),
       occupancy,
       vibes,
+      members,
     }
     return json(response)
   }
@@ -607,6 +631,27 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     const count = Math.max(0, Math.min(9999, Math.floor(update.count)))
     await this.state.storage.put(`${OCC_PREFIX}${slug}`, count)
+    // 成员快照（2026-12-01）：清洗后最多存 4 个；没人在房/没带就删键
+    const membersKey = `${MEMBERS_PREFIX}${slug}`
+    const rawMembers = Array.isArray(update.members) ? update.members : []
+    const members = rawMembers
+      .filter(
+        (m): m is NonNullable<OccupancyUpdate["members"]>[number] =>
+          !!m && isValidVisitorId(m.userId) && typeof m.displayName === "string" && m.displayName.trim() !== "",
+      )
+      .slice(0, 4)
+      .map((m) => ({
+        userId: m.userId,
+        displayName: m.displayName.trim().slice(0, 40),
+        ...(typeof m.countryCode === "string" && /^[A-Za-z]{2}$/.test(m.countryCode)
+          ? { countryCode: m.countryCode.toUpperCase() }
+          : {}),
+      }))
+    if (count > 0 && members.length > 0) {
+      await this.state.storage.put(membersKey, members)
+    } else {
+      await this.state.storage.delete(membersKey)
+    }
     return new Response(null, { status: 204 })
   }
 

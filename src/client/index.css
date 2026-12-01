@@ -384,6 +384,74 @@ h1 {
   font-weight: 400;
 }
 
+/* 房间列表底行（2026-12-01）：左房主卡 · 中共 N 人 · 右在房成员头像条 */
+.room-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.room-foot-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 45%;
+}
+
+.room-foot-owner-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.room-foot-count {
+  flex: 1;
+  text-align: center;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.room-foot-count .closes-at {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.room-foot-people {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* 成员头像：轻微重叠 + 右下角小国旗角标 */
+.room-person {
+  position: relative;
+  display: inline-block;
+}
+
+.room-person + .room-person {
+  margin-left: -6px;
+}
+
+.room-person .avatar {
+  border: 1.5px solid var(--bg-elevated);
+}
+
+.room-person-flag {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  font-size: 10px;
+  line-height: 1;
+  pointer-events: none;
+}
+
 .room-row--occupied .room-item {
   border-color: var(--accent-soft-deep);
 }

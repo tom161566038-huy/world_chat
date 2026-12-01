@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react"
 import { BUILTIN_ROOMS, HOT_ROOM_MIN } from "../shared/rooms"
+import type { RoomMemberChip } from "../shared/roomDirectory"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { fetchRooms } from "./api"
 import CheckinCard from "./CheckinCard"
@@ -13,6 +14,7 @@ import LanguageSwitcher from "./LanguageSwitcher"
 import { htmlLangOf, roomMeta, t } from "./i18n"
 import { displayNameOf } from "./profile"
 import { loadRecentRooms } from "./recentRooms"
+import RoomFoot from "./RoomFoot"
 
 interface HomePageProps {
   profile: Profile
@@ -26,6 +28,8 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
   const [recent] = useState(() => loadRecentRooms())
   const [occupancy, setOccupancy] = useState<Record<string, number>>({})
   const [vibes, setVibes] = useState<Record<string, string>>({})
+  /** slug → 在房成员快照（2026-12-01，最多 4 个）：热门房右下角头像条。 */
+  const [members, setMembers] = useState<Record<string, RoomMemberChip[]>>({})
   const [userRooms, setUserRooms] = useState<Room[]>([])
   const [hotLoaded, setHotLoaded] = useState(false)
 
@@ -37,6 +41,7 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
       setUserRooms(data.rooms)
       setOccupancy(data.occupancy)
       setVibes(data.vibes ?? {})
+      setMembers(data.members ?? {})
       setHotLoaded(true)
     })
     return () => {
@@ -141,17 +146,13 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
                       </span>
                       <span className="room-topic">{meta.topic}</span>
                       {vibe ? <span className="room-vibe">{vibe}</span> : null}
-                      <span className="room-meta">
-                        <span
-                          className={
-                            isHot ? "occ-badge occ-badge--live" : "occ-badge occ-badge--empty"
-                          }
-                        >
-                          {isHot
-                            ? t(lang, "occupants", { count: String(count) })
-                            : t(lang, "occupantsEmpty")}
-                        </span>
-                      </span>
+                      {/* 底行（2026-12-01）：左房主卡 · 中共 N 人 · 右在房成员头像 */}
+                      <RoomFoot
+                        language={lang}
+                        room={room}
+                        count={count}
+                        members={members[room.slug]}
+                      />
                     </button>
                   </div>
                 </li>
