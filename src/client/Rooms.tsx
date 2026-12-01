@@ -15,7 +15,7 @@ import { CREATE_ROOM_FEE } from "../shared/wallet"
 import { roomMeta, t } from "./i18n"
 import { ThemePicker } from "./roomThemes"
 import { displayNameOf, flagEmoji } from "./profile"
-import RoomFoot from "./RoomFoot"
+import RoomFoot, { closesLabel, useNowTick } from "./RoomFoot"
 import { DONATE_CN_URL, DONATE_INTL_URL } from "./links"
 import { roomLink } from "./router"
 import { copyText } from "./share"
@@ -36,12 +36,6 @@ interface RoomsProps {
   onEnter: (slug: string) => void
 }
 
-function closesLabel(lang: LanguageCode, closesAt: number): string {
-  const minutes = Math.max(1, Math.ceil((closesAt - Date.now()) / 60_000))
-  if (minutes < 60) return t(lang, "closesInMinutes", { count: String(minutes) })
-  return t(lang, "closesInHours", { count: String(Math.ceil(minutes / 60)) })
-}
-
 export default function Rooms({
   profile,
   onEnter,
@@ -55,6 +49,8 @@ export default function Rooms({
   const [userRooms, setUserRooms] = useState<Room[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
+  /** 关闭倒计时逐分钟刷新（列表轮询 12 秒也会重渲染，这里保证至少每分钟跳）。 */
+  const now = useNowTick(60_000)
 
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState("")
@@ -170,6 +166,8 @@ export default function Rooms({
                   🔥
                 </span>
               ) : null}
+              {/* 关闭倒计时跟在名字右侧（2026-12-01），逐分钟自动刷新 */}
+              {meta ? <span className="room-closes">{meta}</span> : null}
             </span>
             <span className="room-topic">{topicText}</span>
             {vibe ? <span className="room-vibe">{vibe}</span> : null}
@@ -178,7 +176,6 @@ export default function Rooms({
               language={lang}
               room={room}
               count={count}
-              closesLabel={meta}
               members={members[room.slug]}
             />
           </button>
@@ -296,8 +293,8 @@ export default function Rooms({
         {userRoomsSorted.length > 0 && (
           <ul>
             {userRoomsSorted.map((r) =>
-              // 房主名已在左下角房主卡展示（2026-12-01），meta 只剩关闭倒计时
-              roomRow(r, r.title, r.topic, closesLabel(lang, r.closesAt ?? Date.now())),
+              // 关闭倒计时显示在名字右侧（2026-12-01），useNowTick 逐分钟刷新
+              roomRow(r, r.title, r.topic, closesLabel(lang, r.closesAt ?? now, now)),
             )}
           </ul>
         )}

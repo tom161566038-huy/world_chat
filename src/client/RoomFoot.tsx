@@ -55,12 +55,30 @@ interface RoomFootProps {
   language: LanguageCode
   room: Room
   count: number
-  /** 自建房关闭倒计时文案（官方房不传）。 */
-  closesLabel?: string
   members?: RoomMemberChip[]
 }
 
-export default function RoomFoot({ language, room, count, closesLabel, members }: RoomFootProps) {
+/**
+ * 每分钟跳一次的当前时间戳：关闭倒计时（xx小时后关闭）要逐分钟刷新，
+ * 房间列表 12 秒轮询会顺带重渲染，但首页热门房只拉一次，得靠这个 tick。
+ */
+export function useNowTick(intervalMs = 60_000): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), intervalMs)
+    return () => clearInterval(timer)
+  }, [intervalMs])
+  return now
+}
+
+/** 自建房关闭倒计时文案（now 由调用方注入：useNowTick 每分钟跳一次驱动刷新）。 */
+export function closesLabel(lang: LanguageCode, closesAt: number, now: number): string {
+  const minutes = Math.max(1, Math.ceil((closesAt - now) / 60_000))
+  if (minutes < 60) return t(lang, "closesInMinutes", { count: String(minutes) })
+  return t(lang, "closesInHours", { count: String(Math.ceil(minutes / 60)) })
+}
+
+export default function RoomFoot({ language, room, count, members }: RoomFootProps) {
   const ownerId = room.ownerId
   const owner = useOwnerProfile(ownerId)
   const ownerName = owner?.displayName ?? room.createdByName ?? ""
@@ -80,7 +98,6 @@ export default function RoomFoot({ language, room, count, closesLabel, members }
       </span>
       <span className="room-foot-count">
         {t(language, "occupantsTotal", { count: String(count) })}
-        {closesLabel ? <span className="closes-at"> · {closesLabel}</span> : null}
       </span>
       <span className="room-foot-people">
         {(members ?? []).map((member) => {

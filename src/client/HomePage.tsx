@@ -14,7 +14,7 @@ import LanguageSwitcher from "./LanguageSwitcher"
 import { htmlLangOf, roomMeta, t } from "./i18n"
 import { displayNameOf } from "./profile"
 import { loadRecentRooms } from "./recentRooms"
-import RoomFoot from "./RoomFoot"
+import RoomFoot, { closesLabel, useNowTick } from "./RoomFoot"
 
 interface HomePageProps {
   profile: Profile
@@ -32,6 +32,8 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
   const [members, setMembers] = useState<Record<string, RoomMemberChip[]>>({})
   const [userRooms, setUserRooms] = useState<Room[]>([])
   const [hotLoaded, setHotLoaded] = useState(false)
+  /** 关闭倒计时逐分钟刷新（热门房数据只拉一次，靠 tick 重算文案）。 */
+  const now = useNowTick(60_000)
 
   // 热门房间：单次拉取，不轮询（房间 tab 里才有完整实时列表）
   useEffect(() => {
@@ -119,6 +121,8 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
               // 火标与房间 tab 同一阈值（HOT_ROOM_MIN）
               const onFire = count >= HOT_ROOM_MIN
               const vibe = vibes[room.slug]
+              // 自建房关闭倒计时跟在名字右侧，逐分钟刷新（官方房无 closesAt 不显示）
+              const closes = room.closesAt ? closesLabel(lang, room.closesAt, now) : undefined
               // 列表封面 banner：与房间 tab 同一规则（bg 原图优先，主题用缩略图）
               const cover = room.bg ?? (room.theme ? `/themes/${room.theme}-thumb.jpg` : undefined)
               const rowClass = [
@@ -147,6 +151,7 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
                             🔥
                           </span>
                         ) : null}
+                        {closes ? <span className="room-closes">{closes}</span> : null}
                       </span>
                       <span className="room-topic">{meta.topic}</span>
                       {vibe ? <span className="room-vibe">{vibe}</span> : null}
