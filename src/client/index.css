@@ -108,6 +108,18 @@ h1 {
   line-height: 1.6;
 }
 
+/* 首页问候行（2026-12-01）：左问候语 · 右收件箱铃铛（全站唯一入口） */
+.home-greet-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.home-greet-row .subtitle {
+  margin: 0;
+}
+
 /* 小节标题：同一档字号 / 字重 / 颜色（落地页步骤、房间列表、文档页） */
 .rooms h2,
 .landing .how h2,
@@ -2901,20 +2913,7 @@ select,
   font-size: 16px;
 }
 
-/* 「打招呼花 5✦」提示行：左提示 · 右收件箱铃铛（2026-12-01 从首页移来），
-   与下方列表拉开一档间距 */
-.discover-hint-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 10px 0 18px;
-}
-
-.discover-hint-row .discover-hint {
-  margin: 0;
-}
-
+/* 「打招呼花 5✦」提示：与下方列表拉开一档间距 */
 .discover-hint {
   margin: 10px 0 18px;
   font-size: 12px;
@@ -3529,6 +3528,7 @@ select,
 .me-topbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   margin-bottom: 12px;
 }
 

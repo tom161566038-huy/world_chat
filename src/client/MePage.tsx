@@ -19,6 +19,7 @@ import {
 } from "./api"
 import Avatar from "./Avatar"
 import CheckinCard from "./CheckinCard"
+import InboxPanel from "./InboxPanel"
 import LikedYouPanel from "./LikedYouPanel"
 import ProfileHome from "./ProfileHome"
 import { defaultAvatarColor, displayNameOf, flagEmoji, memberOf } from "./profile"
@@ -26,6 +27,8 @@ import { t } from "./i18n"
 
 interface MePageProps {
   profile: Profile
+  /** 收件箱铃铛（2026-12-01 与首页问候行同款）里「进入房间」的跳转。 */
+  onEnterRoom: (slug: string) => void
   onOpenSettings: () => void
   /** 心动列表点行开对方主页（App 层 overlay）。 */
   onOpenProfile: (member: { userId: string; displayName: string; countryCode?: string }) => void
@@ -33,6 +36,7 @@ interface MePageProps {
 
 export default function MePage({
   profile,
+  onEnterRoom,
   onOpenSettings,
   onOpenProfile,
 }: MePageProps) {
@@ -109,6 +113,8 @@ export default function MePage({
           <span className="me-stars" title={t(lang, "meWalletHeading")}>
             ✦ {balance === null ? "…" : balance}
           </span>
+          {/* 收件箱铃铛（2026-12-01）：与首页问候行同一功能，靠右 */}
+          <InboxPanel language={lang} onEnterRoom={onEnterRoom} />
         </header>
 
         <section className="me-card me-profile-card">

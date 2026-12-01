@@ -9,6 +9,7 @@ import type { RoomMemberChip } from "../shared/roomDirectory"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { fetchRooms } from "./api"
 import CheckinCard from "./CheckinCard"
+import InboxPanel from "./InboxPanel"
 import LanguageSwitcher from "./LanguageSwitcher"
 import { htmlLangOf, roomMeta, t } from "./i18n"
 import { displayNameOf } from "./profile"
@@ -76,16 +77,20 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
           <LanguageSwitcher language={lang} onChange={onLanguageChange} />
         </span>
       </div>
-      <p className="subtitle">
-        {t(lang, "homeWelcome", {
-          date: new Intl.DateTimeFormat(htmlLangOf(lang), {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          }).format(new Date()),
-          name: displayNameOf(profile),
-        })}
-      </p>
+      {/* 问候行（2026-12-01）：左问候语 · 右收件箱铃铛（全站唯一入口，点开进消息页） */}
+      <div className="home-greet-row">
+        <p className="subtitle">
+          {t(lang, "homeWelcome", {
+            date: new Intl.DateTimeFormat(htmlLangOf(lang), {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }).format(new Date()),
+            name: displayNameOf(profile),
+          })}
+        </p>
+        <InboxPanel language={lang} onEnterRoom={(slug) => onEnter(slug)} />
+      </div>
 
       <CheckinCard language={lang} />
 
