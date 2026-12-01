@@ -14,7 +14,7 @@ import { t } from "./i18n"
 
 const POLL_MS = 30_000
 
-/** 信封按钮：未读数 > 0 时带角标。 */
+/** 收件箱铃铛按钮（2026-12-01 换铃铛，大小与切换器国旗对齐）：未读数 > 0 时带角标。 */
 function EnvelopeButton({
   language,
   unread,
@@ -26,7 +26,7 @@ function EnvelopeButton({
 }) {
   return (
     <button className="inbox-btn toggle invite" onClick={onOpen} aria-label={t(language, "inboxTitle")}>
-      ✉
+      🔔
       {unread > 0 && <span className="inbox-badge">{unread > 9 ? "9+" : unread}</span>}
     </button>
   )

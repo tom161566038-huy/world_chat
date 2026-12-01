@@ -14,7 +14,7 @@ export const LANGUAGES: Array<{
   flag: string
 }> = [
   { code: "zh", label: "中文", htmlLang: "zh-CN", flag: "🇨🇳" },
-  { code: "en", label: "English", htmlLang: "en", flag: "🇬🇧" },
+  { code: "en", label: "English", htmlLang: "en", flag: "🇺🇸" },
   { code: "ja", label: "日本語", htmlLang: "ja", flag: "🇯🇵" },
   { code: "es", label: "Español", htmlLang: "es", flag: "🇪🇸" },
   { code: "fr", label: "Français", htmlLang: "fr", flag: "🇫🇷" },

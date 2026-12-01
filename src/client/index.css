@@ -2094,6 +2094,9 @@ select,
 /* 全局收件箱：信封按钮 + 未读角标 */
 .inbox-btn {
   position: relative;
+  /* 铃铛与切换器国旗同档大小（17px，2026-12-01） */
+  font-size: 17px;
+  line-height: 1;
 }
 
 .inbox-badge {
