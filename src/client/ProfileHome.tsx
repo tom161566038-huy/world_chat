@@ -328,7 +328,13 @@ export default function ProfileHome({
       role={embedded ? undefined : "dialog"}
       aria-label={merged.displayName}
     >
-      <div className="profile-home-inner">
+      <div className={`profile-home-inner${embedded ? "" : " profile-home-inner--back"}`}>
+        {/* 顶部返回（2026-12-01）：悬浮 ‹ 圆钮，替代原底部关闭按钮 */}
+        {!embedded && (
+          <button type="button" className="profile-back" onClick={onBack} aria-label={t(language, "closeBtn")}>
+            ‹
+          </button>
+        )}
         {!hideHeader && heroImage && (
           <div className="profile-hero" aria-hidden="true">
             <img className="profile-hero-bg" src={heroImage} alt="" />
@@ -661,6 +667,10 @@ export default function ProfileHome({
                 setNote("")
               }}
             >
+              {/* 礼物图标与「收到的礼物」列表同款（gift-row-kind 的 ✦） */}
+              <span className="gift-row-kind" aria-hidden="true">
+                ✦
+              </span>
               {t(language, "actionGift")}
             </button>
           </div>
@@ -710,15 +720,10 @@ export default function ProfileHome({
           </div>
         )}
 
-        {!embedded && (
+        {!embedded && isSelf && (
           <div className="form-actions profile-home-actions">
-            {isSelf && (
-              <button type="button" className="link" onClick={onEditProfile}>
-                {t(language, "editProfile")}
-              </button>
-            )}
-            <button type="button" className="profile-home-back" onClick={onBack}>
-              {t(language, "closeBtn")}
+            <button type="button" className="link" onClick={onEditProfile}>
+              {t(language, "editProfile")}
             </button>
           </div>
         )}
