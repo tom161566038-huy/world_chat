@@ -3813,7 +3813,13 @@ svg.gender-sym {
   gap: 8px;
 }
 
-/* 帖子头像（2026-12-01）：圆形 + 左下角国旗角标（描边阴影压住图） */
+/* 帖子头像（2026-12-01）：圆形 + 左下角国旗角标（描边阴影压住图）；
+   上传头像走懒加载 img，同样圆形裁切 + 可点开主页 */
+.feed-card-avatar-img {
+  border-radius: 50%;
+  object-fit: cover;
+  cursor: pointer;
+}
 .feed-card-avatar {
   position: relative;
   flex: none;

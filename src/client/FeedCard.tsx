@@ -36,18 +36,32 @@ export default function FeedCard({
   })
   const flag = flagEmoji(post.countryCode)
   const [showOriginal, setShowOriginal] = useState(false)
+  // 上传头像不进帖子快照（脱敏），有标记就走懒加载图片路由（与搭子页同一套）
+  const photoUrl = post.hasAvatar ? `/api/user/${post.userId}/avatar` : ""
   return (
     <article className="feed-card" key={post.id}>
       <div className="feed-card-head">
-        {/* 圆形头像（2026-12-01）：左下角国旗角标；点头像也开主页 */}
+        {/* 圆形头像（2026-12-01）：左下角国旗角标；点头像也开主页。
+            有上传头像（hasAvatar）时显示真头像图片，否则首字母色块 */}
         <span className="feed-card-avatar">
-          <Avatar
-            avatar={post.avatar}
-            seed={post.userId}
-            label={post.name}
-            size={40}
-            onClick={onOpenProfile ? () => onOpenProfile(post) : undefined}
-          />
+          {photoUrl ? (
+            <img
+              className="avatar avatar-img feed-card-avatar-img"
+              style={{ width: 40, height: 40 }}
+              src={photoUrl}
+              loading="lazy"
+              alt={post.name}
+              onClick={onOpenProfile ? () => onOpenProfile(post) : undefined}
+            />
+          ) : (
+            <Avatar
+              avatar={post.avatar}
+              seed={post.userId}
+              label={post.name}
+              size={40}
+              onClick={onOpenProfile ? () => onOpenProfile(post) : undefined}
+            />
+          )}
           {flag ? (
             <span className="feed-card-flag" aria-hidden="true">
               {flag}

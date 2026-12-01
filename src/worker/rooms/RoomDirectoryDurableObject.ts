@@ -1713,10 +1713,25 @@ export class RoomDirectoryDurableObject implements DurableObject {
       lang,
     )
 
+    // 头像懒加载标记（2026-12-01）：快照只存预设色，上传头像按档案补 hasAvatar
+    // （发帖后才传头像的人——如 AI 管理员组——动态里也能显示真头像）。
+    // 同 DO 内 get 不算子请求；逐条读（批量 get 数组入参在 runtime 里拿不到值）。
+    const hasAvatarById = new Map<string, boolean>()
+    for (const post of posts) {
+      if (post.avatar || hasAvatarById.has(post.userId)) continue
+      const profile = await this.state.storage.get<GlobalProfile>(`${USER_PREFIX}${post.userId}`)
+      hasAvatarById.set(post.userId, profile?.avatar?.startsWith("data:image/") === true)
+    }
+
     const response: FeedResponse = {
       posts: posts.map((post) => {
         const text = translated.get(`${POSTTR_PREFIX}${post.id}:${lang}`)
-        return text ? { ...post, translatedText: text } : post
+        const hasAvatar = !post.avatar && hasAvatarById.get(post.userId) === true
+        return {
+          ...post,
+          ...(text ? { translatedText: text } : {}),
+          ...(hasAvatar ? { hasAvatar: true } : {}),
+        }
       }),
     }
     return json(response)

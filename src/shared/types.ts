@@ -198,6 +198,11 @@ export interface FeedPost {
   text: string
   /** 配图（压缩 dataURL，最多 4 张；无图缺省）。 */
   images?: string[]
+  /**
+   * 有上传头像（2026-12-01，只在读响应里填）：帖子快照绝不落 dataURL，
+   * 图片本体走 /api/user/{userId}/avatar 懒加载（与搭子页同一底线）。
+   */
+  hasAvatar?: boolean
   /** 附带的房间（房主发帖时引用；房间关闭后帖子仍显示快照，进房由前端兜底）。 */
   room?: FeedRoomRef
   at: number
