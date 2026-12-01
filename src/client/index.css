@@ -57,11 +57,21 @@
   box-sizing: border-box;
 }
 
+html {
+  /* 横向兜底（2026-12-01）：body 的 overflow-x 之上再加 html 层，
+     某些内容微溢出时 iOS 仍会出现整页横向拖动 */
+  overflow-x: hidden;
+  /* 禁掉横向橡皮筋回弹——首页「左右能拖动」的真凶是 iOS 的横回弹手势，
+     即便没有真实溢出也会被拖出一截；none 后手势不产生位移 */
+  overscroll-behavior-x: none;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
   /* 小屏上禁止横向溢出（长译文/长 URL 也不会把页面撑宽） */
   overflow-x: hidden;
+  overscroll-behavior-x: none;
 }
 
 /* 输入聚焦：一条礼貌的边框变化，全站一致 */
@@ -4073,15 +4083,12 @@ svg.gender-sym {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
-  /* 吸顶（2026-12-01）：星币/铃铛不随内容滚走；我的页顶部有 hero 墙，
-     用毛玻璃半透明底而不是实色，压在墙上也不突兀 */
+  /* 吸顶（2026-12-01）：星币/铃铛不随内容滚走；底色去掉（2026-12-01 用户
+     要求）——透明吸顶，内容从文字底下滚过 */
   position: sticky;
   top: 0;
   z-index: 20;
   padding: 8px 0;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .me-stars {
