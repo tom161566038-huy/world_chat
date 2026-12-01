@@ -3597,6 +3597,12 @@ svg.gender-sym {
   align-items: center;
 }
 
+/* 名字按钮（.link）自带 margin-top 会把自己在 flex 行里压低（与筛选弹层
+   「重置」同一根因），头像行内一律归零，保证三行元素中线对齐 */
+.feed-card-head .feed-card-author {
+  margin-top: 0;
+}
+
 .feed-card-author {
   min-width: 0;
   overflow: hidden;
