@@ -58,9 +58,9 @@
 }
 
 html {
-  /* 横向兜底（2026-12-01）：body 的 overflow-x 之上再加 html 层，
-     某些内容微溢出时 iOS 仍会出现整页横向拖动 */
-  overflow-x: hidden;
+  /* 横向兜底（2026-12-01）：clip 裁掉溢出但**不**制造滚动容器——hidden 会把
+     html 变成滚动容器，iOS 原生纵向滚动的惯性会变得粘滞（「不跟手」） */
+  overflow-x: clip;
   /* 禁掉横向橡皮筋回弹——首页「左右能拖动」的真凶是 iOS 的横回弹手势，
      即便没有真实溢出也会被拖出一截；none 后手势不产生位移 */
   overscroll-behavior-x: none;
@@ -69,8 +69,9 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  /* 小屏上禁止横向溢出（长译文/长 URL 也不会把页面撑宽） */
-  overflow-x: hidden;
+  /* 同 html：clip 只裁切、不改滚动归属（hidden 会让 body 变成滚动容器，
+     连带全站 sticky 吸顶在 iOS 上失效/抖动） */
+  overflow-x: clip;
   overscroll-behavior-x: none;
 }
 
@@ -1536,6 +1537,13 @@ h1 {
   inset: 0;
   z-index: 60;
   overflow-y: auto;
+  /* iOS 修复（2026-12-01）：fixed 容器里的滚动层在 iOS Safari 有个著名 bug——
+     滚到尽头再继续滑，容器会被「锁住」，同一/下一手势反向拖很难拖动
+     （表现：他人主页第二 tab 到底后回拖不动、档案 tab 偶发整页拖不动）。
+     contain 阻断向底层文档的链式滚动（锁住的触发源），
+     -webkit-overflow-scrolling 开原生惯性（fixed 层默认滚感发涩） */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   justify-content: center;
   align-items: stretch;

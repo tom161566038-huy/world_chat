@@ -47,8 +47,10 @@
 // v44：返回钮左距=顶距(12px)；内容 panel 从头像一半高度处开始（头像半悬
 //      在背景墙上）；
 // v45：禁横向橡皮筋（html/body overscroll-behavior-x:none，首页整页拖动）
-//      + 我的页星币/铃铛行去白底（透明吸顶）
-const CACHE = "worldchat-shell-v45"
+//      + 我的页星币/铃铛行去白底（透明吸顶）；
+// v46：滚动跟手修复——overflow-x hidden→clip（不劫持根滚动层）+
+//      他人主页 fixed 滚动层 overscroll-behavior:contain 防锁死 + 原生惯性
+const CACHE = "worldchat-shell-v46"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]
