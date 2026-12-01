@@ -41,8 +41,10 @@
 // v40：铃铛未读只留红色 (xx)（看过消息页清零），删叠加的 +xx 闪烁提示；
 // v41：动态头像行名字垂直居中（.link margin-top 压低问题）；
 // v42：全站顶栏吸顶（左返回/中标题/右按钮统一规格）+ 消息行用户头像 +
-//      主页背景墙去虚化改很淡原图 + 返回钮钉视口顶 + 用户面板吸顶铺白
-const CACHE = "worldchat-shell-v42"
+//      主页背景墙去虚化改很淡原图 + 返回钮钉视口顶 + 用户面板吸顶铺白；
+// v43：主页通栏改版——吸顶条贴屏幕最顶、白卡圆角占满屏宽、底部操作条
+//      通栏固定、返回箭头改 SVG 居中
+const CACHE = "worldchat-shell-v43"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

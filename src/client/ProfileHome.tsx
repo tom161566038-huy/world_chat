@@ -383,10 +383,23 @@ export default function ProfileHome({
         </div>
       )}
       <div className={`profile-home-inner${embedded ? "" : " profile-home-inner--back"}`}>
-        {/* 顶部返回（2026-12-01）：悬浮 ‹ 圆钮，替代原底部关闭按钮 */}
+        {/* 顶部返回（2026-12-01）：fixed 钉视口左上；箭头用 SVG（文字 ‹ 的
+            字形留白偏移导致看着不在圆心） */}
         {!embedded && (
           <button type="button" className="profile-back" onClick={onBack} aria-label={t(language, "closeBtn")}>
-            ‹
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M14.5 5 7.5 12l7 7" />
+            </svg>
           </button>
         )}
         {/* 头部排版（阶段 18）：左头像、右上方昵称+国旗、下方性别/语言徽章（收进白卡）；

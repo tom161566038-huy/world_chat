@@ -1518,7 +1518,9 @@ h1 {
   color: var(--ink-muted);
 }
 
-/* 用户主页：应用内全屏视图（盖在聊天现场上，聊天连接保持不断） */
+/* 用户主页：应用内全屏视图（盖在聊天现场上，聊天连接保持不断）。
+   2026-12-01 通栏改版：去掉容器内边距——吸顶白条能贴到屏幕最顶端，
+   内容区（白卡）圆角、通栏占满屏宽（见下方 :not(--inline) 覆盖） */
 .profile-home {
   position: fixed;
   inset: 0;
@@ -1526,8 +1528,8 @@ h1 {
   overflow-y: auto;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  padding: 48px 16px;
+  align-items: stretch;
+  padding: 0;
   background: var(--bg);
 }
 
@@ -1539,6 +1541,18 @@ h1 {
   border-radius: var(--radius-m);
   background: var(--bg-elevated);
   text-align: left;
+}
+
+/* 内容区通栏（2026-12-01 用户要求）：除背景墙外，白卡圆角、左右到边占满
+   屏宽；非 hero 模式自留一截顶部视距（hero 模式由 --hero 规则让出墙高） */
+.profile-home:not(.profile-home--inline) .profile-home-inner {
+  width: 100%;
+  border: none;
+  border-radius: 18px 18px 0 0;
+}
+
+.profile-home:not(.profile-home--inline):not(.profile-home--hero) .profile-home-inner {
+  margin-top: 48px;
 }
 
 /* 顶部返回按钮态：多留一行高度给左上角悬浮 ‹ 圆钮；底部预留固定操作条高度 */
@@ -1591,7 +1605,7 @@ h1 {
   margin: -60px -24px 12px;
   padding: 60px 24px 12px;
   background: var(--bg-elevated);
-  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  border-radius: 18px 18px 0 0;
 }
 
 .profile-name-lg {
@@ -3740,24 +3754,29 @@ svg.gender-sym {
 }
 
 .profile-dock {
+  /* 固定底部操作条（2026-12-01 通栏改版）：三个按钮横向铺满屏宽、
+     白底圆角顶、贴屏底带安全区；送礼/打招呼弹层在条上方展开 */
   position: fixed;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(520px, calc(100% - 32px));
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 30;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--line);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -6px 20px rgba(28, 25, 21, 0.1);
 }
 
 .profile-dock .profile-actions {
   margin: 0;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--bg-elevated);
-  box-shadow: 0 8px 28px rgba(28, 25, 21, 0.16);
+  padding: 0;
+  border: none;
+  background: none;
+  gap: 10px;
 }
 
 .profile-dock .gift-sheet,
