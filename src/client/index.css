@@ -4107,3 +4107,189 @@ select {
     animation-duration: 2.4s;
   }
 }
+
+/* ── 房间内送礼物（2026-12-01）：输入框旁🎁入口 + 选人弹层 + 全房大字横幅 + 烟花 ── */
+
+/* 输入框右侧礼物按钮：与发送并排，中性底色和主发送键区分开 */
+.composer-gift {
+  padding: 10px 12px;
+  font-size: 18px;
+  line-height: 1;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.composer-gift:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: scale(1.06);
+}
+
+.composer-gift:disabled {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+/* 送礼弹层：居中卡片，上选收礼人、下选礼物档位 */
+.gift-room-panel {
+  width: min(400px, 100%);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  animation: wc-pop-in 0.2s ease;
+}
+
+.gift-room-sub {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* 收礼人候选：头像 + 名字的小卡片，横向换行 */
+.gift-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gift-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 84px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.gift-target--on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.gift-target-name {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.gift-target-empty {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.gift-room-options {
+  margin-top: 14px;
+}
+
+/* 全房礼物横幅：比聊天正文大得多，品牌渐变底 + 白字，弹出动画 */
+.gift-banner {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--grad-cool);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 19px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 24px rgba(80, 60, 180, 0.35);
+  transform: translateX(-50%);
+  animation: gift-banner-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+  pointer-events: none;
+}
+
+.gift-banner-sym {
+  font-size: 28px;
+  font-style: normal;
+  line-height: 1;
+}
+
+.gift-banner-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes gift-banner-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+/* 烟花层（仅 🚗100✦ 档）：16 颗 ✨🎉 粒子从各自落点向外飞散，穿透点击 */
+.fireworks {
+  position: fixed;
+  inset: 0;
+  z-index: 56;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.firework-p {
+  position: absolute;
+  font-size: 22px;
+  opacity: 0;
+  animation: firework-fly 2.2s ease-out forwards;
+}
+
+.firework-p-0 { left: 10%; top: 22%; --dx: 60px;  --dy: -50px; animation-delay: 0s; }
+.firework-p-1 { left: 85%; top: 18%; --dx: -55px; --dy: 45px;  animation-delay: 0.25s; }
+.firework-p-2 { left: 25%; top: 65%; --dx: 70px;  --dy: -70px; animation-delay: 0.5s; }
+.firework-p-3 { left: 70%; top: 70%; --dx: -65px; --dy: -55px; animation-delay: 0.15s; }
+.firework-p-4 { left: 45%; top: 15%; --dx: 45px;  --dy: 60px;  animation-delay: 0.65s; }
+.firework-p-5 { left: 8%;  top: 55%; --dx: 55px;  --dy: -40px; animation-delay: 0.4s; }
+.firework-p-6 { left: 90%; top: 45%; --dx: -50px; --dy: -65px; animation-delay: 0.05s; }
+.firework-p-7 { left: 55%; top: 40%; --dx: -70px; --dy: 50px;  animation-delay: 0.55s; }
+
+@keyframes firework-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.6), calc(var(--dy) * 0.6)) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-banner,
+  .gift-room-panel {
+    animation: none;
+  }
+
+  .fireworks {
+    display: none;
+  }
+}

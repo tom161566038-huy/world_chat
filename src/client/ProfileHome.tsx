@@ -36,23 +36,11 @@ import {
 } from "./api"
 import Avatar from "./Avatar"
 import FeedCard from "./FeedCard"
+import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows } from "./profile"
 import { loadRecentRooms } from "./recentRooms"
 import { t } from "./i18n"
 
-/** 礼物三档（与服务端 GIFT_AMOUNTS 一致，全额到账）。2026-12-01 起用具体
- * 物品标价：🌹小花 5✦ / 🍫巧克力 20✦ / 🚗小汽车 100✦。 */
-const GIFT_TIERS: ReadonlyArray<{ amount: number; sym: string; key: GiftItemKey }> = [
-  { amount: 5, sym: "🌹", key: "giftItemFlower" },
-  { amount: 20, sym: "🍫", key: "giftItemChoco" },
-  { amount: 100, sym: "🚗", key: "giftItemCar" },
-]
-type GiftItemKey = "giftItemFlower" | "giftItemChoco" | "giftItemCar"
-/** 金额 → 物品（礼物列表行按金额回查；未知金额返回 null 用 ✦ 兜底）。 */
-function giftItemOf(language: LanguageCode, amount: number): { sym: string; name: string } | null {
-  const hit = GIFT_TIERS.find((g) => g.amount === amount)
-  return hit ? { sym: hit.sym, name: t(language, hit.key) } : null
-}
 /** 打招呼发起价（与服务端 GREET_COST 一致；对方回应免费）。 */
 const GREET_COST = 5
 const GREET_TEXT_MAX = 60

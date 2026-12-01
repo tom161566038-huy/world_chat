@@ -314,6 +314,10 @@ interface Strings {
   giftItemChoco: string
   giftItemCar: string
   giftFromItem: string // {name} {item} {count}
+  roomGiftTitle: string
+  roomGiftPickTarget: string
+  roomGiftSend: string // {item} {count}
+  roomGiftBanner: string // {from} {item} {to}
   greetTitle: string
   greetPlaceholder: string
   greetHint: string // {count}
@@ -612,6 +616,10 @@ const STRINGS: Record<string, Strings> = {
     giftItemChoco: "巧克力",
     giftItemCar: "小汽车",
     giftFromItem: "{name} 送了你一份 {item}（{count} ✦）",
+    roomGiftTitle: "送个礼物",
+    roomGiftPickTarget: "选择收礼的人",
+    roomGiftSend: "送出 {item}（{count} ✦）",
+    roomGiftBanner: "{from} 送了 {item} 给 {to}！",
     greetTitle: "打个招呼",
     greetPlaceholder: "附一句话介绍自己（最多 60 字）",
     greetHint: "发起花 {count} ✦，对方回应免费；回应后开一个只有你们两人的 24 小时私聊房。",
@@ -930,6 +938,10 @@ const STRINGS: Record<string, Strings> = {
     giftItemChoco: "Chocolate",
     giftItemCar: "Car",
     giftFromItem: "{name} sent you a {item} ({count} ✦)",
+    roomGiftTitle: "Send a gift",
+    roomGiftPickTarget: "Choose who receives it",
+    roomGiftSend: "Send {item} ({count} ✦)",
+    roomGiftBanner: "{from} sent a {item} to {to}!",
     greetTitle: "Say hi",
     greetPlaceholder: "Add a one-line intro (up to 60 characters)",
     greetHint: "Costs {count} ✦ to send; replying is free. If they reply, a private room just for you two opens for 24 hours.",
@@ -1249,6 +1261,10 @@ const STRINGS: Record<string, Strings> = {
     giftItemChoco: "チョコレート",
     giftItemCar: "車",
     giftFromItem: "{name} が {item}（{count} ✦）を送りました",
+    roomGiftTitle: "ギフトを贈る",
+    roomGiftPickTarget: "受け取り相手を選ぶ",
+    roomGiftSend: "{item}（{count} ✦）を送る",
+    roomGiftBanner: "{from} が {to} に {item} を贈りました！",
     greetTitle: "あいさつする",
     greetPlaceholder: "ひとこと自己紹介を添えて（60 字まで）",
     greetHint: "送信に {count} ✦。返信は無料で、返ってくると二人だけの 24 時間限定チャットルームが開きます。",
@@ -1567,6 +1583,10 @@ const STRINGS: Record<string, Strings> = {
     giftItemChoco: "Chocolate",
     giftItemCar: "Coche",
     giftFromItem: "{name} te envió un {item} ({count} ✦)",
+    roomGiftTitle: "Enviar un regalo",
+    roomGiftPickTarget: "Elige quién lo recibe",
+    roomGiftSend: "Enviar {item} ({count} ✦)",
+    roomGiftBanner: "¡{from} envió un {item} a {to}!",
     greetTitle: "Saludar",
     greetPlaceholder: "Añade una breve presentación (hasta 60 caracteres)",
     greetHint: "Enviar cuesta {count} ✦; responder es gratis. Si responde, se abre una sala privada solo para vosotros durante 24 horas.",
@@ -1885,6 +1905,10 @@ const STRINGS: Record<string, Strings> = {
     giftItemChoco: "Chocolat",
     giftItemCar: "Voiture",
     giftFromItem: "{name} vous a offert un {item} ({count} ✦)",
+    roomGiftTitle: "Offrir un cadeau",
+    roomGiftPickTarget: "Choisissez qui le reçoit",
+    roomGiftSend: "Offrir {item} ({count} ✦)",
+    roomGiftBanner: "{from} a offert un {item} à {to} !",
     greetTitle: "Dire bonjour",
     greetPlaceholder: "Ajoutez une courte présentation (60 caractères max)",
     greetHint: "L'envoi coûte {count} ✦ ; la réponse est gratuite. Si la personne répond, un salon privé rien que pour vous deux s'ouvre pour 24 heures.",

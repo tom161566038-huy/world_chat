@@ -17,6 +17,7 @@ import type {
   RoomMemberProfile,
 } from "../shared/types"
 import Avatar from "./Avatar"
+import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import InboxPanel from "./InboxPanel"
 import ProfileCard from "./ProfileCard"
 import ProfileHome from "./ProfileHome"
@@ -311,6 +312,22 @@ export default function Chat({
   const [pendingMatch, setPendingMatch] = useState<MatchRoomInvite | null>(null)
   /** 收件箱刷新信号（阶段 18）：收到 visit/liked_you/match 推送时 +1，信封角标即时更新。 */
   const [inboxPing, setInboxPing] = useState(0)
+  /**
+   * 房间内送礼（2026-12-01）：
+   * - giftPanel：弹层开合 + 选中的收礼人（null = 没选）
+   * - giftNote：弹层内错误提示（余额不足/限流直接在面板里说）
+   * - giftBanner：room_gift 全房横幅（大字，几秒后消失）
+   * - fireworks：递增 key，触发烟花动画层（仅 🚗100✦ 档）
+   */
+  const [giftPanel, setGiftPanel] = useState<{ target: string | null } | null>(null)
+  const [giftNote, setGiftNote] = useState("")
+  const [giftBanner, setGiftBanner] = useState<{
+    fromName: string
+    toName: string
+    amount: number
+    key: number
+  } | null>(null)
+  const [fireworks, setFireworks] = useState<{ key: number } | null>(null)
 
   // 切换语言（界面小修复）：清掉旧语言的译文缓存并把游标重置为 -1，
   // 随后 socket effect（依赖 language）重连时 join 不带 lastSeq，
@@ -449,7 +466,29 @@ export default function Chat({
         // 相互心动（阶段 17）：弹层 + 进入私聊房
         setMatchInvite(event.match)
         setInboxPing((n) => n + 1)
+      } else if (event.type === "room_gift") {
+        // 房间内礼物横幅（2026-12-01）：全房大字提示；🚗100✦ 档附烟花。
+        // 自己送的也会收到广播——据此关弹层当成功回执。
+        setGiftBanner({
+          fromName: event.fromName,
+          toName: event.toName,
+          amount: event.amount,
+          key: Date.now(),
+        })
+        if (event.amount >= 100) setFireworks({ key: Date.now() })
+        setGiftPanel(null)
+        setGiftNote("")
+        setInboxPing((n) => n + 1)
       } else if (event.type === "error") {
+        // 送礼相关错误（余额不足/限流）写进面板提示：面板开着就能看见，
+        // 关着也不影响（打开时清空）。socket 闭包里读不到最新 state，不判面板开关。
+        if (event.code === "insufficient_balance" || event.code === "rate_limited") {
+          setGiftNote(
+            event.code === "insufficient_balance"
+              ? t(language, "errInsufficientBalance")
+              : t(language, "errRateLimited"),
+          )
+        }
         setServerError(serverErrorMessage(language, event.code))
       }
     }
@@ -611,6 +650,32 @@ export default function Chat({
       JSON.stringify({ type: "like", targetId } satisfies ClientEvent),
     )
   }
+
+  /**
+   * 房间内送礼（2026-12-01）：WS 上报给 Room DO，服务端扣款成功后全房
+   * 广播 room_gift——自己的那份广播就是成功回执（顺手关弹层）；
+   * 失败走 error 事件（余额不足/限流在面板内提示）。
+   */
+  function sendRoomGift(targetId: string, amount: number) {
+    if (status !== "open" || roomClosed) return
+    socketRef.current?.send(
+      JSON.stringify({ type: "gift", targetId, amount } satisfies ClientEvent),
+    )
+  }
+
+  // 礼物横幅 6 秒自动消失（收到新的会换 key 重新计时）
+  useEffect(() => {
+    if (!giftBanner) return
+    const timer = setTimeout(() => setGiftBanner(null), 6000)
+    return () => clearTimeout(timer)
+  }, [giftBanner])
+
+  // 烟花层 4 秒后清掉（CSS 动画自身播完即停，留层只为可控移除）
+  useEffect(() => {
+    if (!fireworks) return
+    const timer = setTimeout(() => setFireworks(null), 4000)
+    return () => clearTimeout(timer)
+  }, [fireworks])
 
   /** 从配对弹层/横幅进入私聊房：导航由路由接管，当前连接随组件卸载断开。 */
   function enterMatchRoom(slug: string) {
@@ -1027,10 +1092,135 @@ export default function Chat({
           maxLength={500}
           disabled={roomClosed}
         />
+        {/* 房间内送礼入口（2026-12-01）：与发送按钮并排，点开选人+选礼物 */}
+        <button
+          type="button"
+          className="composer-gift"
+          disabled={roomClosed || status !== "open"}
+          aria-label={t(language, "roomGiftTitle")}
+          title={t(language, "roomGiftTitle")}
+          onClick={() => {
+            setGiftPanel({ target: null })
+            setGiftNote("")
+          }}
+        >
+          🎁
+        </button>
         <button type="submit" disabled={roomClosed || status !== "open" || !draft.trim()}>
           {t(language, "sendBtn")}
         </button>
       </form>
+
+      {/* 房间内送礼弹层（2026-12-01）：上选收礼人（同房真人），下选礼物档位。
+          送出后自己的 room_gift 广播就是成功回执（顺手关弹层）。 */}
+      {giftPanel && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setGiftPanel(null)
+          }}
+        >
+          <div className="gift-room-panel" role="dialog" aria-label={t(language, "roomGiftTitle")}>
+            <div className="panel-top">
+              <button
+                type="button"
+                className="panel-close"
+                onClick={() => setGiftPanel(null)}
+                aria-label={t(language, "closeBtn")}
+              >
+                ×
+              </button>
+              <h2>{t(language, "roomGiftTitle")}</h2>
+              <span className="panel-spacer" aria-hidden="true" />
+            </div>
+            <h3 className="gift-room-sub">{t(language, "roomGiftPickTarget")}</h3>
+            <div className="gift-targets">
+              {Object.values(members)
+                .filter(
+                  (m) =>
+                    m.userId !== myUserId &&
+                    !m.isAi &&
+                    !m.userId.startsWith(AI_SENDER_PREFIX),
+                )
+                .map((m) => (
+                  <button
+                    key={m.userId}
+                    type="button"
+                    className={`gift-target${giftPanel.target === m.userId ? " gift-target--on" : ""}`}
+                    onClick={() => setGiftPanel({ target: m.userId })}
+                  >
+                    <Avatar avatar={m.avatar} seed={m.userId} label={m.displayName} size={36} />
+                    <span className="gift-target-name">{m.displayName}</span>
+                  </button>
+                ))}
+              {Object.values(members).filter(
+                (m) =>
+                  m.userId !== myUserId && !m.isAi && !m.userId.startsWith(AI_SENDER_PREFIX),
+              ).length === 0 && <span className="gift-target-empty">{t(language, "emptyRoom")}</span>}
+            </div>
+            <div className="gift-sheet-options gift-room-options">
+              {GIFT_TIERS.map((item) => (
+                <button
+                  key={item.amount}
+                  type="button"
+                  className="gift-sheet-btn"
+                  disabled={giftPanel.target === null}
+                  onClick={() => {
+                    if (giftPanel.target === null) return
+                    sendRoomGift(giftPanel.target, item.amount)
+                  }}
+                >
+                  <span className="gift-sheet-item" aria-hidden="true">
+                    {item.sym}
+                  </span>
+                  <span className="gift-sheet-name">{t(language, item.key)}</span>
+                  <span className="gift-sheet-price">{item.amount} ✦</span>
+                </button>
+              ))}
+            </div>
+            {giftNote && <p className="profile-action-note">{giftNote}</p>}
+          </div>
+        </div>
+      )}
+
+      {/* 礼物横幅（2026-12-01）：全房大字提示，特殊字体样式，6 秒自动消失 */}
+      {giftBanner && (
+        <div className="gift-banner" key={giftBanner.key} role="status">
+          {(() => {
+            const item = giftItemOf(language, giftBanner.amount)
+            return (
+              <>
+                <span className="gift-banner-sym" aria-hidden="true">
+                  {item?.sym ?? "✦"}
+                </span>
+                <span className="gift-banner-text">
+                  {item
+                    ? t(language, "roomGiftBanner", {
+                        from: giftBanner.fromName,
+                        item: item.name,
+                        to: giftBanner.toName,
+                      })
+                    : t(language, "inboxGift", {
+                        name: giftBanner.fromName,
+                        count: String(giftBanner.amount),
+                      })}
+                </span>
+              </>
+            )
+          })()}
+        </div>
+      )}
+
+      {/* 烟花层（2026-12-01）：🚗100✦ 贵重礼物专属，纯 CSS 粒子，穿透点击 */}
+      {fireworks && (
+        <div className="fireworks" key={fireworks.key} aria-hidden="true">
+          {Array.from({ length: 16 }, (_, i) => (
+            <span key={i} className={`firework-p firework-p-${i % 8}`}>
+              {i % 2 === 0 ? "✨" : "🎉"}
+            </span>
+          ))}
+        </div>
+      )}
     </main>
   )
 }

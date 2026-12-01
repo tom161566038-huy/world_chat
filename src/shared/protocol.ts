@@ -68,6 +68,12 @@ export type ClientEvent =
    * 单向心动绝不通知对方；双向命中时服务端自动创建私密限时房并通知双方。
    */
   | { type: "like"; targetId: string }
+  /**
+   * 房间内送礼（2026-12-01）：对同房真人送出礼物（🌹5✦/🍫20✦/🚗100✦）。
+   * 服务端调目录 DO 真实扣款（余额不足拒），成功才向全房广播 room_gift
+   * 横幅——付款与广播都在服务端闭环，客户端无法伪造横幅。
+   */
+  | { type: "gift"; targetId: string; amount: number }
 
 /**
  * 主页访客条目（阶段 17）：viewer 信息是访问当时的快照（头像/名字随
@@ -176,5 +182,18 @@ export type ServerEvent =
    * 匿名提示——只说有人，不说是谁（身份在相互心动后才互相公开）。
    */
   | { type: "liked_you" }
+  /**
+   * 房间内礼物横幅（2026-12-01）：全房广播，前端大字特殊样式展示
+   * 「from 送了礼物给 to」；amount 100（🚗小汽车）附加烟花动画。
+   * 瞬态事件不落消息历史，重进不回放。
+   */
+  | {
+      type: "room_gift"
+      fromId: string
+      fromName: string
+      toId: string
+      toName: string
+      amount: number
+    }
   | { type: "error"; code: string; message: string }
   | { type: "reported"; ok: true }

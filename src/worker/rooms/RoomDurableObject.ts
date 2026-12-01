@@ -239,6 +239,18 @@ const LIKE_RATE_WINDOW_MS = 60_000
 const LIKE_RATE_PREFIX = "likerate:"
 
 /**
+ * 房间内送礼（2026-12-01）：客户端 WS 上报 { targetId, amount }，Room DO
+ * 校验后调目录 DO /gift 真实扣款（余额不足拒），成功才广播 room_gift
+ * 横幅给全房——付款与广播在服务端闭环，客户端无法伪造横幅。
+ * 金额档位与目录 DO 的 GIFT_AMOUNTS 一致。
+ */
+const GIFT_AMOUNTS: readonly number[] = [5, 20, 100]
+/** 房间送礼限流：每人每分钟最多 6 次（余额/收件箱限流在目录 DO 还有两道）。 */
+const GIFT_RATE_MAX = 6
+const GIFT_RATE_WINDOW_MS = 60_000
+const GIFT_RATE_PREFIX = "giftrate:"
+
+/**
  * 相互心动的私聊房记录：键 `match:{idA}:{idB}`（两个 userId 字典序，
  * 小者在前），值带房名与双方昵称快照——重复心动时直接回现成的房，
  * 不重复建。房间本身在目录 DO，24 小时自动关闭销毁。
@@ -783,6 +795,86 @@ export class RoomDurableObject implements DurableObject {
           targetId,
           mutual: true,
           match: this.matchInvite(record, session.userId),
+        })
+        return
+      }
+      case "gift": {
+        // 房间内送礼（2026-12-01）：校验同房真人 + 档位 → 目录 DO 真实扣款
+        // （余额不足拒）→ 成功才广播 room_gift 横幅。付款在目录 DO，
+        // 广播在 Room DO，客户端无法只广播不付款。
+        const session = this.sessions.get(socket)
+        if (!session) {
+          this.sendTo(socket, { type: "error", code: "not_joined", message: "请先加入房间" })
+          return
+        }
+        if (this.closed) {
+          this.sendTo(socket, { type: "error", code: "room_closed", message: "房间已关闭" })
+          return
+        }
+        const targetId = event.targetId.trim()
+        const amount = event.amount
+        if (!targetId || targetId === session.userId || targetId.startsWith(AI_SENDER_PREFIX)) {
+          return
+        }
+        if (typeof amount !== "number" || !GIFT_AMOUNTS.includes(amount)) {
+          this.sendTo(socket, { type: "error", code: "bad_request", message: "礼物档位不合法" })
+          return
+        }
+        // 目标必须真实存在且是真人（与心动同一数据源）
+        const targetLive = [...this.sessions.values()].find((s) => s.userId === targetId)
+        const targetProfile =
+          targetLive?.profile ??
+          (await this.state.storage.get<StoredProfile>(PROFILE_PREFIX + targetId))
+        if (!targetProfile || targetProfile.isAi) return
+
+        const now = Date.now()
+        const rateKey = GIFT_RATE_PREFIX + session.userId
+        const window = await this.loadWindow(rateKey, now, GIFT_RATE_WINDOW_MS)
+        if (window.length >= GIFT_RATE_MAX) {
+          this.sendTo(socket, {
+            type: "error",
+            code: "rate_limited",
+            message: "送得太快啦，歇一歇再试",
+          })
+          return
+        }
+        await this.state.storage.put(rateKey, [...window, now])
+
+        // 目录 DO 扣款 + 落礼物记录 + 收件箱通知；失败把错误码透传给送礼人
+        const stub = this.env.ROOM_DIRECTORY.get(this.env.ROOM_DIRECTORY.idFromName("directory"))
+        try {
+          const response = await stub.fetch("https://directory/gift", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              fromId: session.userId,
+              toId: targetId,
+              amount,
+              fromName: session.profile?.displayName ?? "",
+            }),
+          })
+          if (!response.ok) {
+            const body = (await response.json().catch(() => null)) as { error?: string } | null
+            this.sendTo(socket, {
+              type: "error",
+              code: body?.error ?? "gift_failed",
+              message: "礼物没有送出去",
+            })
+            return
+          }
+        } catch (error) {
+          console.error("[gift] 目录扣款失败", error)
+          this.sendTo(socket, { type: "error", code: "gift_failed", message: "礼物没有送出去" })
+          return
+        }
+
+        this.broadcast({
+          type: "room_gift",
+          fromId: session.userId,
+          fromName: session.profile?.displayName ?? "无名氏",
+          toId: targetId,
+          toName: targetProfile.displayName,
+          amount,
         })
         return
       }
