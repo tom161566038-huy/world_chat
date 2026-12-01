@@ -43,8 +43,10 @@
 // v42：全站顶栏吸顶（左返回/中标题/右按钮统一规格）+ 消息行用户头像 +
 //      主页背景墙去虚化改很淡原图 + 返回钮钉视口顶 + 用户面板吸顶铺白；
 // v43：主页通栏改版——吸顶条贴屏幕最顶、白卡圆角占满屏宽、底部操作条
-//      通栏固定、返回箭头改 SVG 居中
-const CACHE = "worldchat-shell-v43"
+//      通栏固定、返回箭头改 SVG 居中；
+// v44：返回钮左距=顶距(12px)；内容 panel 从头像一半高度处开始（头像半悬
+//      在背景墙上）
+const CACHE = "worldchat-shell-v44"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

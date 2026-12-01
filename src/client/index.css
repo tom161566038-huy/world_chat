@@ -1555,19 +1555,20 @@ h1 {
   margin-top: 48px;
 }
 
-/* 顶部返回按钮态：多留一行高度给左上角悬浮 ‹ 圆钮；底部预留固定操作条高度 */
+/* 顶部返回按钮态：上内边距清零——头像由吸顶面板负外边距拉出卡外一半
+   （2026-12-01 五修：内容 panel 从头像一半高度处开始）；底部预留固定操作条高度 */
 .profile-home-inner--back {
-  padding-top: 60px;
+  padding-top: 0;
   padding-bottom: 120px;
 }
 
 .profile-back {
   /* fixed（2026-12-01 用户要求）：钉在页面（视口）顶部左上角，不随内容
-     滚动也不可拖动；overlay 根节点无 transform，fixed 即视口定位。
+     滚动也不可拖动；左侧间距与顶部一致（2026-12-01 四修）。
      白底描边加深投影，压在很淡的背景墙上也清晰 */
   position: fixed;
-  top: calc(10px + env(safe-area-inset-top));
-  left: 12px;
+  top: calc(12px + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
   margin: 0;
   width: 34px;
   height: 34px;
@@ -1602,8 +1603,10 @@ h1 {
   position: sticky;
   top: 0;
   z-index: 4;
-  margin: -60px -24px 12px;
-  padding: 60px 24px 12px;
+  /* 负上边距把 88px 头像拉出白卡一半（44px）悬在背景墙上，panel 顶缘
+     正好压在头像中线（2026-12-01 五修）；吸顶时白底随面板铺满屏宽 */
+  margin: -44px -24px 12px;
+  padding: 44px 24px 12px;
   background: var(--bg-elevated);
   border-radius: 18px 18px 0 0;
 }
