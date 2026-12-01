@@ -1796,7 +1796,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
       if ((await this.state.storage.get<string>(`${CREATOR_PREFIX}${roomSlug}`)) !== visitorId) {
         return errorResponse("forbidden", 403)
       }
-      roomRef = { slug: roomSlug, title: room.title }
+      roomRef = { slug: roomSlug, title: room.title, closesAt: room.closesAt ?? now + 86_400_000 }
     }
 
     const id = `${String(now).padStart(16, "0")}:${crypto.randomUUID()}`

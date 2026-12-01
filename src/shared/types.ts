@@ -170,10 +170,12 @@ export interface LikedYouResponse {
  * avatar 只在预设色时落盘（绝不存头像 dataURL，与收件箱同一底线）。
  */
 /** 帖子附带的房间引用（2026-12-01）：发帖时房主从自己生命期内的自建房选一个，
- *  服务端校验后存 slug+标题快照；读者点帖子里的房间条直接进房。 */
+ *  服务端校验后存 slug+标题快照；读者点帖子里的房间条直接进房。
+ *  closesAt 随快照落盘：过期后前端点房间条弹 toast 不再进房。 */
 export interface FeedRoomRef {
   slug: string
   title: string
+  closesAt: number
 }
 
 /** GET /api/my-rooms 的条目：我建的、还在生命期内的自建房（发帖选房用）。 */

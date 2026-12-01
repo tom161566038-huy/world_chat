@@ -36,8 +36,22 @@ export default function FeedCard({
   })
   const flag = flagEmoji(post.countryCode)
   const [showOriginal, setShowOriginal] = useState(false)
+  /** 房间已过期提示（2026-12-01）：点帖子房间条时按快照 closesAt 判断。 */
+  const [roomToast, setRoomToast] = useState(false)
   // 上传头像不进帖子快照（脱敏），有标记就走懒加载图片路由（与搭子页同一套）
   const photoUrl = post.hasAvatar ? `/api/user/${post.userId}/avatar` : ""
+
+  function openRoom(): void {
+    const room = post.room
+    if (!room) return
+    if (Date.now() >= room.closesAt) {
+      // 过期房间：toast 说明，不导航
+      setRoomToast(true)
+      window.setTimeout(() => setRoomToast(false), 3000)
+      return
+    }
+    navigate(`/r/${encodeURIComponent(room.slug)}`)
+  }
   return (
     <article className="feed-card" key={post.id}>
       <div className="feed-card-head">
@@ -113,17 +127,19 @@ export default function FeedCard({
           ))}
         </div>
       )}
-      {/* 附带的房间（2026-12-01）：点房间条直接进房；点作者头像/名字才是主页 */}
+      {/* 附带的房间（2026-12-01）：点房间条直接进房（过期弹 toast 不进）；
+          点作者头像/名字才是主页 */}
       {post.room ? (
-        <button
-          type="button"
-          className="feed-card-room"
-          onClick={() => navigate(`/r/${encodeURIComponent(post.room!.slug)}`)}
-        >
+        <button type="button" className="feed-card-room" onClick={openRoom}>
           <span aria-hidden="true">🏠</span>
           <span className="feed-card-room-title">{post.room.title}</span>
         </button>
       ) : null}
+      {roomToast && (
+        <span className="greet-toast" role="status">
+          {t(language, "feedRoomExpired")}
+        </span>
+      )}
     </article>
   )
 }
