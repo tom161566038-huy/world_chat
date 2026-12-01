@@ -168,6 +168,7 @@ export default function ComposePage({
         >
           ×
         </button>
+        <h2 className="compose-title">{t(lang, "tabFeed")}</h2>
         <button
           type="button"
           className="compose-publish"

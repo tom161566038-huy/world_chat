@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useState } from "react"
 import type { InboxEntry } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
-import { fetchInbox, getVisitorId, markInboxRead } from "./api"
+import { fetchInbox, fetchUserProfile, getVisitorId, markInboxRead } from "./api"
+import Avatar from "./Avatar"
 import { entryIcon, entryText } from "./InboxPanel"
 import { flagEmoji } from "./profile"
 import { navigate } from "./router"
@@ -42,6 +43,9 @@ export default function MessagesPage({
   const [conversations, setConversations] = useState<
     Array<{ slug: string; withName: string; createdAt: number }>
   >([])
+  /** 发起者头像（2026-12-01 用户要求）：收件箱条目本身不带头像，按 fromId
+   * 去重拉全局档案补齐；拉不到（注销/网络）退回首字母色块。 */
+  const [avatars, setAvatars] = useState<Record<string, string | undefined>>({})
 
   const refresh = useCallback(async () => {
     const data = await fetchInbox(getVisitorId())
@@ -50,6 +54,21 @@ export default function MessagesPage({
       setConversations(data.conversations)
     }
   }, [])
+
+  useEffect(() => {
+    if (!entries) return
+    const ids = [...new Set(entries.filter((e) => e.fromId).map((e) => e.fromId as string))]
+    if (ids.length === 0) return
+    let cancelled = false
+    void Promise.all(
+      ids.map(async (id) => [id, (await fetchUserProfile(id))?.avatar] as const),
+    ).then((list) => {
+      if (!cancelled) setAvatars(Object.fromEntries(list))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [entries])
 
   useEffect(() => {
     void refresh()
@@ -102,9 +121,20 @@ export default function MessagesPage({
             const action = rowAction(entry)
             const inner = (
               <>
-                <span className="inbox-kind" aria-hidden="true">
-                  {entryIcon(entry.kind)}
-                </span>
+                {/* 用户发的（打招呼/送礼/心动/访客/邀请等带 fromId）左侧显示
+                    头像；纯系统消息（如房间即将关闭）保留类型符号不带头像 */}
+                {entry.fromId ? (
+                  <Avatar
+                    avatar={avatars[entry.fromId]}
+                    seed={entry.fromId}
+                    label={entry.name || "?"}
+                    size={36}
+                  />
+                ) : (
+                  <span className="inbox-kind" aria-hidden="true">
+                    {entryIcon(entry.kind)}
+                  </span>
+                )}
                 <div className="inbox-main">
                   <span className="inbox-text">{entryText(language, entry)}</span>
                   {entry.kind === "greet" && entry.greetText && (

@@ -389,9 +389,10 @@ export default function ProfileHome({
             ‹
           </button>
         )}
-        {/* 头部排版（阶段 18）：左头像、右上方昵称+国旗、下方性别/语言徽章（收进白卡） */}
+        {/* 头部排版（阶段 18）：左头像、右上方昵称+国旗、下方性别/语言徽章（收进白卡）；
+            overlay 形态加 --dock：上滑接近顶部时吸顶铺白（2026-12-01） */}
         {!hideHeader && (
-          <div className="profile-head profile-head--split">
+          <div className={"profile-head profile-head--split" + (embedded ? "" : " profile-head--dock")}>
             <Avatar
               avatar={merged.avatar}
               seed={merged.userId}

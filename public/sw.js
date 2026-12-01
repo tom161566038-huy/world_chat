@@ -39,8 +39,10 @@
 //      草稿）+ 帖子配图网格 + 房间列表撤自建房间标题与装桌面提示（迁入设置）；
 // v39：动态帖子头部改头像行（圆形头像 + 左下角国旗角标 + 名字 + 国旗居中）；
 // v40：铃铛未读只留红色 (xx)（看过消息页清零），删叠加的 +xx 闪烁提示；
-// v41：动态头像行名字垂直居中（.link margin-top 压低问题）
-const CACHE = "worldchat-shell-v41"
+// v41：动态头像行名字垂直居中（.link margin-top 压低问题）；
+// v42：全站顶栏吸顶（左返回/中标题/右按钮统一规格）+ 消息行用户头像 +
+//      主页背景墙去虚化改很淡原图 + 返回钮钉视口顶 + 用户面板吸顶铺白
+const CACHE = "worldchat-shell-v42"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

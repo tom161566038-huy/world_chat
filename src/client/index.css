@@ -157,6 +157,22 @@ h1 {
   margin: 0;
 }
 
+/* 顶栏吸顶（2026-12-01 用户要求）：大厅 tab / 文档页顶栏固定在视口顶部，
+   内容从其下方滚过不再顶走标题。负外边距吃掉 .setup 的内边距通栏铺底，
+   再用内边距还原左右留白与安全区，吸顶后视觉是一条完整顶栏 */
+.setup > .page-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin:
+    calc(-32px - env(safe-area-inset-top)) calc(-1 * max(20px, env(safe-area-inset-right)))
+    0 calc(-1 * max(20px, env(safe-area-inset-left)));
+  padding:
+    calc(8px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    8px max(20px, env(safe-area-inset-left));
+  background: var(--bg);
+}
+
 /* 顶栏「离开」按钮：永远单行且不被挤压（人数徽章出现后也不换行），
    空间不够时由 .chat-title 省略号消化 */
 .chat-header > .link {
@@ -1532,17 +1548,18 @@ h1 {
 }
 
 .profile-back {
-  /* sticky（2026-12-01）：永远可见，内容顶到 12px 处即吸顶；
-     负下边距不占布局高度，观感与原悬浮一致 */
-  position: sticky;
-  top: 12px;
-  margin-left: -8px;
-  margin-bottom: -34px;
+  /* fixed（2026-12-01 用户要求）：钉在页面（视口）顶部左上角，不随内容
+     滚动也不可拖动；overlay 根节点无 transform，fixed 即视口定位。
+     白底描边加深投影，压在很淡的背景墙上也清晰 */
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 12px;
+  margin: 0;
   width: 34px;
   height: 34px;
-  border: none;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  background: rgba(255, 255, 255, 0.92);
   color: var(--ink);
   font-size: 20px;
   line-height: 1;
@@ -1550,17 +1567,31 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   transition: background 0.15s ease;
 }
 
 .profile-back:hover {
-  background: color-mix(in srgb, var(--ink) 20%, transparent);
+  background: #fff;
 }
 
 .profile-home-inner .profile-head {
   gap: 16px;
   margin-bottom: 8px;
+}
+
+/* 用户面板吸顶（2026-12-01 用户要求）：内容上滑、头像行接近顶部时吸在
+   视口顶端并铺白底（与白卡同色）。负外边距吃掉白卡内边距让白底铺到卡缘；
+   上沿同时盖过返回钮预留高度，吸顶后返回钮浮在其上方 */
+.profile-home-inner--back .profile-head--dock {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  margin: -60px -24px 12px;
+  padding: 60px 24px 12px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
 }
 
 .profile-name-lg {
@@ -2153,12 +2184,11 @@ select,
 .profile-hero-bg {
   width: 100%;
   height: 100%;
-  /* 取头像中间部分：cover 居中裁切后再放大 1.35 倍，只留中段构图；
-     虚化半径同步加大保氛围 */
+  /* 很淡的具体图片（2026-12-01 用户要求）：不再虚化放大，原图 cover 居中
+     裁切 + 低透明度，氛围靠下面的渐隐白纱 */
   object-fit: cover;
   object-position: center;
-  transform: scale(1.35);
-  filter: blur(14px) saturate(1.05);
+  opacity: 0.18;
 }
 
 .profile-hero-tint {
@@ -2590,6 +2620,11 @@ svg.gender-sym {
 }
 
 .inbox-kind {
+  flex: none;
+}
+
+/* 消息行用户头像（2026-12-01）：36px 圆，不随长名字挤压 */
+.inbox-row .avatar {
   flex: none;
 }
 
@@ -3362,7 +3397,8 @@ svg.gender-sym {
 
 .feed-pen-btn {
   position: absolute;
-  right: 0;
+  /* 吸顶栏通栏铺底后，右缘留白与 .setup 一致（2026-12-01 顶栏吸顶） */
+  right: max(20px, env(safe-area-inset-right));
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -3382,14 +3418,36 @@ svg.gender-sym {
   border-color: var(--ink-muted);
 }
 
-/* 动态发布页（2026-12-01）：/compose 二级页 */
+/* 动态发布页（2026-12-01）：/compose 二级页；顶栏吸顶 + 三栏规格
+   （左关闭 / 中标题 / 右发布，2026-12-01 用户要求统一顶栏） */
 .compose-top {
-  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  margin:
+    calc(-32px - env(safe-area-inset-top)) calc(-1 * max(20px, env(safe-area-inset-right)))
+    0 calc(-1 * max(20px, env(safe-area-inset-left)));
+  padding:
+    calc(8px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    8px max(20px, env(safe-area-inset-left));
+  background: var(--bg);
+}
+
+.compose-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-align: center;
 }
 
 .compose-close {
+  justify-self: start;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3406,6 +3464,7 @@ svg.gender-sym {
 }
 
 .compose-publish {
+  justify-self: end;
   padding: 8px 20px;
   border: none;
   border-radius: var(--radius-s);
@@ -3992,6 +4051,15 @@ svg.gender-sym {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
+  /* 吸顶（2026-12-01）：星币/铃铛不随内容滚走；我的页顶部有 hero 墙，
+     用毛玻璃半透明底而不是实色，压在墙上也不突兀 */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 8px 0;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .me-stars {
@@ -4144,7 +4212,19 @@ svg.gender-sym {
 }
 
 .msg-page .msg-top {
+  /* 二级页顶栏吸顶（2026-12-01）：与大厅 .page-top 同规格——固定视口顶部、
+     通栏铺底；返回 ‹ 左、标题中、右侧占位 */
+  position: sticky;
+  top: 0;
+  z-index: 20;
   margin-bottom: 0;
+  margin-top: calc(-32px - env(safe-area-inset-top));
+  margin-left: calc(-1 * max(20px, env(safe-area-inset-left)));
+  margin-right: calc(-1 * max(20px, env(safe-area-inset-right)));
+  padding:
+    calc(8px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    8px max(20px, env(safe-area-inset-left));
+  background: var(--bg);
 }
 
 .msg-page .msg-body {
