@@ -3,8 +3,9 @@
  * 点击跳全屏消息页（/inbox 路由，MessagesPage）。原弹层面板已迁到
  * MessagesPage——铃铛不再弹框。30 秒轮询维持角标新鲜；聊天页收到
  * visit/liked_you/match 推送时由父组件递增 ping 触发即时刷新。
+ * 未读只显示一个红色 (xx)：打开消息页看过即清零（服务端水位），
+ * 之后来的新消息再重新显示——不再叠加「+xx」闪烁提示（2026-12-01 用户要求）。
  */
-import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import type { InboxEntry } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
@@ -13,21 +14,8 @@ import { goldStars } from "./star"
 import { useUnreadCount } from "./TabBar"
 import { t } from "./i18n"
 
-/**
- * 铃铛按钮：未读数 > 0 时右侧显示 (xx)；轮询发现新增时再短暂显示 +xx
- * （红色）——进消息页已读后归零重来。
- */
+/** 铃铛按钮：未读数 > 0 时右侧显示红色 (xx)，看过即清零。 */
 function EnvelopeButton({ language, unread }: { language: LanguageCode; unread: number }) {
-  const [flash, setFlash] = useState(0)
-  const prev = useRef(unread)
-  useEffect(() => {
-    const before = prev.current
-    prev.current = unread
-    if (unread <= before) return
-    setFlash(unread - before)
-    const timer = setTimeout(() => setFlash(0), 6000)
-    return () => clearTimeout(timer)
-  }, [unread])
   return (
     <button
       className="inbox-btn toggle invite"
@@ -36,7 +24,6 @@ function EnvelopeButton({ language, unread }: { language: LanguageCode; unread: 
     >
       🔔
       {unread > 0 && <span className="inbox-count">({unread > 99 ? "99+" : unread})</span>}
-      {flash > 0 && <span className="inbox-new">+{flash > 99 ? "99" : flash}</span>}
     </button>
   )
 }

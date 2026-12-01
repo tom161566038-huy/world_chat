@@ -2542,21 +2542,12 @@ svg.gender-sym {
   line-height: 1;
 }
 
-/* 未读数 (xx)：铃铛右侧红色计数（2026-12-01 由圆形角标改为文字计数） */
+/* 未读数 (xx)：铃铛右侧红色计数——看过消息页即清零，之后新消息重新显示 */
 .inbox-count {
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
   color: #d6336c;
-}
-
-/* 新增提示 +xx：轮询发现新通知时短暂出现（6 秒后消失），更亮的红 */
-.inbox-new {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  color: #e5484d;
-  animation: wc-pop-in 0.2s ease;
 }
 
 .inbox-panel {
@@ -2921,7 +2912,6 @@ svg.gender-sym {
 @media (prefers-reduced-motion: reduce) {
   .photo-cell,
   .aim-block p,
-  .inbox-new,
   .inbox-panel {
     animation: none;
   }

@@ -37,8 +37,9 @@
 // v38：性别符号 SVG 化（档案行/主页徽章几何居中）+ 房间 tab 单房子图标 +
 //      筛选弹层重置/完成中线对齐 + 动态发布页 /compose（笔形入口、配图、话题、
 //      草稿）+ 帖子配图网格 + 房间列表撤自建房间标题与装桌面提示（迁入设置）；
-// v39：动态帖子头部改头像行（圆形头像 + 左下角国旗角标 + 名字 + 国旗居中）
-const CACHE = "worldchat-shell-v39"
+// v39：动态帖子头部改头像行（圆形头像 + 左下角国旗角标 + 名字 + 国旗居中）；
+// v40：铃铛未读只留红色 (xx)（看过消息页清零），删叠加的 +xx 闪烁提示
+const CACHE = "worldchat-shell-v40"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]
