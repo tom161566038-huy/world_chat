@@ -255,14 +255,17 @@ h1 {
 .footer-links {
   margin-top: 32px;
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   align-items: center;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
 .footer-links a {
   color: var(--accent);
+  /* 链接文字不内部断行：窄屏时整条链接折行，永不把词拆成两半 */
+  white-space: nowrap;
 }
 
 /* 房间列表行：进入按钮 + 复制分享链接（侧钮与长条卡中线对齐，不再被拉满高） */
