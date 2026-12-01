@@ -14,7 +14,7 @@ import InstallHint from "./InstallHint"
 import { CREATE_ROOM_FEE } from "../shared/wallet"
 import { roomMeta, t } from "./i18n"
 import { ThemePicker } from "./roomThemes"
-import { displayNameOf, flagEmoji } from "./profile"
+import { displayNameOf } from "./profile"
 import RoomFoot, { closesLabel, useNowTick } from "./RoomFoot"
 import { DONATE_CN_URL, DONATE_INTL_URL } from "./links"
 import { roomLink } from "./router"
@@ -197,13 +197,7 @@ export default function Rooms({
       <div className="page-top page-top--center">
         <h1>{t(lang, "tabRooms")}</h1>
       </div>
-      <p className="subtitle">
-        {t(lang, "helloRooms", { name: displayNameOf(profile) })}
-        {/* 国旗识别不到就不显示，不用占位旗 */}
-        {flagEmoji(profile.countryCode) && (
-          <span className="flag"> {flagEmoji(profile.countryCode)}</span>
-        )}
-      </p>
+      <p className="subtitle">{t(lang, "helloRooms", { name: displayNameOf(profile) })}</p>
       {loadFailed && <p className="load-error">{t(lang, "errLoadRooms")}</p>}
 
       {/* 创建房间（2026-12-01 移到顶部，收费 10✦）：标题+话题+时长+主题 */}
