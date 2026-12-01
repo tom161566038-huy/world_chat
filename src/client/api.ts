@@ -7,6 +7,7 @@ import type { CreateRoomInput, RoomApiErrorCode, RoomsListResponse } from "../sh
 import type { UserStats } from "../shared/achievements"
 import type {
   BuddiesResponse,
+  DiscoverUser,
   FeedPost,
   FeedResponse,
   GiftRecord,
@@ -352,6 +353,21 @@ export async function fetchLikedYou(visitorId: string): Promise<LikedYouEntry[] 
     if (!res.ok) return null
     const body = (await res.json()) as { likers?: LikedYouEntry[] }
     return Array.isArray(body.likers) ? body.likers : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * GET /api/discover：全站用户列表（阶段 25，updatedAt 降序 ≤200 条脱敏快照）。
+ * 失败返回 null（UI 提示重试）。
+ */
+export async function fetchDiscover(): Promise<DiscoverUser[] | null> {
+  try {
+    const res = await fetch("/api/discover")
+    if (!res.ok) return null
+    const body = (await res.json()) as { users?: DiscoverUser[] }
+    return Array.isArray(body.users) ? body.users : null
   } catch {
     return null
   }

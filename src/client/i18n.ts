@@ -321,6 +321,22 @@ interface Strings {
   errDailyLimit: string
   errGreetAnswered: string
   errAlreadyFollowing: string
+  // 全站用户列表 + 走马灯（阶段 25）
+  discoverTitle: string
+  filterAll: string
+  filterGender: string
+  filterCountry: string
+  filterAge: string
+  ageRange1317: string
+  ageRange1824: string
+  ageRange2534: string
+  ageRange3549: string
+  ageRange50p: string
+  searchPlaceholder: string
+  discoverEmpty: string
+  discoverLoadFailed: string
+  greetDefaultText: string
+  discoverGreetHint: string
   // 我的页 HelloTalk 风改版（阶段 22）
   meFollowingCount: string // {count}
   meFollowersCount: string // {count}
@@ -596,6 +612,21 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "今天的发帖数用完了（每天 5 帖），明天再来",
     errGreetAnswered: "这条招呼已经回应过了",
     errAlreadyFollowing: "已经关注过 TA 了",
+    discoverTitle: "搭子",
+    filterAll: "全部",
+    filterGender: "性别",
+    filterCountry: "国家/地区",
+    filterAge: "年龄",
+    ageRange1317: "13-17 岁",
+    ageRange1824: "18-24 岁",
+    ageRange2534: "25-34 岁",
+    ageRange3549: "35-49 岁",
+    ageRange50p: "50 岁以上",
+    searchPlaceholder: "输入昵称或 ID 精确查找",
+    discoverEmpty: "没有符合条件的用户。",
+    discoverLoadFailed: "列表没拉到。",
+    greetDefaultText: "你好，交个朋友吧！",
+    discoverGreetHint: "打招呼花 5 ✦，对方回应后开私聊房",
     meFollowingCount: "{count} 正在关注",
     meFollowersCount: "{count} 粉丝",
     meStatStreak: "连续登录天数",
@@ -892,6 +923,21 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "You've used up today's posts (5 per day) — come back tomorrow",
     errGreetAnswered: "This greeting was already answered",
     errAlreadyFollowing: "You already follow them",
+    discoverTitle: "Buddies",
+    filterAll: "All",
+    filterGender: "Gender",
+    filterCountry: "Country",
+    filterAge: "Age",
+    ageRange1317: "13-17",
+    ageRange1824: "18-24",
+    ageRange2534: "25-34",
+    ageRange3549: "35-49",
+    ageRange50p: "50+",
+    searchPlaceholder: "Search exact name or ID",
+    discoverEmpty: "No users match these filters.",
+    discoverLoadFailed: "Couldn't load the list.",
+    greetDefaultText: "Hi, let's be friends!",
+    discoverGreetHint: "Saying hi costs 5 ✦ — when they reply, a private room opens",
     meFollowingCount: "{count} following",
     meFollowersCount: "{count} followers",
     meStatStreak: "Login streak",
@@ -1189,6 +1235,21 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "今日の投稿枠（5 件）を使い切りました。また明日",
     errGreetAnswered: "このあいさつはすでに返信済みです",
     errAlreadyFollowing: "すでにフォローしています",
+    discoverTitle: "相棒",
+    filterAll: "すべて",
+    filterGender: "性別",
+    filterCountry: "国・地域",
+    filterAge: "年齢",
+    ageRange1317: "13-17 歳",
+    ageRange1824: "18-24 歳",
+    ageRange2534: "25-34 歳",
+    ageRange3549: "35-49 歳",
+    ageRange50p: "50 歳以上",
+    searchPlaceholder: "ニックネームまたは ID で検索",
+    discoverEmpty: "条件に合うユーザーがいません。",
+    discoverLoadFailed: "リストを読み込めませんでした。",
+    greetDefaultText: "はじめまして、友達になりましょう！",
+    discoverGreetHint: "あいさつは 5 ✦。返信があればチャットルームが開きます",
     meFollowingCount: "{count} フォロー中",
     meFollowersCount: "{count} フォロワー",
     meStatStreak: "連続ログイン日数",
@@ -1485,6 +1546,21 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "Has agotado las publicaciones de hoy (5 al día); vuelve mañana",
     errGreetAnswered: "Este saludo ya fue respondido",
     errAlreadyFollowing: "Ya lo sigues",
+    discoverTitle: "Compañeros",
+    filterAll: "Todos",
+    filterGender: "Género",
+    filterCountry: "País",
+    filterAge: "Edad",
+    ageRange1317: "13-17 años",
+    ageRange1824: "18-24 años",
+    ageRange2534: "25-34 años",
+    ageRange3549: "35-49 años",
+    ageRange50p: "50+",
+    searchPlaceholder: "Busca nombre exacto o ID",
+    discoverEmpty: "Ningún usuario coincide con los filtros.",
+    discoverLoadFailed: "No se pudo cargar la lista.",
+    greetDefaultText: "¡Hola, seamos amigos!",
+    discoverGreetHint: "Saludar cuesta 5 ✦; si responde, se abre un chat privado",
     meFollowingCount: "{count} siguiendo",
     meFollowersCount: "{count} seguidores",
     meStatStreak: "Días seguidos conectado",
@@ -1781,6 +1857,21 @@ const STRINGS: Record<string, Strings> = {
     errDailyLimit: "Vous avez épuisé vos publications du jour (5 par jour) — à demain",
     errGreetAnswered: "Ce bonjour a déjà reçu une réponse",
     errAlreadyFollowing: "Vous vous êtes déjà abonné à cette personne",
+    discoverTitle: "Copains",
+    filterAll: "Tous",
+    filterGender: "Genre",
+    filterCountry: "Pays",
+    filterAge: "Âge",
+    ageRange1317: "13-17 ans",
+    ageRange1824: "18-24 ans",
+    ageRange2534: "25-34 ans",
+    ageRange3549: "35-49 ans",
+    ageRange50p: "50+",
+    searchPlaceholder: "Rechercher un nom exact ou un ID",
+    discoverEmpty: "Aucun utilisateur ne correspond aux filtres.",
+    discoverLoadFailed: "Impossible de charger la liste.",
+    greetDefaultText: "Salut, devenons amis !",
+    discoverGreetHint: "Dire bonjour coûte 5 ✦ ; s'il répond, un salon privé s'ouvre",
     meFollowingCount: "{count} abonnements",
     meFollowersCount: "{count} abonnés",
     meStatStreak: "Jours de connexion",

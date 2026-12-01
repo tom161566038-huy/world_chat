@@ -22,6 +22,8 @@ import type { UserStats } from "../../shared/achievements"
 import { BUILTIN_ROOM_IDS } from "../../shared/rooms"
 import type {
   BuddiesResponse,
+  DiscoverResponse,
+  DiscoverUser,
   FeedPost,
   FeedResponse,
   FollowEntry,
@@ -319,6 +321,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
     // 「心动你的人」实名列表（2026-12-01）：收件箱 liked_you 按发起者去重
     if (request.method === "GET" && url.pathname === "/liked-you") {
       return this.likedYou(url.searchParams.get("visitorId") ?? "")
+    }
+    // 全站用户列表（阶段 25）：搭子页筛选 + 搜索的数据源，公开只读
+    if (request.method === "GET" && url.pathname === "/discover") {
+      return this.discover(url.searchParams.get("limit") ?? "")
     }
     if (request.method === "POST" && url.pathname === "/inbox-read") {
       return this.markInboxRead(request)
@@ -1419,6 +1425,33 @@ export class RoomDirectoryDurableObject implements DurableObject {
       following: await toEntries(`${FING_PREFIX}${me}:`),
       fans: await toEntries(`${FER_PREFIX}${me}:`),
     }
+    return json(response)
+  }
+
+  /**
+   * GET /discover：全站用户列表（阶段 25）。全局档案键全量扫一遍
+   * （目录 DO 单实例，量级 = 注册过档案的用户数，一次 list 可承受），
+   * displayName 非空的按 updatedAt 降序取前 limit（默认/上限 200）。
+   * 脱敏：绝不回传头像 dataURL（avatar 仅预设色时带，其余客户端 seed 色块）；
+   * bio 裁 120 字快照。
+   */
+  private async discover(limitRaw: string): Promise<Response> {
+    const parsed = Number.parseInt(limitRaw, 10)
+    const limit = Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, 200) : 200
+    const profiles = await this.state.storage.list<GlobalProfile>({ prefix: USER_PREFIX })
+    const sorted = [...profiles.values()]
+      .filter((profile) => profile.displayName.length > 0)
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+    const users: DiscoverUser[] = sorted.slice(0, limit).map((profile) => ({
+      userId: profile.visitorId,
+      name: profile.displayName,
+      ...(profile.countryCode ? { countryCode: profile.countryCode } : {}),
+      ...(profile.gender ? { gender: profile.gender } : {}),
+      ...(typeof profile.age === "number" ? { age: profile.age } : {}),
+      ...(profile.bio ? { bio: profile.bio.slice(0, 120) } : {}),
+      ...(profile.avatar && isPresetAvatarColor(profile.avatar) ? { avatar: profile.avatar } : {}),
+    }))
+    const response: DiscoverResponse = { users }
     return json(response)
   }
 

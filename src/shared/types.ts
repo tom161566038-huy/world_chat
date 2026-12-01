@@ -223,6 +223,26 @@ export interface InboxResponse {
   conversations: MatchConversation[]
 }
 
+/**
+ * 全站用户列表条目（阶段 25，GET /discover）：脱敏快照——绝不回传头像
+ * dataURL（avatar 仅预设色时带，否则客户端按 seed 色块渲染）；bio 裁
+ * 120 字快照防长简介撑爆列表。
+ */
+export interface DiscoverUser {
+  userId: string
+  name: string
+  countryCode?: string
+  gender?: string
+  age?: number
+  bio?: string
+  avatar?: string
+}
+
+/** GET /api/discover 的响应：按档案 updatedAt 降序，最多 limit 条。 */
+export interface DiscoverResponse {
+  users: DiscoverUser[]
+}
+
 /** AI 场景房的伙伴人设（阶段 15）：senderName 展示用，systemPrompt 为英文人设。 */
 export interface RoomAi {
   senderName: string

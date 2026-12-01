@@ -41,7 +41,8 @@ function entryIcon(kind: InboxEntry["kind"]): string {
   return "👀"
 }
 
-function entryText(language: LanguageCode, entry: InboxEntry): string {
+/** 收件箱条目的一句话文案（阶段 25 起导出：顶部走马灯 PushTicker 复用）。 */
+export function entryText(language: LanguageCode, entry: InboxEntry): string {
   if (entry.kind === "visit") return t(language, "inboxVisit", { name: entry.name })
   // 2026-12-01 起心动实名；历史匿名条目（无名字）仍走旧文案
   if (entry.kind === "liked_you") {

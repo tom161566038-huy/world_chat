@@ -836,3 +836,35 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       描述、空槽改描述 400、超 60 字裁切、HTML 清洗、删槽、deleteMe
       全清。
 
+
+## 阶段 25：搭子页 = 全站用户列表 + 全站顶部走马灯推送（已完成 2026-12-01）
+
+- [x] 目录 DO `GET /discover`：`storage.list` user: 前缀全量 → displayName
+      非空（清洗兜底「无名氏」保证非空）→ updatedAt 降序 → limit（默认/
+      cap 200）；脱敏 DiscoverUser——绝不回传头像 dataURL（仅预设色带
+      avatar），bio 裁 120 字快照
+- [x] 共享类型 `DiscoverUser` / `DiscoverResponse`（src/shared/types.ts）；
+      Worker `GET /api/discover` 公开只读转发；api.ts `fetchDiscover()`
+- [x] `DiscoverPage.tsx`（♡ tab 新内容）：顶部标题 + 筛选区（性别/
+      国家 COUNTRY_CODES×regionName/年龄段五档）+ 精确搜索（昵称或
+      visitorId 全等）+ 用户列表（过滤自己）；行 = 56px 头像 + 左下国旗
+      角标 + 昵称 + 性别符号（♂蓝/♀粉，other/private/缺省不显示）+
+      两行截断 bio + 「打招呼」直发（默认问候语 greetDefaultText，5✦，
+      不弹输入框；行内提示 greetSent/余额不足/filtered；成功本地置灰）；
+      行其余部位开 profileTarget overlay。BuddiesPage.tsx 组件保留无入口
+- [x] `PushTicker.tsx`：全站顶部走马灯浮层——自轮询 inbox 30s，首拉只
+      记基线（localStorage，不回放历史），新条目逐条入队，CSS
+      ticker-rtl 8s linear 单次滚过即消失（onAnimationEnd 出队 + 8.5s
+      兜底）；z-60 盖弹层(50)低于照片查看器(90)，pointer-events none；
+      App tab-shell 与房间分支各挂一次（Landing 不挂），Chat.tsx 零改动；
+      InboxPanel `entryText` export 复用
+- [x] i18n 16 键 ×5（discoverTitle/filter×4/ageRange×5/searchPlaceholder/
+      discoverEmpty/discoverLoadFailed/greetDefaultText/discoverGreetHint）；
+      CSS 追加 `.discover-*`/`.gender-sym--male|female`/`.push-ticker`/
+      `ticker-rtl`；sw.js v15 → v16
+- [x] 验证：npm run build 通过；:8790 Python 冒烟——3 个不同
+      gender/age/country 档案按 updatedAt 降序出现在 /api/discover、
+      无 dataURL、bio 裁 120、limit=1/99999 生效且 cap 200、空昵称不出现
+      （清洗兜底「无名氏」故列表无空名条目）、0 余额 greet 409
+      insufficient_balance 回归通过。浏览器手测（筛选/搜索/走马灯滚入）
+      待审阅回归。

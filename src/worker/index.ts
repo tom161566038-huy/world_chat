@@ -659,6 +659,13 @@ export default {
         `https://directory/liked-you?visitorId=${encodeURIComponent(uuidQuery)}`,
       )
     }
+    // 全站用户列表（阶段 25）：搭子页数据源，公开只读（无需 visitorId）
+    if (url.pathname === "/api/discover" && request.method === "GET") {
+      const limit = url.searchParams.get("limit") ?? ""
+      return directoryStub(env).fetch(
+        `https://directory/discover${limit ? `?limit=${encodeURIComponent(limit)}` : ""}`,
+      )
+    }
     if (url.pathname === "/api/rel" && request.method === "GET") {
       const target = url.searchParams.get("target") ?? ""
       if (!isValidVisitorId(uuidQuery) || !isValidVisitorId(target)) {

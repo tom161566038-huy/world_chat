@@ -1,0 +1,235 @@
+/**
+ * 搭子 tab（阶段 25）：全站用户列表——顶部筛选项（性别/国家/年龄）+
+ * 精确搜索框（昵称全等或 visitorId 全等），下方用户列表。
+ * 列表行：左圆形大头像（左下角国旗角标）、昵称 + 性别符号（♂蓝/♀粉，
+ * other/private/缺省不显示）、两行截断的简介，右侧「打招呼」按钮点按
+ * 直接发送（花 5✦ 默认问候语，不弹输入框），行内其余部位点开对方主页
+ * （App 层 profileTarget overlay）。
+ * 骨架与 BuddiesPage 同构（顶部标题 + 筛选区 + 用户列表）——将来
+ * 关注/粉丝页按同一模板复用，按页面控制控件可见性。
+ */
+import { useCallback, useEffect, useMemo, useState } from "react"
+import type { DiscoverUser, LanguageCode, Profile } from "../shared/types"
+import { COUNTRY_CODES, displayNameOf, flagEmoji, regionName } from "./profile"
+import { fetchDiscover, getVisitorId, sendGreet } from "./api"
+import Avatar from "./Avatar"
+import { t } from "./i18n"
+
+interface DiscoverPageProps {
+  profile: Profile
+  /** 点行开对方主页（App 层的 overlay，displayName 用列表快照兜底）。 */
+  onOpenProfile: (member: { userId: string; displayName: string; countryCode?: string }) => void
+}
+
+/** 年龄段筛选：value 与 i18n 键一一对应（"" = 不限）。 */
+const AGE_RANGES = ["1317", "1824", "2534", "3549", "50p"] as const
+type AgeRange = (typeof AGE_RANGES)[number]
+
+function inAgeRange(age: number | undefined, range: AgeRange): boolean {
+  if (typeof age !== "number") return false
+  if (range === "1317") return age >= 13 && age <= 17
+  if (range === "1824") return age >= 18 && age <= 24
+  if (range === "2534") return age >= 25 && age <= 34
+  if (range === "3549") return age >= 35 && age <= 49
+  return age >= 50
+}
+
+function DiscoverRow({
+  language,
+  user,
+  greeted,
+  busy,
+  note,
+  onGreet,
+  onOpenProfile,
+}: {
+  language: LanguageCode
+  user: DiscoverUser
+  greeted: boolean
+  busy: boolean
+  note: string
+  onGreet: (user: DiscoverUser) => void
+  onOpenProfile: DiscoverPageProps["onOpenProfile"]
+}) {
+  const flag = flagEmoji(user.countryCode)
+  const genderSym = user.gender === "male" ? "♂" : user.gender === "female" ? "♀" : ""
+  return (
+    <div className="discover-row">
+      <button
+        type="button"
+        className="discover-main"
+        onClick={() =>
+          onOpenProfile({
+            userId: user.userId,
+            displayName: user.name,
+            ...(user.countryCode ? { countryCode: user.countryCode } : {}),
+          })
+        }
+      >
+        <span className="discover-ava">
+          <Avatar avatar={user.avatar} seed={user.userId} label={user.name} size={56} />
+          {flag ? (
+            <span className="discover-flag" aria-hidden="true">
+              {flag}
+            </span>
+          ) : null}
+        </span>
+        <span className="discover-info">
+          <span className="discover-name">
+            <span>{user.name}</span>
+            {genderSym ? (
+              <span className={`gender-sym gender-sym--${user.gender}`}>{genderSym}</span>
+            ) : null}
+          </span>
+          {user.bio ? <span className="discover-bio">{user.bio}</span> : null}
+        </span>
+      </button>
+      <button
+        type="button"
+        className="discover-greet"
+        disabled={greeted || busy}
+        onClick={() => onGreet(user)}
+      >
+        {t(language, "actionGreet")}
+      </button>
+      {note ? <span className="discover-note">{note}</span> : null}
+    </div>
+  )
+}
+
+export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPageProps) {
+  const lang: LanguageCode = profile.language
+  const myId = getVisitorId()
+  /** null = 还没拉到（含失败），拉到后一定有数组（可能为空）。 */
+  const [users, setUsers] = useState<DiscoverUser[] | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [gender, setGender] = useState("")
+  const [country, setCountry] = useState("")
+  const [ageRange, setAgeRange] = useState<"" | AgeRange>("")
+  const [search, setSearch] = useState("")
+  /** 已打过招呼的 userId（本地记忆，成功后按钮置灰）。 */
+  const [greeted, setGreeted] = useState<Set<string>>(new Set())
+  /** 行内提示（userId → 文案）：成功 greetSent / 失败给原因。 */
+  const [notes, setNotes] = useState<Record<string, string>>({})
+  const [busyId, setBusyId] = useState("")
+
+  const load = useCallback(async () => {
+    setLoadFailed(false)
+    const result = await fetchDiscover()
+    if (result) setUsers(result)
+    else setLoadFailed(true)
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const filtered = useMemo(() => {
+    if (!users) return []
+    const query = search.trim()
+    return users.filter(
+      (user) =>
+        user.userId !== myId &&
+        (!gender || user.gender === gender) &&
+        (!country || user.countryCode === country) &&
+        (ageRange === "" || inAgeRange(user.age, ageRange)) &&
+        (!query || user.name === query || user.userId === query),
+    )
+  }, [users, myId, gender, country, ageRange, search])
+
+  async function greet(user: DiscoverUser): Promise<void> {
+    if (busyId) return
+    setBusyId(user.userId)
+    const result = await sendGreet(user.userId, t(lang, "greetDefaultText"), {
+      name: displayNameOf(profile),
+      ...(profile.countryCode ? { countryCode: profile.countryCode } : {}),
+    })
+    setBusyId("")
+    if (result.ok) {
+      setGreeted((prev) => new Set(prev).add(user.userId))
+      setNotes((prev) => ({ ...prev, [user.userId]: t(lang, "greetSent") }))
+    } else {
+      setNotes((prev) => ({
+        ...prev,
+        [user.userId]:
+          result.code === "insufficient_balance"
+            ? t(lang, "errInsufficientBalance")
+            : result.code === "filtered"
+              ? t(lang, "errFiltered")
+              : t(lang, "errFallback"),
+      }))
+    }
+  }
+
+  return (
+    <main className="setup">
+      <div className="page-top page-top--center">
+        <h1>{t(lang, "discoverTitle")}</h1>
+      </div>
+      <div className="discover-filters">
+        <select value={gender} onChange={(e) => setGender(e.target.value)} aria-label={t(lang, "filterGender")}>
+          <option value="">
+            {t(lang, "filterGender")}：{t(lang, "filterAll")}
+          </option>
+          <option value="male">{t(lang, "genderMale")}</option>
+          <option value="female">{t(lang, "genderFemale")}</option>
+        </select>
+        <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t(lang, "filterCountry")}>
+          <option value="">
+            {t(lang, "filterCountry")}：{t(lang, "filterAll")}
+          </option>
+          {COUNTRY_CODES.map((code) => (
+            <option key={code} value={code}>
+              {regionName(lang, code)}
+            </option>
+          ))}
+        </select>
+        <select
+          value={ageRange}
+          onChange={(e) => setAgeRange(e.target.value as "" | AgeRange)}
+          aria-label={t(lang, "filterAge")}
+        >
+          <option value="">
+            {t(lang, "filterAge")}：{t(lang, "filterAll")}
+          </option>
+          {AGE_RANGES.map((range) => (
+            <option key={range} value={range}>
+              {t(lang, `ageRange${range}`)}
+            </option>
+          ))}
+        </select>
+        <input
+          className="discover-search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t(lang, "searchPlaceholder")}
+          maxLength={64}
+        />
+      </div>
+      <p className="discover-hint">{t(lang, "discoverGreetHint")}</p>
+      {loadFailed && (
+        <p className="load-error">
+          {t(lang, "discoverLoadFailed")}{" "}
+          <button type="button" className="link" onClick={() => void load()}>
+            {t(lang, "retryBtn")}
+          </button>
+        </p>
+      )}
+      {users !== null && filtered.length === 0 ? (
+        <p className="buddies-empty">{t(lang, "discoverEmpty")}</p>
+      ) : null}
+      {filtered.map((user) => (
+        <DiscoverRow
+          key={user.userId}
+          language={lang}
+          user={user}
+          greeted={greeted.has(user.userId)}
+          busy={busyId === user.userId}
+          note={notes[user.userId] ?? ""}
+          onGreet={(target) => void greet(target)}
+          onOpenProfile={onOpenProfile}
+        />
+      ))}
+    </main>
+  )
+}

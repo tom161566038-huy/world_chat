@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from "react"
 import { BUILTIN_ROOMS } from "../shared/rooms"
 import type { Profile, Room, RoomMemberProfile } from "../shared/types"
 import { deleteMyProfile, fetchCountryCode, getVisitorId, lookupRoom, resetVisitorId } from "./api"
-import BuddiesPage from "./BuddiesPage"
 import Chat from "./Chat"
+import DiscoverPage from "./DiscoverPage"
 import Docs from "./Docs"
 import FeedPage from "./FeedPage"
 import HomePage from "./HomePage"
 import Landing from "./Landing"
 import MePage from "./MePage"
 import ProfileHome from "./ProfileHome"
+import PushTicker from "./PushTicker"
 import Rooms from "./Rooms"
 import Settings from "./Settings"
 import TabBar from "./TabBar"
@@ -202,6 +203,8 @@ export default function App() {
           onProfile={setProfile}
           onOpenSettings={() => setSettingsOpen(true)}
         />
+        {/* 全站顶部走马灯（阶段 25）：聊天页也覆盖，Chat.tsx 零改动 */}
+        <PushTicker language={uiLang} />
         {settingsOpen && profile && (
           <Settings
             profile={profile}
@@ -236,8 +239,9 @@ export default function App() {
         />
       )
     } else if (route.name === "buddies") {
+      // 搭子 tab（阶段 25）：全站用户列表（BuddiesPage 关注/粉丝页撤入口但组件保留）
       page = (
-        <BuddiesPage
+        <DiscoverPage
           profile={profile}
           onOpenProfile={(member) =>
             setProfileTarget({ userId: member.userId, displayName: member.displayName, ...(member.countryCode ? { countryCode: member.countryCode } : {}) })
@@ -266,6 +270,8 @@ export default function App() {
     return (
       <div className="tab-shell">
         {page}
+        {/* 全站顶部走马灯（阶段 25）：大厅所有 tab 覆盖 */}
+        <PushTicker language={uiLang} />
         <TabBar active={route.name} language={uiLang} />
         {/* 大厅侧主页 overlay（阶段 19B）：非自己时带操作条（关注/打招呼/送礼） */}
         {profileTarget && (

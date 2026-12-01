@@ -2825,6 +2825,186 @@ select,
   color: var(--ink-muted);
 }
 
+/* ── 阶段 25：搭子页 = 全站用户列表（筛选 + 精确搜索 + 一键打招呼）── */
+
+/* 筛选区：性别 / 国家 / 年龄三个下拉 + 精确搜索框，窄屏两列折行 */
+.discover-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.discover-search {
+  grid-column: 1 / -1;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.discover-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* 用户行：左大头像（带国旗角标）+ 中昵称/简介 + 右打招呼按钮 */
+.discover-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.discover-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease;
+}
+
+.discover-main:hover {
+  border-color: var(--accent);
+}
+
+/* 头像容器：相对定位给左下角国旗角标 */
+.discover-ava {
+  position: relative;
+  flex: none;
+  line-height: 0;
+}
+
+.discover-flag {
+  position: absolute;
+  left: -4px;
+  bottom: -2px;
+  font-size: 14px;
+  line-height: 1;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9));
+}
+
+.discover-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.discover-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.discover-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 性别符号：♂ 蓝 / ♀ 粉；other/private/缺省不渲染 */
+.gender-sym {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gender-sym--male {
+  color: #3b82f6;
+}
+
+.gender-sym--female {
+  color: #ec4899;
+}
+
+.discover-bio {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 一键打招呼：点按直发（默认问候语），成功后置灰 */
+.discover-greet {
+  flex: none;
+  padding: 6px 12px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.discover-greet:hover {
+  border-color: var(--accent);
+}
+
+.discover-greet:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+  border-color: var(--line);
+}
+
+.discover-note {
+  flex: none;
+  max-width: 120px;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* ── 阶段 25：全站顶部走马灯推送（一次性滚过即消失的浮层）── */
+
+.push-ticker {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 0;
+  right: 0;
+  z-index: 60; /* 盖过 .overlay(50)，低于照片查看器(90) */
+  pointer-events: none;
+  padding: 0 12px;
+}
+
+.push-ticker-inner {
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: ticker-rtl 8s linear forwards;
+}
+
+@keyframes ticker-rtl {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
 /* 动态 tab：发帖框 */
 .feed-composer {
   margin-top: 12px;

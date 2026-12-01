@@ -8,8 +8,9 @@
 // v11：官方房默认背景 + 蓝紫粉渐变洗层 + 房间底部房主卡/活跃成员条；
 // v12：官方房暂不预置背景（功能保留）；房间列表封面改 banner 实图；
 // v14：照片墙描述 + 全屏查看器 + 注销账户全局收敛（仅我的→设置，弹窗确认）；
-// v15：房间列表底行（房主卡/共 N 人/在房成员头像条）
-const CACHE = "worldchat-shell-v15"
+// v15：房间列表底行（房主卡/共 N 人/在房成员头像条）；
+// v16：搭子页改全站用户列表（筛选/搜索/一键打招呼）+ 顶部走马灯推送
+const CACHE = "worldchat-shell-v16"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]
