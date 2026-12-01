@@ -123,9 +123,9 @@ export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPagePro
   /** null = 还没拉到（含失败），拉到后一定有数组（可能为空）。 */
   const [users, setUsers] = useState<DiscoverUser[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [gender, setGender] = useState("")
+  const [gender, setGender] = useState<"" | "male" | "female" | "unknown">("")
   const [country, setCountry] = useState("")
-  const [ageRange, setAgeRange] = useState<"" | AgeRange>("")
+  const [ageRange, setAgeRange] = useState<"" | AgeRange | "unknown">("")
   const [search, setSearch] = useState("")
   /** 已打过招呼的 userId（本地记忆，成功后按钮置灰）。 */
   const [greeted, setGreeted] = useState<Set<string>>(new Set())
@@ -147,14 +147,30 @@ export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPagePro
   const filtered = useMemo(() => {
     if (!users) return []
     const query = search.trim()
-    return users.filter(
-      (user) =>
+    return users.filter((user) => {
+      // 「未知」选项：性别 other/private/缺省、国家缺省、年龄缺省各算未知
+      const genderHit =
+        gender === ""
+          ? true
+          : gender === "unknown"
+            ? user.gender !== "male" && user.gender !== "female"
+            : user.gender === gender
+      const countryHit =
+        country === "" ? true : country === "unknown" ? !user.countryCode : user.countryCode === country
+      const ageHit =
+        ageRange === ""
+          ? true
+          : ageRange === "unknown"
+            ? typeof user.age !== "number"
+            : inAgeRange(user.age, ageRange)
+      return (
         user.userId !== myId &&
-        (!gender || user.gender === gender) &&
-        (!country || user.countryCode === country) &&
-        (ageRange === "" || inAgeRange(user.age, ageRange)) &&
-        (!query || user.name === query || user.userId === query),
-    )
+        genderHit &&
+        countryHit &&
+        ageHit &&
+        (!query || user.name === query || user.userId === query)
+      )
+    })
   }, [users, myId, gender, country, ageRange, search])
 
   async function greet(user: DiscoverUser): Promise<void> {
@@ -187,17 +203,27 @@ export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPagePro
         <h1>{t(lang, "discoverTitle")}</h1>
       </div>
       <div className="discover-filters">
-        <select value={gender} onChange={(e) => setGender(e.target.value)} aria-label={t(lang, "filterGender")}>
+        <select
+          value={gender}
+          onChange={(e) => setGender(e.target.value as "" | "male" | "female" | "unknown")}
+          aria-label={t(lang, "filterGender")}
+        >
           <option value="">
             {t(lang, "filterGender")}：{t(lang, "filterAll")}
           </option>
           <option value="male">{t(lang, "genderMale")}</option>
           <option value="female">{t(lang, "genderFemale")}</option>
+          <option value="unknown">{t(lang, "filterUnknown")}</option>
         </select>
-        <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t(lang, "filterCountry")}>
+        <select
+          value={country}
+          onChange={(e) => setCountry(e.target.value)}
+          aria-label={t(lang, "filterCountry")}
+        >
           <option value="">
             {t(lang, "filterCountry")}：{t(lang, "filterAll")}
           </option>
+          <option value="unknown">{t(lang, "filterUnknown")}</option>
           {COUNTRY_CODES.map((code) => (
             <option key={code} value={code}>
               {regionName(lang, code)}
@@ -206,12 +232,13 @@ export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPagePro
         </select>
         <select
           value={ageRange}
-          onChange={(e) => setAgeRange(e.target.value as "" | AgeRange)}
+          onChange={(e) => setAgeRange(e.target.value as "" | AgeRange | "unknown")}
           aria-label={t(lang, "filterAge")}
         >
           <option value="">
             {t(lang, "filterAge")}：{t(lang, "filterAll")}
           </option>
+          <option value="unknown">{t(lang, "filterUnknown")}</option>
           {AGE_RANGES.map((range) => (
             <option key={range} value={range}>
               {t(lang, `ageRange${range}`)}

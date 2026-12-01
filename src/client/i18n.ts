@@ -323,6 +323,7 @@ interface Strings {
   // 全站用户列表 + 走马灯（阶段 25）
   discoverTitle: string
   filterAll: string
+  filterUnknown: string
   filterGender: string
   filterCountry: string
   filterAge: string
@@ -612,6 +613,7 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "已经关注过 TA 了",
     discoverTitle: "搭子",
     filterAll: "全部",
+    filterUnknown: "未知",
     filterGender: "性别",
     filterCountry: "国家/地区",
     filterAge: "年龄",
@@ -922,6 +924,7 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "You already follow them",
     discoverTitle: "Buddies",
     filterAll: "All",
+    filterUnknown: "Unknown",
     filterGender: "Gender",
     filterCountry: "Country",
     filterAge: "Age",
@@ -1233,6 +1236,7 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "すでにフォローしています",
     discoverTitle: "相棒",
     filterAll: "すべて",
+    filterUnknown: "不明",
     filterGender: "性別",
     filterCountry: "国・地域",
     filterAge: "年齢",
@@ -1543,6 +1547,7 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "Ya lo sigues",
     discoverTitle: "Compañeros",
     filterAll: "Todos",
+    filterUnknown: "Desconocido",
     filterGender: "Género",
     filterCountry: "País",
     filterAge: "Edad",
@@ -1853,6 +1858,7 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "Vous vous êtes déjà abonné à cette personne",
     discoverTitle: "Copains",
     filterAll: "Tous",
+    filterUnknown: "Inconnu",
     filterGender: "Genre",
     filterCountry: "Pays",
     filterAge: "Âge",

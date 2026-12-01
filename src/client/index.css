@@ -2869,6 +2869,18 @@ select,
   margin-top: 16px;
 }
 
+/* 三个筛选下拉：与首页右上角语言切换器同款（胶囊形、同字号同内边距） */
+.discover-filters select {
+  padding: 5px 14px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  color: var(--ink-secondary);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background-color: var(--bg-elevated);
+  cursor: pointer;
+}
+
 .discover-search {
   grid-column: 1 / -1;
   padding: 10px 14px;
@@ -2879,8 +2891,9 @@ select,
   font-size: 16px;
 }
 
+/* 「打招呼花 5✦」提示行：与下方列表拉开一档间距（2026-12-01） */
 .discover-hint {
-  margin: 8px 0 0;
+  margin: 10px 0 18px;
   font-size: 12px;
   color: var(--ink-muted);
 }
@@ -2985,7 +2998,7 @@ select,
 
 .discover-name {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 4px;
   min-width: 0;
   font-size: 14px;
@@ -2997,11 +3010,12 @@ select,
   white-space: nowrap;
 }
 
-/* 性别符号：♂ 蓝 / ♀ 粉；other/private/缺省不渲染 */
+/* 性别符号：♂ 蓝 / ♀ 粉；other/private/缺省不渲染（与昵称基线对齐） */
 .gender-sym {
   flex: none;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1;
 }
 
 .gender-sym--male {
