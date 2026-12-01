@@ -81,7 +81,8 @@ export default function Settings({
 
   /** 照片墙（阶段 18）：6 槽，null = 空。打开时拉一次服务端权威值。 */
   const [photos, setPhotos] = useState<Array<GlobalPhoto | null> | null>(null)
-  const [photoBusy, setPhotoBusy] = useState(false)
+  /** 正在上传/删除的槽（该格图片上转圈）；null = 空闲。 */
+  const [busySlot, setBusySlot] = useState<number | null>(null)
   const [photoError, setPhotoError] = useState(false)
   const photoFileRef = useRef<HTMLInputElement | null>(null)
   const uploadSlotRef = useRef(0)
@@ -108,23 +109,29 @@ export default function Settings({
   async function pickPhotoFile(slot: number, file: File | undefined) {
     if (!file) return
     setPhotoError(false)
-    setPhotoBusy(true)
     const data = await compressImage(file, PHOTO_COMPRESS)
     if (!data) {
-      setPhotoBusy(false)
       setPhotoError(true)
       return
     }
+    // 乐观插入：压缩完先把图摆进格子（上传圈盖在图上），失败再撤掉
+    setPhotos((prev) => {
+      const base = prev ?? Array.from({ length: MAX_PHOTOS }, () => null)
+      const next = [...base]
+      next[slot] = { image: data, updatedAt: Date.now() }
+      return next
+    })
+    setBusySlot(slot)
     const result = await savePhoto(getVisitorId(), slot, data)
-    setPhotoBusy(false)
-    if (result.ok) {
+    setBusySlot(null)
+    if (!result.ok) {
       setPhotos((prev) => {
         const base = prev ?? Array.from({ length: MAX_PHOTOS }, () => null)
+        if (base[slot]?.image !== data) return base
         const next = [...base]
-        next[slot] = { image: data, updatedAt: Date.now() }
+        next[slot] = null
         return next
       })
-    } else {
       setPhotoError(true)
     }
   }
@@ -150,9 +157,9 @@ export default function Settings({
   }
 
   async function removePhoto(slot: number) {
-    setPhotoBusy(true)
+    setBusySlot(slot)
     const result = await savePhoto(getVisitorId(), slot, null)
-    setPhotoBusy(false)
+    setBusySlot(null)
     if (result.ok) {
       setPhotos((prev) => {
         const base = prev ?? Array.from({ length: MAX_PHOTOS }, () => null)
@@ -228,6 +235,10 @@ export default function Settings({
     onClose()
   }
 
+  /** 头像上传中：保存触发且本次是新图（要走 AI 审核）→ 头像上转圈。 */
+  const avatarUploading =
+    saving && avatar.startsWith("data:image/") && avatar !== (profile.avatar ?? "")
+
   const outcomeText =
     outcome === "rejected"
       ? t(lang, "avatarRejected")
@@ -267,14 +278,18 @@ export default function Settings({
         {/* 头像圈本身即上传入口（阶段 22）：不摆「头像」文案标签；预设色与重置仍保留。 */}
         <div className="settings-row avatar-row">
           <div className="avatar-editor">
-            <Avatar
-              avatar={avatar}
-              seed={getVisitorId()}
-              label={displayNameOf(profile)}
-              size={64}
-              onClick={() => fileRef.current?.click()}
-              title={t(lang, "avatarUpload")}
-            />
+            {/* 上传中（保存触发 AI 审核）：头像本体上盖转圈，防止以为没反应 */}
+            <span className="avatar-busy-wrap">
+              <Avatar
+                avatar={avatar}
+                seed={getVisitorId()}
+                label={displayNameOf(profile)}
+                size={64}
+                onClick={() => fileRef.current?.click()}
+                title={t(lang, "avatarUpload")}
+              />
+              {avatarUploading && <span className="upload-spin upload-spin--round" aria-hidden="true" />}
+            </span>
             <div className="avatar-presets">
               {AVATAR_PRESET_COLORS.map((color) => (
                 <button
@@ -324,11 +339,12 @@ export default function Settings({
                     type="button"
                     className="photo-cell photo-cell--remove"
                     onClick={() => void removePhoto(index)}
-                    disabled={photoBusy}
+                    disabled={busySlot !== null}
                     title={t(lang, "photoRemove")}
                   >
                     <img src={photo.image} alt="" />
                     <span aria-hidden="true">×</span>
+                    {busySlot === index && <span className="upload-spin" aria-hidden="true" />}
                   </button>
                   <input
                     className="photo-caption-input"
@@ -347,7 +363,7 @@ export default function Settings({
                   uploadSlotRef.current = firstEmptySlot
                   photoFileRef.current?.click()
                 }}
-                disabled={photoBusy}
+                disabled={busySlot !== null}
                 title={t(lang, "photoAdd")}
               >
                 +

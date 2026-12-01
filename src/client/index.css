@@ -392,9 +392,16 @@ h1 {
   white-space: nowrap;
 }
 
-.room-foot-count .closes-at {
-  font-weight: 400;
+/* 关闭倒计时：房间名字右侧一枚小灰胶囊，逐分钟自动刷新 */
+.room-closes {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink-muted) 10%, transparent);
   color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .room-foot-people {
@@ -3878,4 +3885,51 @@ select {
   border-radius: var(--radius-m);
   background-color: var(--bg-elevated);
   font-family: var(--font-ui);
+}
+
+/* ── 上传转圈（审阅反馈）：头像/照片上传期间图片本体上盖 spinner ── */
+
+/* 头像的相对定位壳（始终包裹，免得上传圈出现时布局跳动） */
+.avatar-busy-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+/* 半透明白纱 + 旋转圆环；--round 是头像圆形档，默认随格子方角 */
+.upload-spin {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-s);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.upload-spin--round {
+  border-radius: 50%;
+}
+
+.upload-spin::after {
+  content: "";
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid var(--accent-soft-deep);
+  border-top-color: var(--accent);
+  animation: upload-spin-rotate 0.8s linear infinite;
+}
+
+@keyframes upload-spin-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-spin::after {
+    animation-duration: 2.4s;
+  }
 }

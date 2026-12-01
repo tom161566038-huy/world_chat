@@ -24,8 +24,8 @@ const IMAGE_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct"
 /** 判定模型：与翻译同一颗 glm-4.7-flash（免费层）。 */
 const JUDGE_MODEL = "@cf/zai-org/glm-4.7-flash"
 
-/** llama vision 竞速超时：看图比纯文本慢，放宽到 15s。 */
-const IMAGE_TIMEOUT_MS = 15_000
+/** llama vision 竞速超时：看图比纯文本慢（移动端大图更慢），放宽到 30s。 */
+const IMAGE_TIMEOUT_MS = 30_000
 
 /** llama 提示词：只要客观描述画面内容，不评价、不展开。 */
 const IMAGE_PROMPT =
@@ -58,7 +58,7 @@ function base64ToBytes(base64: string): number[] {
 }
 
 /** glm 判定竞速超时。 */
-const JUDGE_TIMEOUT_MS = 10_000
+const JUDGE_TIMEOUT_MS = 15_000
 
 function raceTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return Promise.race([
