@@ -2418,8 +2418,38 @@ select,
 
 .confirm-actions {
   display: flex;
-  gap: 10px;
-  justify-content: flex-end;
+  gap: 12px;
+  justify-content: center;
+}
+
+/* 统一确认弹层按钮：取消中性描边、确认主色（与全局按钮同规格） */
+.confirm-cancel,
+.confirm-ok {
+  min-width: 108px;
+  padding: 10px 18px;
+  font-size: 15px;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.confirm-cancel {
+  border: 1px solid var(--line);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+}
+
+.confirm-ok {
+  border: none;
+  background: var(--btn-grad);
+  color: #f9f7f2;
+}
+
+.confirm-ok:hover {
+  background: var(--btn-grad-hover);
+}
+
+.confirm-cancel:hover {
+  border-color: var(--ink-muted);
 }
 
 .photo-wall-editor {
@@ -2902,13 +2932,15 @@ select,
 /* 筛选区：性别 / 国家 / 年龄三个下拉 + 精确搜索框；间距放宽到舒服的档 */
 .discover-filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 性别下拉拉满整行 + 右侧筛选方钮；搜索独占一行 */
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   margin-top: 16px;
 }
 
-/* 三个筛选下拉：与首页右上角语言切换器同款（胶囊形、同字号同内边距） */
+/* 筛选下拉：与首页右上角语言切换器同款（胶囊形、同字号同内边距） */
 .discover-filters select {
+  width: 100%;
   padding: 5px 14px;
   font-family: var(--font-ui);
   font-size: 15px;
@@ -2917,6 +2949,84 @@ select,
   border-radius: 999px;
   background-color: var(--bg-elevated);
   cursor: pointer;
+}
+
+/* 筛选按钮：调频滑杆图标，与下拉同高胶囊方钮；有非默认筛选时点亮 */
+.discover-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  cursor: pointer;
+}
+
+.discover-filter-btn svg line {
+  stroke: var(--ink-secondary);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.discover-filter-btn .discover-filter-knob {
+  fill: var(--bg-elevated);
+  stroke: var(--ink-secondary);
+  stroke-width: 1.8;
+}
+
+.discover-filter-btn--on {
+  border-color: var(--accent);
+}
+
+.discover-filter-btn--on svg line,
+.discover-filter-btn--on .discover-filter-knob {
+  stroke: var(--accent);
+}
+
+.discover-filter-btn--on .discover-filter-knob {
+  fill: var(--accent-soft);
+}
+
+/* 国家/年龄筛选弹层：与送礼弹层同规格；下拉各占一整行完整显示 */
+.discover-filter-panel {
+  width: min(400px, 100%);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  animation: wc-pop-in 0.2s ease;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.filter-field > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.filter-field select {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.filter-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+
+/* 搜索命中字母高亮：品牌粉加粗 */
+.discover-hit {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .discover-search {
@@ -3025,7 +3135,7 @@ select,
 
 .discover-name {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 4px;
   min-width: 0;
   font-size: 14px;
@@ -3529,7 +3639,8 @@ select,
 }
 
 .me-hero {
-  position: absolute;
+  /* fixed（2026-12-01）：我的页背景墙钉在视口上，滚的是上面内容 */
+  position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
@@ -3564,6 +3675,20 @@ select,
 .me-page-body {
   position: relative;
   z-index: 1;
+}
+
+/* 我的页下半大容器（2026-12-01）：动态/照片/成就整体收进来，
+   左右顶到屏幕边（抵消 .setup 侧 padding），自带一层卡底 */
+.me-lower {
+  margin:
+    16px calc(-1 * max(20px, env(safe-area-inset-right)))
+    calc(-1 * (32px + env(safe-area-inset-bottom)))
+    calc(-1 * max(20px, env(safe-area-inset-left)));
+  padding: 4px max(20px, env(safe-area-inset-right)) 24px max(20px, env(safe-area-inset-left));
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .me-topbar {

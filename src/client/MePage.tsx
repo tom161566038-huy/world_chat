@@ -163,18 +163,22 @@ export default function MePage({
           </button>
         </section>
 
-        {/* 阶段 23：动态入口行换成 ProfileHome 的三 tab（动态 tab 带数量） */}
-        <ProfileHome
-          embedded
-          hideHeader
-          member={memberOf(profile, myId)}
-          language={lang}
-          isSelf
-          visits={null}
-          onBack={() => {}}
-          onEditProfile={onOpenSettings}
-          onOpenCheckin={() => setCheckinOpen(true)}
-        />
+        {/* 阶段 23：动态入口行换成 ProfileHome 的三 tab（动态 tab 带数量）。
+            2026-12-01 收进 .me-lower：左右顶满屏宽的大容器，与上面三张
+            独立卡片（个人/打卡/心动）区分开。 */}
+        <div className="me-lower">
+          <ProfileHome
+            embedded
+            hideHeader
+            member={memberOf(profile, myId)}
+            language={lang}
+            isSelf
+            visits={null}
+            onBack={() => {}}
+            onEditProfile={onOpenSettings}
+            onOpenCheckin={() => setCheckinOpen(true)}
+          />
+        </div>
       </div>
 
       {checkinOpen && (

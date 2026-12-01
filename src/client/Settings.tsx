@@ -496,7 +496,8 @@ export default function Settings({
         )}
       </form>
 
-      {/* 注销二次确认弹窗：独立于表单之外的全屏遮罩，确认才真注销。 */}
+      {/* 注销二次确认弹窗（2026-12-01 统一样式）：顶部标题+左关闭、中间内容、
+          底部横向居中取消/确认。独立于表单之外的全屏遮罩，确认才真注销。 */}
       {resetArmed && (
         <div className="overlay overlay--confirm" onClick={() => setResetArmed(false)} role="presentation">
           <div
@@ -505,12 +506,24 @@ export default function Settings({
             role="alertdialog"
             aria-label={t(lang, "changeIdentity")}
           >
+            <div className="panel-top">
+              <button
+                type="button"
+                className="panel-close"
+                onClick={() => setResetArmed(false)}
+                aria-label={t(lang, "closeBtn")}
+              >
+                ×
+              </button>
+              <h2>{t(lang, "changeIdentity")}</h2>
+              <span className="panel-spacer" aria-hidden="true" />
+            </div>
             <p className="confirm-text">{t(lang, "resetConfirmText")}</p>
             <div className="confirm-actions">
-              <button type="button" className="toggle" onClick={() => setResetArmed(false)}>
+              <button type="button" className="confirm-cancel" onClick={() => setResetArmed(false)}>
                 {t(lang, "cancel")}
               </button>
-              <button type="button" className="settings-reset-btn" onClick={onResetIdentity}>
+              <button type="button" className="confirm-ok" onClick={onResetIdentity}>
                 {t(lang, "resetConfirmBtn")}
               </button>
             </div>

@@ -306,6 +306,15 @@ export default function ProfileHome({
   const avatarImage = merged.avatar?.startsWith("data:image/") ? merged.avatar : null
   const heroImage = firstPhoto?.image ?? avatarImage
   const photoCount = wallPhotos.filter((p) => p !== null).length
+  // 照片墙标题（2026-12-01）：自己=我的照片；他人按性别 他的/她的照片
+  const targetGender = global?.gender ?? member.gender
+  const photosTitle = isSelf
+    ? t(language, "photosMine")
+    : targetGender === "female"
+      ? t(language, "photosHers")
+      : targetGender === "male"
+        ? t(language, "photosHis")
+        : t(language, "photosTheir")
   // 全屏查看器：已摆出照片的紧凑列表 + 当前打开的槽位下标（null = 关闭）
   const placedPhotos = wallPhotos.filter((p): p is GlobalPhoto => p !== null)
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
@@ -436,7 +445,7 @@ export default function ProfileHome({
           <>
             {photoCount > 0 && (
               <div className="photo-wall">
-                <h3>{t(language, "photoWallLabel")}</h3>
+                <h3>{photosTitle}</h3>
                 <div className="photo-grid">
                   {placedPhotos.map((photo, index) => (
                     <button
@@ -444,9 +453,9 @@ export default function ProfileHome({
                       key={index}
                       className="photo-cell photo-cell--view"
                       onClick={() => setViewerIndex(index)}
-                      title={photo.caption ?? t(language, "photoWallLabel")}
+                      title={photo.caption ?? photosTitle}
                     >
-                      <img src={photo.image} alt={photo.caption ?? t(language, "photoWallLabel")} loading="lazy" />
+                      <img src={photo.image} alt={photo.caption ?? photosTitle} loading="lazy" />
                     </button>
                   ))}
                 </div>

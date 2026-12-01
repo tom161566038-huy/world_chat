@@ -233,6 +233,10 @@ interface Strings {
   goalsLabel: string
   goalsPlaceholder: string
   photoWallLabel: string
+  photosMine: string
+  photosHis: string
+  photosHers: string
+  photosTheir: string
   photoAdd: string
   photoRemove: string
   photoCaptionPlaceholder: string
@@ -336,6 +340,9 @@ interface Strings {
   discoverTitle: string
   filterAll: string
   filterUnknown: string
+  filterTitle: string
+  filterReset: string
+  filterDone: string
   filterGender: string
   filterCountry: string
   filterAge: string
@@ -638,6 +645,9 @@ const STRINGS: Record<string, Strings> = {
     discoverTitle: "搭子",
     filterAll: "全部",
     filterUnknown: "未知",
+    filterDone: "完成",
+    filterReset: "重置",
+    filterTitle: "筛选",
     filterGender: "性别",
     filterCountry: "国家/地区",
     filterAge: "年龄",
@@ -646,7 +656,7 @@ const STRINGS: Record<string, Strings> = {
     ageRange2534: "25-34 岁",
     ageRange3549: "35-49 岁",
     ageRange50p: "50 岁以上",
-    searchPlaceholder: "输入昵称或 ID 精确查找",
+    searchPlaceholder: "搜索昵称或 ID，支持模糊匹配",
     discoverEmpty: "没有符合条件的用户。",
     discoverLoadFailed: "列表没拉到。",
     greetDefaultText: "你好，交个朋友吧！",
@@ -696,6 +706,10 @@ const STRINGS: Record<string, Strings> = {
     goalsLabel: "想找的人",
     goalsPlaceholder: "你想认识什么样的人",
     photoWallLabel: "照片墙",
+    photosTheir: "TA 的照片",
+    photosHers: "她的照片",
+    photosHis: "他的照片",
+    photosMine: "我的照片",
     photoAdd: "添加照片",
     photoRemove: "删除这张照片",
     photoCaptionPlaceholder: "写一句描述…",
@@ -961,6 +975,9 @@ const STRINGS: Record<string, Strings> = {
     discoverTitle: "Buddies",
     filterAll: "All",
     filterUnknown: "Unknown",
+    filterDone: "Done",
+    filterReset: "Reset",
+    filterTitle: "Filters",
     filterGender: "Gender",
     filterCountry: "Country",
     filterAge: "Age",
@@ -969,7 +986,7 @@ const STRINGS: Record<string, Strings> = {
     ageRange2534: "25-34",
     ageRange3549: "35-49",
     ageRange50p: "50+",
-    searchPlaceholder: "Search exact name or ID",
+    searchPlaceholder: "Search name or ID (fuzzy)",
     discoverEmpty: "No users match these filters.",
     discoverLoadFailed: "Couldn't load the list.",
     greetDefaultText: "Hi, let's be friends!",
@@ -1019,6 +1036,10 @@ const STRINGS: Record<string, Strings> = {
     goalsLabel: "Looking for",
     goalsPlaceholder: "What kind of people you want to meet",
     photoWallLabel: "Photo wall",
+    photosTheir: "Their photos",
+    photosHers: "Her photos",
+    photosHis: "His photos",
+    photosMine: "My photos",
     photoAdd: "Add photo",
     photoRemove: "Remove this photo",
     photoCaptionPlaceholder: "Add a caption…",
@@ -1285,6 +1306,9 @@ const STRINGS: Record<string, Strings> = {
     discoverTitle: "相棒",
     filterAll: "すべて",
     filterUnknown: "不明",
+    filterDone: "完了",
+    filterReset: "リセット",
+    filterTitle: "フィルター",
     filterGender: "性別",
     filterCountry: "国・地域",
     filterAge: "年齢",
@@ -1293,7 +1317,7 @@ const STRINGS: Record<string, Strings> = {
     ageRange2534: "25-34 歳",
     ageRange3549: "35-49 歳",
     ageRange50p: "50 歳以上",
-    searchPlaceholder: "ニックネームまたは ID で検索",
+    searchPlaceholder: "ニックネームや ID で検索",
     discoverEmpty: "条件に合うユーザーがいません。",
     discoverLoadFailed: "リストを読み込めませんでした。",
     greetDefaultText: "はじめまして、友達になりましょう！",
@@ -1343,6 +1367,10 @@ const STRINGS: Record<string, Strings> = {
     goalsLabel: "探している人",
     goalsPlaceholder: "どんな人と出会いたいか",
     photoWallLabel: "フォトウォール",
+    photosTheir: "この人の写真",
+    photosHers: "彼女の写真",
+    photosHis: "彼の写真",
+    photosMine: "私の写真",
     photoAdd: "写真を追加",
     photoRemove: "この写真を削除",
     photoCaptionPlaceholder: "キャプションを追加…",
@@ -1608,6 +1636,9 @@ const STRINGS: Record<string, Strings> = {
     discoverTitle: "Compañeros",
     filterAll: "Todos",
     filterUnknown: "Desconocido",
+    filterDone: "Listo",
+    filterReset: "Restablecer",
+    filterTitle: "Filtros",
     filterGender: "Género",
     filterCountry: "País",
     filterAge: "Edad",
@@ -1616,7 +1647,7 @@ const STRINGS: Record<string, Strings> = {
     ageRange2534: "25-34 años",
     ageRange3549: "35-49 años",
     ageRange50p: "50+",
-    searchPlaceholder: "Busca nombre exacto o ID",
+    searchPlaceholder: "Busca nombre o ID (coincidencia flexible)",
     discoverEmpty: "Ningún usuario coincide con los filtros.",
     discoverLoadFailed: "No se pudo cargar la lista.",
     greetDefaultText: "¡Hola, seamos amigos!",
@@ -1666,6 +1697,10 @@ const STRINGS: Record<string, Strings> = {
     goalsLabel: "Busco conocer",
     goalsPlaceholder: "Qué tipo de personas quieres conocer",
     photoWallLabel: "Muro de fotos",
+    photosTheir: "Sus fotos",
+    photosHers: "Sus fotos",
+    photosHis: "Sus fotos",
+    photosMine: "Mis fotos",
     photoAdd: "Añadir foto",
     photoRemove: "Quitar esta foto",
     photoCaptionPlaceholder: "Añade una descripción…",
@@ -1931,6 +1966,9 @@ const STRINGS: Record<string, Strings> = {
     discoverTitle: "Copains",
     filterAll: "Tous",
     filterUnknown: "Inconnu",
+    filterDone: "OK",
+    filterReset: "Réinitialiser",
+    filterTitle: "Filtres",
     filterGender: "Genre",
     filterCountry: "Pays",
     filterAge: "Âge",
@@ -1939,7 +1977,7 @@ const STRINGS: Record<string, Strings> = {
     ageRange2534: "25-34 ans",
     ageRange3549: "35-49 ans",
     ageRange50p: "50+",
-    searchPlaceholder: "Rechercher un nom exact ou un ID",
+    searchPlaceholder: "Rechercher un nom ou un ID (flou)",
     discoverEmpty: "Aucun utilisateur ne correspond aux filtres.",
     discoverLoadFailed: "Impossible de charger la liste.",
     greetDefaultText: "Salut, devenons amis !",
@@ -1989,6 +2027,10 @@ const STRINGS: Record<string, Strings> = {
     goalsLabel: "Je cherche",
     goalsPlaceholder: "Quel genre de personnes vous voulez rencontrer",
     photoWallLabel: "Mur de photos",
+    photosTheir: "Ses photos",
+    photosHers: "Ses photos",
+    photosHis: "Ses photos",
+    photosMine: "Mes photos",
     photoAdd: "Ajouter une photo",
     photoRemove: "Supprimer cette photo",
     photoCaptionPlaceholder: "Ajouter une légende…",
