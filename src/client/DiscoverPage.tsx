@@ -98,6 +98,8 @@ function DiscoverRow({
   onOpenProfile: DiscoverPageProps["onOpenProfile"]
 }) {
   const flag = flagEmoji(user.countryCode)
+  // 简介查看原文切换（2026-12-01）：有译文才有这个开关
+  const [showBioOriginal, setShowBioOriginal] = useState(false)
   // 上传头像不进列表 JSON（脱敏），按行懒加载图片路由；预设色仍直接带在列表里
   const photoUrl = user.hasAvatar ? `/api/user/${user.userId}/avatar` : ""
   return (
@@ -145,7 +147,28 @@ function DiscoverRow({
             {/* 性别用 SVG 符号（2026-12-01）：文字 ♂/♀ 字形重心不稳，总对不齐 */}
             <GenderSym gender={user.gender} size={13} />
           </span>
-          {user.bio ? <span className="discover-bio">{user.bio}</span> : null}
+          {user.bio ? (
+            <>
+              <span className="discover-bio">
+                {user.translatedBio && !showBioOriginal ? user.translatedBio : user.bio}
+              </span>
+              {user.translatedBio ? (
+                // 查看原文（2026-12-01）：行主体是开主页的按钮，用 span+stopPropagation
+                // 做成内联小开关，点击只切原文/译文，不触发进主页
+                <span
+                  className="discover-bio-toggle"
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setShowBioOriginal((v) => !v)
+                  }}
+                >
+                  {showBioOriginal ? t(language, "hideOriginal") : t(language, "showOriginal")}
+                </span>
+              ) : null}
+            </>
+          ) : null}
         </span>
       </button>
       <button
@@ -189,10 +212,11 @@ export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPagePro
 
   const load = useCallback(async () => {
     setLoadFailed(false)
-    const result = await fetchDiscover()
+    // 带观察者语言：服务端翻译简介（translatedBio），名字保持原名
+    const result = await fetchDiscover(lang)
     if (result) setUsers(result)
     else setLoadFailed(true)
-  }, [])
+  }, [lang])
 
   useEffect(() => {
     void load()

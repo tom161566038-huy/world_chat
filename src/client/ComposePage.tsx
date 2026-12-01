@@ -2,14 +2,15 @@
  * 动态发布页（2026-12-01）：从动态 tab 右上角笔形入口进入的二级页。
  * - 顶栏：左上 × 关闭，右上「发布」（无文字置灰）；文字 + 话题计入 280 上限
  * - 正文输入框 → 配图（逐张添加：一张一入口，最多 4 张，可 × 删除）→
- *   「# 加入话题」输入框
+ *   「# 加入话题」输入框 → 「🏠 带上我的房间」（2026-12-01：只列自己建的、
+ *   生命期内的自建房，选一个附在帖子上，读者点帖子里的房间条直接进房）
  * - 草稿：点 × 时若内容有变化，询问是否保存到草稿本（localStorage）；
  *   下次打开自动恢复文字 + 话题 + 图片；发布成功后清空草稿
  * 压缩档与照片墙对齐但更紧（最长边 640 起、≤150k），服务端同样只查形状。
  */
-import { useMemo, useRef, useState } from "react"
-import type { LanguageCode, Profile } from "../shared/types"
-import { createPost } from "./api"
+import { useEffect, useMemo, useRef, useState } from "react"
+import type { LanguageCode, MyRoomsEntry, Profile } from "../shared/types"
+import { createPost, fetchMyRooms, getVisitorId } from "./api"
 import { compressImage, displayNameOf, hasCompletedProfile } from "./profile"
 import { navigate, tabPath } from "./router"
 import { t } from "./i18n"
@@ -62,7 +63,22 @@ export default function ComposePage({
   const [busy, setBusy] = useState(false)
   /** 关闭前草稿询问（内容有变化时弹）。 */
   const [askDraft, setAskDraft] = useState(false)
+  /** 附房间（2026-12-01）：候选=我建的、生命期内自建房；选中一个随帖发布。 */
+  const [myRooms, setMyRooms] = useState<MyRoomsEntry[] | null>(null)
+  const [pickedRoom, setPickedRoom] = useState<MyRoomsEntry | null>(null)
+  const [roomPickOpen, setRoomPickOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!canPost) return
+    let cancelled = false
+    fetchMyRooms(getVisitorId()).then((rooms) => {
+      if (!cancelled) setMyRooms(rooms ?? [])
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [canPost])
 
   // 话题占用的配额：# + 话题 + 换行（发布时拼在正文尾部）
   const topicCost = topic.trim() ? [...("#" + topic.trim())].length + 1 : 0
@@ -117,6 +133,7 @@ export default function ComposePage({
         ? { avatar: profile.avatar }
         : {}),
       ...(images.length > 0 ? { images } : {}),
+      ...(pickedRoom ? { roomSlug: pickedRoom.slug } : {}),
     })
     setBusy(false)
     if (result.ok) {
@@ -240,6 +257,79 @@ export default function ComposePage({
           onChange={(e) => setTopic(e.target.value)}
         />
       </div>
+
+      {/* 附房间（2026-12-01）：只有「我建的、生命期内」房间非空才出入口；
+          选中显示带 × 的房间章，点章上的 × 移除。 */}
+      {myRooms !== null && myRooms.length > 0 && (
+        <div className="compose-room">
+          {pickedRoom ? (
+            <span className="compose-room-chip">
+              <span className="compose-room-chip-icon" aria-hidden="true">
+                🏠
+              </span>
+              <span className="compose-room-chip-title">{pickedRoom.title}</span>
+              <button
+                type="button"
+                className="compose-room-chip-remove"
+                aria-label={t(lang, "closeBtn")}
+                onClick={() => setPickedRoom(null)}
+              >
+                ×
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="compose-room-add"
+              onClick={() => setRoomPickOpen(true)}
+            >
+              <span aria-hidden="true">🏠</span>
+              {t(lang, "composeRoomAdd")}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* 选房弹层：列出我生命期内的自建房，点一条即选中并关闭 */}
+      {roomPickOpen && (
+        <div className="overlay">
+          <div className="compose-room-panel" role="dialog" aria-label={t(lang, "composeRoomPickTitle")}>
+            <div className="panel-top">
+              <button
+                type="button"
+                className="panel-close"
+                onClick={() => setRoomPickOpen(false)}
+                aria-label={t(lang, "closeBtn")}
+              >
+                ×
+              </button>
+              <h2>{t(lang, "composeRoomPickTitle")}</h2>
+              <span className="panel-spacer" aria-hidden="true" />
+            </div>
+            {myRooms?.map((room) => (
+              <button
+                type="button"
+                className="compose-room-item"
+                key={room.slug}
+                onClick={() => {
+                  setPickedRoom(room)
+                  setRoomPickOpen(false)
+                }}
+              >
+                <span className="compose-room-item-title">{room.title}</span>
+                <span className="compose-room-item-time">
+                  {new Date(room.closesAt).toLocaleString(lang, {
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 草稿询问：内容有变化时点 × 才出现 */}
       {askDraft && (

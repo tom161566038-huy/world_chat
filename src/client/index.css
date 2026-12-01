@@ -3346,6 +3346,21 @@ svg.gender-sym {
   overflow: hidden;
 }
 
+/* 简介查看原文切换（2026-12-01）：行主体是开主页按钮，内联 span 开关
+   自成一行放简介下方，点击只切原文/译文不进主页 */
+.discover-bio-toggle {
+  margin-top: 3px;
+  align-self: flex-start;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.discover-bio-toggle:hover {
+  color: rgba(255, 255, 255, 0.95);
+}
+
 /* 一键打招呼：👋 圆形图标按钮，点按直发（默认问候语），成功后置灰 */
 .discover-greet {
   flex: none;
@@ -3610,6 +3625,137 @@ svg.gender-sym {
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--bg-elevated);
+}
+
+/* 附房间（2026-12-01）：未选时「🏠 带上我的房间」入口，选中换房间章（可 × 移除） */
+.compose-room {
+  margin-top: 10px;
+  display: flex;
+}
+
+.compose-room-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.compose-room-add:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.compose-room-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-elevated));
+  font-size: 13px;
+}
+
+.compose-room-chip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.compose-room-chip-remove {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(28, 25, 21, 0.12);
+  color: var(--ink-secondary);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* 选房弹层：400px 规格与全站弹层一致，条目 = 标题 + 关闭时间 */
+.compose-room-panel {
+  width: min(400px, calc(100vw - 32px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+}
+
+.compose-room-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg);
+  cursor: pointer;
+  text-align: left;
+}
+
+.compose-room-item:hover {
+  border-color: var(--accent);
+}
+
+.compose-room-item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.compose-room-item-time {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* 帖子里的房间条（2026-12-01）：点直接进房 */
+.feed-card-room {
+  margin-top: 10px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.feed-card-room:hover {
+  border-color: var(--accent);
+}
+
+.feed-card-room-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .compose-topic-hash {

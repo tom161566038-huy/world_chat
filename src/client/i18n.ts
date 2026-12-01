@@ -298,6 +298,8 @@ interface Strings {
   feedSubmitBtn: string
   composeAddImage: string
   composeTopicPlaceholder: string
+  composeRoomAdd: string
+  composeRoomPickTitle: string
   composeDraftPrompt: string
   composeDraftSave: string
   composeDraftLeave: string
@@ -610,6 +612,8 @@ const STRINGS: Record<string, Strings> = {
     feedSubmitBtn: "发布",
     composeAddImage: "添加图片",
     composeTopicPlaceholder: "加入话题（如：美食）",
+    composeRoomAdd: "带上我的房间",
+    composeRoomPickTitle: "选择要带上的房间",
     composeDraftPrompt: "内容还没发布，要保存到草稿本吗？",
     composeDraftSave: "保存草稿",
     composeDraftLeave: "不保存",
@@ -946,6 +950,8 @@ const STRINGS: Record<string, Strings> = {
     feedSubmitBtn: "Post",
     composeAddImage: "Add photo",
     composeTopicPlaceholder: "Add a topic (e.g. food)",
+    composeRoomAdd: "Attach one of my rooms",
+    composeRoomPickTitle: "Pick a room to attach",
     composeDraftPrompt: "Not posted yet — save to drafts?",
     composeDraftSave: "Save draft",
     composeDraftLeave: "Discard",
@@ -1283,6 +1289,8 @@ const STRINGS: Record<string, Strings> = {
     feedSubmitBtn: "投稿",
     composeAddImage: "写真を追加",
     composeTopicPlaceholder: "トピックを追加（例：グルメ）",
+    composeRoomAdd: "自分のルームを添付",
+    composeRoomPickTitle: "添付するルームを選択",
     composeDraftPrompt: "まだ投稿していません。下書きに保存しますか？",
     composeDraftSave: "下書き保存",
     composeDraftLeave: "保存しない",
@@ -1618,6 +1626,8 @@ const STRINGS: Record<string, Strings> = {
     feedComposerPlaceholder: "Di algo (hasta 280 caracteres)…",
     composeAddImage: "Añadir foto",
     composeTopicPlaceholder: "Añadir tema (p. ej., comida)",
+    composeRoomAdd: "Adjuntar una de mis salas",
+    composeRoomPickTitle: "Elige una sala para adjuntar",
     composeDraftPrompt: "Aún no has publicado — ¿guardar en borradores?",
     composeDraftSave: "Guardar borrador",
     composeDraftLeave: "No guardar",
@@ -1954,6 +1964,8 @@ const STRINGS: Record<string, Strings> = {
     feedComposerPlaceholder: "Dites quelque chose (280 caractères max)…",
     composeAddImage: "Ajouter une photo",
     composeTopicPlaceholder: "Ajouter un sujet (ex : cuisine)",
+    composeRoomAdd: "Joindre une de mes salles",
+    composeRoomPickTitle: "Choisissez une salle à joindre",
     composeDraftPrompt: "Pas encore publié — enregistrer dans les brouillons ?",
     composeDraftSave: "Enregistrer le brouillon",
     composeDraftLeave: "Ne pas enregistrer",

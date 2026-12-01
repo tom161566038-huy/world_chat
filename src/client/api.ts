@@ -15,6 +15,7 @@ import type {
   GlobalProfile,
   InboxResponse,
   LikedYouEntry,
+  MyRoomsEntry,
   Room,
 } from "../shared/types"
 import type { WalletState } from "../shared/wallet"
@@ -362,9 +363,11 @@ export async function fetchLikedYou(visitorId: string): Promise<LikedYouEntry[] 
  * GET /api/discover：全站用户列表（阶段 25，updatedAt 降序 ≤200 条脱敏快照）。
  * 失败返回 null（UI 提示重试）。
  */
-export async function fetchDiscover(): Promise<DiscoverUser[] | null> {
+export async function fetchDiscover(language?: string): Promise<DiscoverUser[] | null> {
   try {
-    const res = await fetch("/api/discover")
+    // language（2026-12-01）：服务端按观察者语言翻译简介（translatedBio），
+    // 名字保持本人原名；原文在 bio，展示侧带「查看原文」
+    const res = await fetch(`/api/discover${language ? `?lang=${encodeURIComponent(language)}` : ""}`)
     if (!res.ok) return null
     const body = (await res.json()) as { users?: DiscoverUser[] }
     return Array.isArray(body.users) ? body.users : null
@@ -445,11 +448,30 @@ export type PostOutcome =
   | { ok: true; post: FeedPost; rewarded: boolean }
   | { ok: false; code: string }
 
+/** GET /api/my-rooms：发帖附房间用的候选列表（我建的、生命期内自建房）；失败 null。 */
+export async function fetchMyRooms(visitorId: string): Promise<MyRoomsEntry[] | null> {
+  try {
+    const res = await fetch(`/api/my-rooms?visitor=${encodeURIComponent(visitorId)}`)
+    if (!res.ok) return null
+    const body = (await res.json()) as { rooms?: MyRoomsEntry[] }
+    return Array.isArray(body.rooms) ? body.rooms : null
+  } catch {
+    return null
+  }
+}
+
 /** POST /api/feed：发帖（每日限 5、前 3 帖有奖，判奖全在服务端）。
- * images：压缩 dataURL 配图（最多 4 张，发布页 2026-12-01 起）。 */
+ * images：压缩 dataURL 配图（最多 4 张）；roomSlug：附带自己的房间（2026-12-01）。 */
 export async function createPost(
   text: string,
-  meta: { name: string; countryCode?: string; gender?: string; avatar?: string; images?: string[] },
+  meta: {
+    name: string
+    countryCode?: string
+    gender?: string
+    avatar?: string
+    images?: string[]
+    roomSlug?: string
+  },
 ): Promise<PostOutcome> {
   try {
     const res = await fetch("/api/feed", {

@@ -10,6 +10,7 @@ import type { LanguageCode } from "../shared/types"
 import Avatar from "./Avatar"
 import GenderSym from "./GenderSym"
 import { flagEmoji } from "./profile"
+import { navigate } from "./router"
 import { t } from "./i18n"
 
 export default function FeedCard({
@@ -98,6 +99,17 @@ export default function FeedCard({
           ))}
         </div>
       )}
+      {/* 附带的房间（2026-12-01）：点房间条直接进房；点作者头像/名字才是主页 */}
+      {post.room ? (
+        <button
+          type="button"
+          className="feed-card-room"
+          onClick={() => navigate(`/r/${encodeURIComponent(post.room!.slug)}`)}
+        >
+          <span aria-hidden="true">🏠</span>
+          <span className="feed-card-room-title">{post.room.title}</span>
+        </button>
+      ) : null}
     </article>
   )
 }

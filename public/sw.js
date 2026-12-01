@@ -51,8 +51,10 @@
 // v46：滚动跟手修复——overflow-x hidden→clip（不劫持根滚动层）+
 //      他人主页 fixed 滚动层 overscroll-behavior:contain 防锁死 + 原生惯性；
 // v47：动态正文按观察者语言翻译（查看原文切换）+ 帖头名字右侧改性别符号
-//      （国旗留在头像角标）+ 搭子列表性别改 SVG 符号对齐
-const CACHE = "worldchat-shell-v47"
+//      （国旗留在头像角标）+ 搭子列表性别改 SVG 符号对齐；
+// v48：搭子页简介按观察者语言翻译（名字保持原名 + 简介下方查看原文开关）；
+// v49：发帖可附带自己的房间（发布页选房 + 帖子房间条点击直接进房）
+const CACHE = "worldchat-shell-v49"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

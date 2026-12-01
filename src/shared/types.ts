@@ -169,6 +169,24 @@ export interface LikedYouResponse {
  * （压缩 dataURL，发布页上传），全站滚动保留最近 300 条。
  * avatar 只在预设色时落盘（绝不存头像 dataURL，与收件箱同一底线）。
  */
+/** 帖子附带的房间引用（2026-12-01）：发帖时房主从自己生命期内的自建房选一个，
+ *  服务端校验后存 slug+标题快照；读者点帖子里的房间条直接进房。 */
+export interface FeedRoomRef {
+  slug: string
+  title: string
+}
+
+/** GET /api/my-rooms 的条目：我建的、还在生命期内的自建房（发帖选房用）。 */
+export interface MyRoomsEntry {
+  slug: string
+  title: string
+  closesAt: number
+}
+
+export interface MyRoomsResponse {
+  rooms: MyRoomsEntry[]
+}
+
 export interface FeedPost {
   id: string
   userId: string
@@ -180,6 +198,8 @@ export interface FeedPost {
   text: string
   /** 配图（压缩 dataURL，最多 4 张；无图缺省）。 */
   images?: string[]
+  /** 附带的房间（房主发帖时引用；房间关闭后帖子仍显示快照，进房由前端兜底）。 */
+  room?: FeedRoomRef
   at: number
   /**
    * 译文（2026-12-01，只在读响应里填、不落盘）：目录 DO 按观察者语言把
@@ -250,6 +270,11 @@ export interface DiscoverUser {
   gender?: string
   age?: number
   bio?: string
+  /**
+   * 简介译文（2026-12-01，只在读响应里填、不落盘）：按观察者语言翻译，
+   * 原文始终在 bio 里，展示侧带「查看原文」。缺省 = 无需翻译或本次失败。
+   */
+  translatedBio?: string
   avatar?: string
   /** 有上传头像（dataURL 不进列表 JSON，客户端懒加载 /api/user/{id}/avatar）。 */
   hasAvatar?: boolean

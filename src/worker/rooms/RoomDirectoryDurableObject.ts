@@ -26,6 +26,9 @@ import type {
   DiscoverUser,
   FeedPost,
   FeedResponse,
+  FeedRoomRef,
+  MyRoomsEntry,
+  MyRoomsResponse,
   FollowEntry,
   FollowRecord,
   GiftRecord,
@@ -171,14 +174,26 @@ const FING_PREFIX = "fing:"
 const FER_PREFIX = "fer:"
 const POST_PREFIX = "post:"
 const POSTDAY_PREFIX = "postday:"
-/** 帖子译文缓存（2026-12-01）：posttr:{postId}:{语言码} → 译文文本；
- *  空串哨兵 = 「原文已是目标语言」（不展示译文）。帖子删除时顺手清。 */
+/** 译文缓存（2026-12-01）：{posttr|biotr}:{id}:{语言码} → {h: 原文哈希, t: 译文}；
+ *  t 空串哨兵 = 「原文已是目标语言」（不展示译文）。哈希用于简介这类可变文本：
+ *  用户改了简介，哈希对不上就自动重翻。帖子删除时顺手清 posttr。 */
 const POSTTR_PREFIX = "posttr:"
-/** 单次 /feed 读请求最多新翻译的条数：Workers 免费层单请求 50 个子请求上限，
- *  超出的帖子本轮先给原文，下一轮请求继续补缓存（渐进填充）。 */
-const FEED_TR_MAX_PER_READ = 24
+const BIOTR_PREFIX = "biotr:"
+/** 单次读请求最多新翻译的条数：Workers 免费层单请求 50 个子请求上限，
+ *  超出的本轮先给原文，下一轮请求继续补缓存（渐进填充）。 */
+const TR_MAX_PER_READ = 24
 /** 翻译并发分批大小（clients5 一次一条 GET，小批并发别把共享入口打爆）。 */
-const FEED_TR_BATCH = 6
+const TR_BATCH = 6
+
+/** FNV-1a 短哈希（36 进制）：译文缓存判「原文变没变」用，不追求密码学强度。 */
+function textHash(text: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(36)
+}
 const GIFT_PREFIX = "gift:"
 const GREET_PREFIX = "greet:"
 const FRATE_PREFIX = "frate:"
@@ -320,6 +335,54 @@ export class RoomDirectoryDurableObject implements DurableObject {
     return this.feedTrProvider
   }
 
+  /**
+   * 批量「按观察者语言翻译 + 缓存」（feed 正文与搭子页简介共用，2026-12-01）：
+   * - 缓存值 {h: 原文哈希, t: 译文}；t 空串 = 原文已是目标语言（无需展示译文）；
+   * - 哈希对不上（原文改过）或没缓存 → 重新翻译；
+   * - 翻译失败不缓存（下次请求重试），本轮该条无译文；
+   * - 单请求最多新翻 TR_MAX_PER_READ 条（免费层子请求上限），其余渐进补齐。
+   * 返回 cacheKey → 译文文本（undefined = 不展示译文）。
+   */
+  private async translateCached(
+    items: Array<{ cacheKey: string; text: string }>,
+    lang: string,
+  ): Promise<Map<string, string | undefined>> {
+    const result = new Map<string, string | undefined>()
+    if (items.length === 0) return result
+    const cached = await this.state.storage.get<{ h: string; t: string }>(items.map((i) => i.cacheKey))
+    const pending: Array<{ item: { cacheKey: string; text: string }; hash: string }> = []
+    for (const item of items) {
+      const hash = textHash(item.text)
+      const hit = cached.get(item.cacheKey)
+      if (hit && hit.h === hash) result.set(item.cacheKey, hit.t || undefined)
+      else pending.push({ item, hash })
+    }
+    const capped = pending.slice(0, TR_MAX_PER_READ)
+    for (let i = 0; i < capped.length; i += TR_BATCH) {
+      const settled = await Promise.all(
+        capped.slice(i, i + TR_BATCH).map(async ({ item, hash }) => {
+          try {
+            const translated = await this.ensureTranslateProvider().translate({
+              text: item.text,
+              targetLang: lang as LanguageCode,
+            })
+            // 译文与原文相同 = 原本就是目标语言，存空串哨兵
+            return { item, hash, text: translated.text === item.text ? "" : translated.text }
+          } catch (error) {
+            console.error(`[tr-cache] 翻译失败: ${item.cacheKey}`, error)
+            return { item, hash, text: null }
+          }
+        }),
+      )
+      for (const { item, hash, text } of settled) {
+        if (text === null) continue
+        await this.state.storage.put(item.cacheKey, { h: hash, t: text })
+        result.set(item.cacheKey, text || undefined)
+      }
+    }
+    return result
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
     if (request.method === "POST" && url.pathname === "/create") return this.create(request)
@@ -358,7 +421,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     // 全站用户列表（阶段 25）：搭子页筛选 + 搜索的数据源，公开只读
     if (request.method === "GET" && url.pathname === "/discover") {
-      return this.discover(url.searchParams.get("limit") ?? "")
+      return this.discover(
+        url.searchParams.get("limit") ?? "",
+        url.searchParams.get("lang") ?? "",
+      )
     }
     if (request.method === "POST" && url.pathname === "/inbox-read") {
       return this.markInboxRead(request)
@@ -381,6 +447,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (request.method === "POST" && url.pathname === "/unfollow") return this.unfollow(request)
     if (request.method === "GET" && url.pathname === "/buddies") {
       return this.buddies(url.searchParams.get("visitorId") ?? "")
+    }
+    // 发帖选房数据源（2026-12-01）：我建的、还没关闭的自建房
+    if (request.method === "GET" && url.pathname === "/my-rooms") {
+      return this.myRooms(url.searchParams.get("visitorId") ?? "")
     }
     if (request.method === "GET" && url.pathname === "/rel") {
       return this.relationship(url.searchParams.get("visitorId") ?? "", url.searchParams.get("target") ?? "")
@@ -1551,9 +1621,15 @@ export class RoomDirectoryDurableObject implements DurableObject {
    * 脱敏：绝不回传头像 dataURL（avatar 仅预设色时带，其余客户端 seed 色块）；
    * bio 裁 120 字快照。
    */
-  private async discover(limitRaw: string): Promise<Response> {
+  /**
+   * GET /discover?limit=&lang=：搭子页全站用户列表（档案 updatedAt 降序）。
+   * 2026-12-01 起带 lang 时把简介按观察者语言翻译（translatedBio），名字
+   * 保持本人原名不动；缓存 biotr:{userId}:{lang}，原文改动自动重翻。
+   */
+  private async discover(limitRaw: string, langRaw: string): Promise<Response> {
     const parsed = Number.parseInt(limitRaw, 10)
     const limit = Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, 200) : 200
+    const lang = langRaw.trim().toLowerCase()
     const profiles = await this.state.storage.list<GlobalProfile>({ prefix: USER_PREFIX })
     const sorted = [...profiles.values()]
       .filter((profile) => profile.displayName.length > 0)
@@ -1569,8 +1645,39 @@ export class RoomDirectoryDurableObject implements DurableObject {
       // 上传头像只给标记，图片本体走 /api/user/{id}/avatar 懒加载（列表 JSON 保持轻）
       ...(profile.avatar?.startsWith("data:image/") ? { hasAvatar: true } : {}),
     }))
-    const response: DiscoverResponse = { users }
-    return json(response)
+
+    if (/^[a-z]{2,3}(-[a-z0-9-]{1,8}){0,2}$/.test(lang)) {
+      const withBio = users.filter((user) => user.bio)
+      const translated = await this.translateCached(
+        withBio.map((user) => ({ cacheKey: `${BIOTR_PREFIX}${user.userId}:${lang}`, text: user.bio as string })),
+        lang,
+      )
+      for (const user of withBio) {
+        const text = translated.get(`${BIOTR_PREFIX}${user.userId}:${lang}`)
+        if (text) user.translatedBio = text
+      }
+    }
+    return json({ users } satisfies DiscoverResponse)
+  }
+
+  /**
+   * GET /my-rooms?visitorId=：发帖附房间的候选列表——「我建的、生命期内」的
+   * 自建房（2026-12-01）。新近创建的在前，附 slug+标题+关闭时间。
+   */
+  private async myRooms(visitorId: string): Promise<Response> {
+    if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
+    const creators = await this.state.storage.list<string>({ prefix: CREATOR_PREFIX })
+    const rooms: MyRoomsEntry[] = []
+    const now = Date.now()
+    for (const [key, creatorId] of creators) {
+      if (creatorId !== visitorId) continue
+      const slug = key.slice(CREATOR_PREFIX.length)
+      const room = await this.state.storage.get<Room>(`${ROOM_PREFIX}${slug}`)
+      if (!room || (room.closesAt !== undefined && now >= room.closesAt)) continue
+      rooms.push({ slug: room.slug, title: room.title, closesAt: room.closesAt ?? now })
+    }
+    rooms.sort((a, b) => b.closesAt - a.closesAt)
+    return json({ rooms } satisfies MyRoomsResponse)
   }
 
   /** GET /rel?visitorId=&target=：操作条状态——我是否关注了 target。 */
@@ -1601,45 +1708,14 @@ export class RoomDirectoryDurableObject implements DurableObject {
       return json({ posts } satisfies FeedResponse)
     }
 
-    // 先查缓存：命中译文挂 translatedText，空串哨兵当原文；未命中的进翻译队列
-    const keys = posts.map((post) => `${POSTTR_PREFIX}${post.id}:${lang}`)
-    const cached = await this.state.storage.get<string>(keys)
-    const pending: FeedPost[] = []
-    const translated = new Map<string, string | undefined>()
-    for (const post of posts) {
-      const hit = cached.get(`${POSTTR_PREFIX}${post.id}:${lang}`)
-      if (hit === undefined) pending.push(post)
-      else translated.set(post.id, hit || undefined)
-    }
-
-    // 翻译（sourceLang 留空让 provider 自动检测——发帖人不一定用档案语言写）
-    const capped = pending.slice(0, FEED_TR_MAX_PER_READ)
-    for (let i = 0; i < capped.length; i += FEED_TR_BATCH) {
-      const results = await Promise.all(
-        capped.slice(i, i + FEED_TR_BATCH).map(async (post) => {
-          try {
-            const result = await this.ensureTranslateProvider().translate({
-              text: post.text,
-              targetLang: lang as LanguageCode,
-            })
-            // 译文与原文相同 = 原本就是目标语言，存空串哨兵
-            return { post, text: result.text === post.text ? "" : result.text }
-          } catch (error) {
-            console.error(`[feed-tr] 翻译失败: ${post.id} -> ${lang}`, error)
-            return { post, text: null }
-          }
-        }),
-      )
-      for (const { post, text } of results) {
-        if (text === null) continue
-        await this.state.storage.put(`${POSTTR_PREFIX}${post.id}:${lang}`, text)
-        translated.set(post.id, text || undefined)
-      }
-    }
+    const translated = await this.translateCached(
+      posts.map((post) => ({ cacheKey: `${POSTTR_PREFIX}${post.id}:${lang}`, text: post.text })),
+      lang,
+    )
 
     const response: FeedResponse = {
       posts: posts.map((post) => {
-        const text = translated.get(post.id)
+        const text = translated.get(`${POSTTR_PREFIX}${post.id}:${lang}`)
         return text ? { ...post, translatedText: text } : post
       }),
     }
@@ -1662,6 +1738,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
       avatar?: string
       text?: string
       images?: unknown
+      roomSlug?: string
     }
     try {
       body = JSON.parse(await request.text()) as typeof body
@@ -1691,6 +1768,22 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (count >= POST_DAILY_LIMIT) return errorResponse("daily_limit", 429)
     const rewarded = count < POST_BONUS_DAILY
 
+    // 附带房间（2026-12-01）：必须是「发帖人自己建的、还在生命期内」的自建房，
+    // 校验通过后只存 slug+标题快照（房间关了帖子仍在，进房由前端兜底提示）。
+    let roomRef: FeedRoomRef | undefined
+    const roomSlug = typeof body.roomSlug === "string" ? body.roomSlug.trim() : ""
+    if (roomSlug) {
+      if (!/^[a-z0-9]{3,16}$/.test(roomSlug)) return errorResponse("bad_request", 400)
+      const room = await this.state.storage.get<Room>(`${ROOM_PREFIX}${roomSlug}`)
+      if (!room || (room.closesAt !== undefined && Date.now() >= room.closesAt)) {
+        return errorResponse("not_found", 404)
+      }
+      if ((await this.state.storage.get<string>(`${CREATOR_PREFIX}${roomSlug}`)) !== visitorId) {
+        return errorResponse("forbidden", 403)
+      }
+      roomRef = { slug: roomSlug, title: room.title }
+    }
+
     const id = `${String(now).padStart(16, "0")}:${crypto.randomUUID()}`
     const avatar = typeof body.avatar === "string" && isPresetAvatarColor(body.avatar) ? body.avatar : undefined
     const post: FeedPost = {
@@ -1705,6 +1798,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
       ...(avatar ? { avatar } : {}),
       text,
       ...(images.length > 0 ? { images } : {}),
+      ...(roomRef ? { room: roomRef } : {}),
       at: now,
     }
     await this.state.storage.put<FeedPost>(`${POST_PREFIX}${id}`, post)

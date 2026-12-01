@@ -679,11 +679,23 @@ export default {
         `https://directory/liked-you?visitorId=${encodeURIComponent(uuidQuery)}`,
       )
     }
-    // 全站用户列表（阶段 25）：搭子页数据源，公开只读（无需 visitorId）
+    // 全站用户列表（阶段 25）：搭子页数据源，公开只读（无需 visitorId）。
+    // lang（2026-12-01）：观察者语言，目录 DO 按它翻译简介（translatedBio）
     if (url.pathname === "/api/discover" && request.method === "GET") {
-      const limit = url.searchParams.get("limit") ?? ""
+      const query = url.searchParams
+      const limit = query.get("limit") ?? ""
+      const lang = query.get("lang") ?? ""
+      const params = new URLSearchParams()
+      if (limit) params.set("limit", limit)
+      if (lang) params.set("lang", lang)
+      const qs = params.toString()
+      return directoryStub(env).fetch(`https://directory/discover${qs ? `?${qs}` : ""}`)
+    }
+    // 发帖附房间（2026-12-01）：我建的、生命期内的自建房列表
+    if (url.pathname === "/api/my-rooms" && request.method === "GET") {
+      const visitor = url.searchParams.get("visitor") ?? ""
       return directoryStub(env).fetch(
-        `https://directory/discover${limit ? `?limit=${encodeURIComponent(limit)}` : ""}`,
+        `https://directory/my-rooms?visitorId=${encodeURIComponent(visitor)}`,
       )
     }
     if (url.pathname === "/api/rel" && request.method === "GET") {
