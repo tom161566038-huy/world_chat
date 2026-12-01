@@ -10,10 +10,10 @@
   --ink: #1c1915;           /* 主文字 */
   --ink-secondary: #5c574f; /* 小节标题、说明 */
   --ink-muted: #8a847a;     /* 时间、人数、页脚、连接状态等元信息 */
-  --accent: #a84e64;        /* 玫瑰加深：链接 / 文字按钮 / 主按钮（与桃粉心同族） */
-  --accent-strong: #96455a; /* 玫瑰再深：悬停 */
-  --accent-soft: #f6e8ee;   /* 粉纱浅底：自己的气泡、选中提示 */
-  --accent-soft-deep: #eccdd9;
+  --accent: #9d2f5a;        /* 深玫瑰偏紫红：链接 / 文字按钮 / 主按钮 */
+  --accent-strong: #822548; /* 再深一档：悬停 */
+  --accent-soft: #f5e3ec;   /* 粉纱浅底：自己的气泡、选中提示 */
+  --accent-soft-deep: #e6c6d6;
   --line: #e4dfd6;          /* 分割线 / 控件边框 */
   --danger: #a0432f;
   --danger-soft: #f7eae6;
@@ -414,7 +414,7 @@ h1 {
   font-size: 15px;
   border: none;
   border-radius: var(--radius-s);
-  background: linear-gradient(135deg, #c96b83, #a84e64);
+  background: linear-gradient(135deg, #9d2f5a, #6b2140);
   color: #f9f7f2;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -429,7 +429,7 @@ h1 {
 .entry button:hover,
 .composer button:hover,
 .form-actions > button:not(.link):hover {
-  background: linear-gradient(135deg, #b45f77, #96455a);
+  background: linear-gradient(135deg, #8a274e, #5a1b35);
 }
 
 .composer button:disabled {
@@ -1514,6 +1514,11 @@ select,
 :root[data-theme="dark"] .bg-upload,
 :root[data-theme="dark"] .install-btn,
 :root[data-theme="dark"] .invite-hint-btn,
+:root[data-theme="dark"] .inbox-enter,
+:root[data-theme="dark"] .checkin-btn,
+:root[data-theme="dark"] .feed-composer-submit,
+:root[data-theme="dark"] .greet-sheet-btn,
+:root[data-theme="dark"] .me-edit-btn,
 :root[data-theme="dark"] button[type="submit"] {
   color: #171a1f;
 }
@@ -1528,14 +1533,14 @@ select,
   font-size: 14px;
   border: none;
   border-radius: 999px;
-  background: #b0566b;
+  background: var(--accent);
   color: #fdf4f6;
   cursor: pointer;
   transition: background 0.15s ease, transform 0.1s ease;
 }
 
 .like-btn:hover {
-  background: #96455a;
+  background: var(--accent-strong);
 }
 
 .like-btn:active {
@@ -1594,14 +1599,15 @@ select,
   padding: 6px 14px;
   border: none;
   border-radius: 999px;
-  background: #b0566b;
+  /* 固定深玫：明暗主题都压得住白字（深色主题的 --accent 是浅玫瑰） */
+  background: #9d2f5a;
   color: #fdf4f6;
   font-size: 13px;
   cursor: pointer;
 }
 
 .match-banner button:hover {
-  background: #96455a;
+  background: #822548;
 }
 
 .match-banner .match-banner-close {
@@ -1645,7 +1651,7 @@ select,
   padding: 10px 24px;
   border: none;
   border-radius: 999px;
-  background: #b0566b;
+  background: var(--accent);
   color: #fdf4f6;
   font-size: 15px;
   cursor: pointer;
@@ -1653,7 +1659,7 @@ select,
 }
 
 .match-overlay-enter:hover {
-  background: #96455a;
+  background: var(--accent-strong);
 }
 
 .match-overlay-close {
@@ -1745,12 +1751,12 @@ select,
 
 /* 心动按钮：桃粉渐变 + 悬停心跳；按下原微缩保留 */
 .like-btn {
-  background: linear-gradient(135deg, #c96b83, #a84e64);
+  background: linear-gradient(135deg, #9d2f5a, #6b2140);
   box-shadow: 0 2px 8px rgba(176, 86, 107, 0.28);
 }
 
 .like-btn:hover {
-  background: linear-gradient(135deg, #b45f77, #96455a);
+  background: linear-gradient(135deg, #8a274e, #5a1b35);
   animation: wc-heartbeat 0.6s ease-in-out;
 }
 
@@ -1844,19 +1850,19 @@ select,
 
 /* 进入私聊主按钮：同款桃粉渐变 + 悬停微浮 */
 .match-overlay-enter {
-  background: linear-gradient(135deg, #c96b83, #a84e64);
+  background: linear-gradient(135deg, #9d2f5a, #6b2140);
   box-shadow: 0 2px 10px rgba(176, 86, 107, 0.3);
   transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .match-overlay-enter:hover {
-  background: linear-gradient(135deg, #b45f77, #96455a);
+  background: linear-gradient(135deg, #8a274e, #5a1b35);
   transform: translateY(-1px);
 }
 
-/* 大厅标题：一行渐变字，浅桃到深玫——「全球缘分 + 一点心动」的产品色 */
+/* 大厅标题：一行渐变字，深玫到深紫红——「全球缘分 + 一点心动」的产品色 */
 .page-top h1 {
-  background: linear-gradient(120deg, #c96b83, #8d4460);
+  background: linear-gradient(120deg, #b03a67, #6b2140);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -2077,7 +2083,8 @@ select,
   font-size: 11px;
   font-weight: 600;
   border-radius: 999px;
-  background: #b0566b;
+  /* 固定深玫：深色主题 --accent 是浅玫瑰，压不住白字 */
+  background: #9d2f5a;
   color: #fff;
   animation: wc-pop-in 0.2s ease;
 }
@@ -2334,7 +2341,7 @@ select,
 .checkin-error {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #b0566b;
+  color: var(--accent);
 }
 
 /* 领到时的「+N ✦」漂浮：纯 CSS 上浮淡出 */
@@ -2782,7 +2789,8 @@ select,
   font-size: 13px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  /* 固定深玫：深色主题 --accent 是浅玫瑰，压不住白字 */
+  background: #9d2f5a;
   color: #f9f7f2;
   cursor: pointer;
 }
@@ -2790,7 +2798,7 @@ select,
 .inbox-error {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #b0566b;
+  color: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2968,7 +2976,7 @@ select,
 .me-avatar-note {
   margin: 10px 0 0;
   font-size: 13px;
-  color: #b0566b;
+  color: var(--accent);
 }
 
 .me-stats-row {
