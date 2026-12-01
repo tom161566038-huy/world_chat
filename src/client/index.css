@@ -734,6 +734,88 @@ h1 {
   background: rgba(255, 252, 248, 0.3);
 }
 
+/* 蓝紫粉渐变洗层（2026-12-01）：所有房间常驻，铺在背景/底色之上、
+   内容之下；透明度压在 10-16%，没背景图的房间也有一层氛围渐变 */
+.chat-wash {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(44, 74, 110, 0.14),
+    rgba(122, 61, 133, 0.16),
+    rgba(212, 101, 138, 0.14)
+  );
+}
+
+/* 房间底部信息条（2026-12-01）：左下房主卡 + 右下活跃成员头像 */
+.room-strip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+.room-strip-side {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.room-owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 8px 2px 2px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elevated) 78%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font: inherit;
+  cursor: pointer;
+}
+
+.room-owner-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room-owner-tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.room-people {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+/* 右下角头像叠放：后一个压在前一个右肩上，紧凑一排 */
+.room-people .avatar {
+  border: 2px solid var(--bg-elevated);
+  border-radius: 50%;
+}
+
+.room-people .avatar + .avatar {
+  margin-left: -6px;
+}
+
 .chat-header,
 .messages,
 .composer,

@@ -4,8 +4,9 @@
 // - 不缓存 WebSocket 和跨域请求；离线发消息/翻译不在本阶段范围
 // v5：阶段 20 房间卡片改版；v6：阶段 21 氛围摘要；v7：阶段 22 我的页改版；
 // v8：统一浅色主题（去深浅色切换）；v9：我的页改版 + 心动实名列表；
-// v10：建房收费 10✦ + 换身份移入设置二次确认 + 弹层统一 400px/顶栏
-const CACHE = "worldchat-shell-v10"
+// v10：建房收费 10✦ + 换身份移入设置二次确认 + 弹层统一 400px/顶栏；
+// v11：官方房默认背景 + 蓝紫粉渐变洗层 + 房间底部房主卡/活跃成员条
+const CACHE = "worldchat-shell-v11"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

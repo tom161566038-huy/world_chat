@@ -9,6 +9,7 @@ import type { RoomThemeId } from "../shared/roomThemes"
 import { AI_SENDER_PREFIX } from "../shared/rooms"
 import type {
   ChatMessage,
+  GlobalProfile,
   LanguageCode,
   MessageTranslation,
   Profile,
@@ -19,7 +20,7 @@ import Avatar from "./Avatar"
 import InboxPanel from "./InboxPanel"
 import ProfileCard from "./ProfileCard"
 import ProfileHome from "./ProfileHome"
-import { getVisitorId, updateRoomTheme, uploadRoomBackground } from "./api"
+import { fetchUserProfile, getVisitorId, updateRoomTheme, uploadRoomBackground } from "./api"
 import LanguageSwitcher from "./LanguageSwitcher"
 import { roomMeta, sameLanguage, serverErrorMessage, t } from "./i18n"
 import { ROOM_THEME_OPTIONS, ThemePicker } from "./roomThemes"
@@ -282,6 +283,17 @@ export default function Chat({
   const [bgPanelOpen, setBgPanelOpen] = useState(false)
   const [bgUploading, setBgUploading] = useState(false)
   const [bgError, setBgError] = useState<string | null>(null)
+  /**
+   * 房主卡 + 活跃成员条（2026-12-01）：
+   * - ownerProfile：自建房房主的全局档案（头像/国旗/名字），房间左下角。
+   * - people：右下角最多 4 个最近发言者（按最新发言，AI 伙伴不算），
+   *   头像/国旗来自全局档案，拉取结果缓存在 ref 防重复请求。
+   */
+  const [ownerProfile, setOwnerProfile] = useState<GlobalProfile | null>(null)
+  const [people, setPeople] = useState<
+    Array<{ userId: string; name: string; profile: GlobalProfile | null }>
+  >([])
+  const peopleCacheRef = useRef<Map<string, GlobalProfile | null>>(new Map())
   /**
    * 缘分与人气（阶段 17）：
    * - likedIds：本会话里已心动过的 userId（服务端回执后加入）
@@ -667,8 +679,52 @@ export default function Chat({
       : status === "connecting"
         ? t(language, "connecting")
         : t(language, "reconnecting")
-  const hasBackground = bgTheme !== undefined || bgImage !== null
+  // 内置房间的默认背景照片（2026-12-01）：官方房随房间记录自带，
+  // 个人房仍走「无主题 = 无背景」，不会被官方底图干扰。
+  const builtinBg = room.kind === "user" ? undefined : room.bg
+  const hasBackground = bgTheme !== undefined || bgImage !== null || builtinBg !== undefined
   const activeTheme = ROOM_THEME_OPTIONS.find((o) => o.id === bgTheme)
+
+  // 房主卡数据：进房拉一次房主的全局档案（头像/国旗/名字）
+  const ownerId = room.kind === "user" ? room.ownerId : undefined
+  useEffect(() => {
+    setOwnerProfile(null)
+    if (!ownerId) return
+    let cancelled = false
+    void fetchUserProfile(ownerId).then((p) => {
+      if (!cancelled) setOwnerProfile(p)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [ownerId])
+
+  // 右下角活跃成员（2026-12-01）：最近 4 个发言的真人（AI 伙伴不算），
+  // 头像/国旗来自全局档案，结果按 userId 缓存，同一人不重复拉。
+  useEffect(() => {
+    const seen: string[] = []
+    for (let i = messages.length - 1; i >= 0 && seen.length < 4; i -= 1) {
+      const id = messages[i]?.senderId
+      if (!id || id.startsWith(AI_SENDER_PREFIX) || seen.includes(id)) continue
+      seen.push(id)
+    }
+    const nameOf = (userId: string): string =>
+      peopleCacheRef.current.get(userId)?.displayName ??
+      members[userId]?.displayName ??
+      messages.find((m) => m.senderId === userId)?.senderName ??
+      "?"
+    setPeople(seen.map((userId) => ({ userId, name: nameOf(userId), profile: peopleCacheRef.current.get(userId) ?? null })))
+    for (const id of seen) {
+      if (peopleCacheRef.current.has(id)) continue
+      peopleCacheRef.current.set(id, null) // 先占位，防止 effect 重跑时重复发请求
+      void fetchUserProfile(id).then((p) => {
+        peopleCacheRef.current.set(id, p)
+        setPeople((prev) =>
+          prev.map((x) => (x.userId === id ? { ...x, profile: p, name: p?.displayName ?? x.name } : x)),
+        )
+      })
+    }
+  }, [messages, members])
 
   return (
     <main className={hasBackground ? "chat has-bg" : "chat"}>
@@ -678,9 +734,14 @@ export default function Chat({
             <img src={bgImage} alt="" />
           ) : activeTheme ? (
             <img src={activeTheme.photo} alt="" />
+          ) : builtinBg ? (
+            <img src={builtinBg} alt="" />
           ) : null}
         </div>
       )}
+      {/* 蓝紫粉渐变洗层（2026-12-01）：铺在背景/底色之上、内容之下，
+          透明度 10-16%，没有背景图的房间也有一层氛围渐变 */}
+      <div className="chat-wash" aria-hidden="true" />
       <header className="chat-header">
         <button className="link" onClick={onLeave}>
           {t(language, "leave")}
@@ -780,6 +841,52 @@ export default function Chat({
           />
         ))}
       </div>
+
+      {/* 房间底部信息条（2026-12-01）：左下房主卡（仅个人房）+ 右下活跃
+          成员头像（官方/个人都显示）。条子常驻但各自可空。 */}
+      {(ownerId || people.length > 0) && (
+        <div className="room-strip">
+          <span className="room-strip-side">
+            {ownerId && (
+              <button
+                type="button"
+                className="room-owner"
+                onClick={() => setHomeUserId(ownerId)}
+                title={t(language, "roomOwner")}
+              >
+                <Avatar
+                  avatar={ownerProfile?.avatar}
+                  seed={ownerId}
+                  label={ownerProfile?.displayName ?? room.createdByName ?? "?"}
+                  size={28}
+                />
+                <span className="room-owner-name">
+                  {ownerProfile?.displayName ?? room.createdByName ?? "?"}
+                  {flagEmoji(ownerProfile?.countryCode) && (
+                    <span className="flag"> {flagEmoji(ownerProfile?.countryCode)}</span>
+                  )}
+                </span>
+                <span className="room-owner-tag">{t(language, "roomOwner")}</span>
+              </button>
+            )}
+          </span>
+          {people.length > 0 && (
+            <span className="room-people">
+              {people.map((person) => (
+                <Avatar
+                  key={person.userId}
+                  avatar={person.profile?.avatar}
+                  seed={person.userId}
+                  label={person.name}
+                  size={28}
+                  onClick={() => openCard(person.userId)}
+                  title={person.name}
+                />
+              ))}
+            </span>
+          )}
+        </div>
+      )}
 
       {serverError && (
         <div className="error-toast" role="alert">

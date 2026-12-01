@@ -79,9 +79,10 @@ const CREATOR_ID_MAX_CHARS = 64
 
 /**
  * 存储键：room:{slug} → 房间记录；occ:{slug} → 在房人数；rate:{creatorId} → 创建时间戳；
- * creator:{slug} → 创建者访客 id（阶段 16）。creatorId 绝不放进 Room 记录——
- * GET /api/room/:slug 会把 Room 原样发给所有客户端，泄露即可冒充房主；
- * 需要判断身份的场合只在服务端比对，对外只回 isCreator 瞬态布尔。
+ * creator:{slug} → 创建者访客 id（阶段 16）。creatorId 不写进 Room 记录，
+ * 只由 GET /api/room/:slug 按需合并出 ownerId 回给客户端（2026-12-01 修订：
+ * 房间左下角房主卡需要；非私密房才带。冒充房主仍不可能——真正的创建者
+ * 校验只在服务端比对 creator 键，对外 isCreator 仍是瞬态布尔）。
  */
 const ROOM_PREFIX = "room:"
 const OCC_PREFIX = "occ:"
@@ -508,10 +509,13 @@ export class RoomDirectoryDurableObject implements DurableObject {
       return errorResponse("closed", 410)
     }
     // ?creator= 命中时附 isCreator 瞬态布尔（前端显示背景管理入口）。
-    // 不命中/不带参数时返回原记录，不泄露任何创建者信息。
-    const isCreator =
-      creator !== "" && (await this.state.storage.get<string>(`${CREATOR_PREFIX}${slug}`)) === creator
-    return json({ room: isCreator ? { ...room, isCreator: true } : room }, 200)
+    // 房主 id（2026-12-01 修订）：非私密房随查询带 ownerId，房间左下角的
+    // 房主卡（头像/名字/国旗）要用——公开性质同动态帖作者；私密心动房
+    // 不带，维持不暴露成员口径。
+    const creatorId = await this.state.storage.get<string>(`${CREATOR_PREFIX}${slug}`)
+    const isCreator = creator !== "" && creatorId === creator
+    const roomOut = !room.private && creatorId ? { ...room, ownerId: creatorId } : room
+    return json({ room: isCreator ? { ...roomOut, isCreator: true } : roomOut }, 200)
   }
 
   /**

@@ -261,6 +261,8 @@ interface Strings {
   tabRooms: string
   tabMe: string
   hotRoomsHeading: string
+  /** 房间左下角房主卡的角色标签（2026-12-01）。 */
+  roomOwner: string
   homeEmptyHot: string
   /** 房间卡片人气「火」标志（阶段 20）：有人在房时显示。 */
   hotBadge: string
@@ -510,6 +512,7 @@ const STRINGS: Record<string, Strings> = {
     tabRooms: "房间",
     tabMe: "我的",
     hotRoomsHeading: "热门房间",
+    roomOwner: "房主",
     homeEmptyHot: "现在还没拉到热门房间，去房间 tab 看看吧。",
     hotBadge: "火",
     starsName: "星币",
@@ -776,6 +779,7 @@ const STRINGS: Record<string, Strings> = {
     tabRooms: "Rooms",
     tabMe: "Me",
     hotRoomsHeading: "Hot rooms",
+    roomOwner: "Host",
     homeEmptyHot: "Couldn't load hot rooms right now — check the Rooms tab.",
     hotBadge: "Hot",
     starsName: "Stars",
@@ -1043,6 +1047,7 @@ const STRINGS: Record<string, Strings> = {
     tabRooms: "部屋",
     tabMe: "マイページ",
     hotRoomsHeading: "人気の部屋",
+    roomOwner: "ホスト",
     homeEmptyHot: "人気の部屋を読み込めませんでした。部屋タブをご覧ください。",
     hotBadge: "火",
     starsName: "スター",
@@ -1309,6 +1314,7 @@ const STRINGS: Record<string, Strings> = {
     tabRooms: "Salas",
     tabMe: "Yo",
     hotRoomsHeading: "Salas populares",
+    roomOwner: "Anfitrión",
     homeEmptyHot: "No se pudieron cargar las salas populares. Mira la pestaña de salas.",
     hotBadge: "Hot",
     starsName: "Estrellas",
@@ -1575,6 +1581,7 @@ const STRINGS: Record<string, Strings> = {
     tabRooms: "Salons",
     tabMe: "Moi",
     hotRoomsHeading: "Salons populaires",
+    roomOwner: "Hôte",
     homeEmptyHot: "Impossible de charger les salons populaires. Voyez l'onglet Salons.",
     hotBadge: "Hot",
     starsName: "Étoiles",
