@@ -2428,22 +2428,20 @@ select,
   line-height: 1;
 }
 
-.inbox-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
+/* 未读数 (xx)：铃铛右侧红色计数（2026-12-01 由圆形角标改为文字计数） */
+.inbox-count {
+  font-size: 12px;
   font-weight: 600;
-  border-radius: 999px;
-  /* 固定深玫：深色主题 --accent 是浅玫瑰，压不住白字 */
-  background: #9d2f5a;
-  color: #fff;
+  line-height: 1;
+  color: #d6336c;
+}
+
+/* 新增提示 +xx：轮询发现新通知时短暂出现（6 秒后消失），更亮的红 */
+.inbox-new {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #e5484d;
   animation: wc-pop-in 0.2s ease;
 }
 
@@ -2768,7 +2766,7 @@ select,
 @media (prefers-reduced-motion: reduce) {
   .photo-cell,
   .aim-block p,
-  .inbox-badge,
+  .inbox-new,
   .inbox-panel {
     animation: none;
   }
@@ -2891,7 +2889,20 @@ select,
   font-size: 16px;
 }
 
-/* 「打招呼花 5✦」提示行：与下方列表拉开一档间距（2026-12-01） */
+/* 「打招呼花 5✦」提示行：左提示 · 右收件箱铃铛（2026-12-01 从首页移来），
+   与下方列表拉开一档间距 */
+.discover-hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0 18px;
+}
+
+.discover-hint-row .discover-hint {
+  margin: 0;
+}
+
 .discover-hint {
   margin: 10px 0 18px;
   font-size: 12px;

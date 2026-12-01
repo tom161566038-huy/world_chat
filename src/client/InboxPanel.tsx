@@ -5,7 +5,7 @@
  * 跳房间）。30 秒轮询维持角标新鲜；聊天页收到 visit/liked_you/match 推送
  * 时由父组件递增 ping 触发即时刷新。打开面板即把已读水位推到当前时刻。
  */
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import type { InboxEntry } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
 import { fetchInbox, getVisitorId, markInboxRead, respondGreet } from "./api"
@@ -14,7 +14,10 @@ import { t } from "./i18n"
 
 const POLL_MS = 30_000
 
-/** 收件箱铃铛按钮（2026-12-01 换铃铛，大小与切换器国旗对齐）：未读数 > 0 时带角标。 */
+/**
+ * 收件箱铃铛按钮（2026-12-01 改版）：未读数 > 0 时右侧显示 (xx)；
+ * 轮询发现新增时再短暂显示 +xx（红色）——打开面板已读后归零重来。
+ */
 function EnvelopeButton({
   language,
   unread,
@@ -24,10 +27,21 @@ function EnvelopeButton({
   unread: number
   onOpen: () => void
 }) {
+  const [flash, setFlash] = useState(0)
+  const prev = useRef(unread)
+  useEffect(() => {
+    const before = prev.current
+    prev.current = unread
+    if (unread <= before) return
+    setFlash(unread - before)
+    const timer = setTimeout(() => setFlash(0), 6000)
+    return () => clearTimeout(timer)
+  }, [unread])
   return (
     <button className="inbox-btn toggle invite" onClick={onOpen} aria-label={t(language, "inboxTitle")}>
       🔔
-      {unread > 0 && <span className="inbox-badge">{unread > 9 ? "9+" : unread}</span>}
+      {unread > 0 && <span className="inbox-count">({unread > 99 ? "99+" : unread})</span>}
+      {flash > 0 && <span className="inbox-new">+{flash > 99 ? "99" : flash}</span>}
     </button>
   )
 }

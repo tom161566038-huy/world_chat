@@ -15,8 +15,9 @@
 // v19：banner 房卡左侧粉纱 + 全卡白字 + 标题粗体；
 // v20：他人主页顶部返回圆钮 + 底部操作条（送礼按钮挂 ✦ 图标）+ 去底部关闭；
 // v21：房间 tab 问候语后不再拼国旗；
-// v22：搭子页筛选下拉统一语言切换器样式 + 三筛选项加「未知」+ 提示行间距
-const CACHE = "worldchat-shell-v22"
+// v22：搭子页筛选下拉统一语言切换器样式 + 三筛选项加「未知」+ 提示行间距；
+// v23：收件箱铃铛移到搭子页提示行右端 + 未读 (xx) + 新增 +xx 红色提示
+const CACHE = "worldchat-shell-v23"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

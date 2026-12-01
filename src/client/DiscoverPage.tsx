@@ -10,15 +10,18 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type { DiscoverUser, LanguageCode, Profile } from "../shared/types"
-import { COUNTRY_CODES, displayNameOf, flagEmoji, regionName } from "./profile"
 import { fetchDiscover, getVisitorId, sendGreet } from "./api"
 import Avatar from "./Avatar"
+import InboxPanel from "./InboxPanel"
+import { COUNTRY_CODES, displayNameOf, flagEmoji, regionName } from "./profile"
 import { t } from "./i18n"
 
 interface DiscoverPageProps {
   profile: Profile
   /** 点行开对方主页（App 层的 overlay，displayName 用列表快照兜底）。 */
   onOpenProfile: (member: { userId: string; displayName: string; countryCode?: string }) => void
+  /** 收件箱铃铛里「进入私聊房」的跳转（App 层路由，与首页进房同一路径）。 */
+  onEnterRoom: (slug: string) => void
 }
 
 /** 年龄段筛选：value 与 i18n 键一一对应（"" = 不限）。 */
@@ -117,7 +120,7 @@ function DiscoverRow({
   )
 }
 
-export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPageProps) {
+export default function DiscoverPage({ profile, onOpenProfile, onEnterRoom }: DiscoverPageProps) {
   const lang: LanguageCode = profile.language
   const myId = getVisitorId()
   /** null = 还没拉到（含失败），拉到后一定有数组（可能为空）。 */
@@ -253,7 +256,11 @@ export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPagePro
           maxLength={64}
         />
       </div>
-      <p className="discover-hint">{t(lang, "discoverGreetHint")}</p>
+      {/* 提示行（2026-12-01）：左「打招呼花5✦」· 右收件箱铃铛（从首页移来，带未读数） */}
+      <div className="discover-hint-row">
+        <p className="discover-hint">{t(lang, "discoverGreetHint")}</p>
+        <InboxPanel language={lang} onEnterRoom={onEnterRoom} />
+      </div>
       {loadFailed && (
         <p className="load-error">
           {t(lang, "discoverLoadFailed")}{" "}

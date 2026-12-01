@@ -246,6 +246,7 @@ export default function App() {
           onOpenProfile={(member) =>
             setProfileTarget({ userId: member.userId, displayName: member.displayName, ...(member.countryCode ? { countryCode: member.countryCode } : {}) })
           }
+          onEnterRoom={(slug) => navigate(`/r/${encodeURIComponent(slug)}`)}
         />
       )
     } else if (route.name === "feed") {

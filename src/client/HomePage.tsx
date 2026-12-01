@@ -9,7 +9,6 @@ import type { RoomMemberChip } from "../shared/roomDirectory"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { fetchRooms } from "./api"
 import CheckinCard from "./CheckinCard"
-import InboxPanel from "./InboxPanel"
 import LanguageSwitcher from "./LanguageSwitcher"
 import { htmlLangOf, roomMeta, t } from "./i18n"
 import { displayNameOf } from "./profile"
@@ -73,8 +72,7 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
       <div className="page-top">
         <h1>WorldChat</h1>
         <span className="page-top-actions">
-          {/* 全局收件箱（阶段 18，阶段 19A 从房间 tab 移来）：信封 + 未读角标 */}
-          <InboxPanel language={lang} onEnterRoom={(slug) => onEnter(slug)} />
+          {/* 收件箱铃铛 2026-12-01 移到搭子页提示行右端（与打招呼花5同一行） */}
           <LanguageSwitcher language={lang} onChange={onLanguageChange} />
         </span>
       </div>
