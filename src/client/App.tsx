@@ -9,6 +9,7 @@ import FeedPage from "./FeedPage"
 import HomePage from "./HomePage"
 import Landing from "./Landing"
 import MePage from "./MePage"
+import MessagesPage from "./MessagesPage"
 import ProfileHome from "./ProfileHome"
 import PushTicker from "./PushTicker"
 import Rooms from "./Rooms"
@@ -232,11 +233,21 @@ export default function App() {
       page = (
         <MePage
           profile={profile}
-          onEnterRoom={(slug) => navigate(`/r/${encodeURIComponent(slug)}`)}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenProfile={(member) =>
             setProfileTarget({ userId: member.userId, displayName: member.displayName, ...(member.countryCode ? { countryCode: member.countryCode } : {}) })
           }
+        />
+      )
+    } else if (route.name === "inbox") {
+      // 全屏消息页（2026-12-01）：铃铛直进的二级页，无底栏 TabBar
+      page = (
+        <MessagesPage
+          language={uiLang}
+          onOpenProfile={(member) =>
+            setProfileTarget({ userId: member.userId, displayName: member.displayName, ...(member.countryCode ? { countryCode: member.countryCode } : {}) })
+          }
+          onEnterRoom={(slug) => navigate(`/r/${encodeURIComponent(slug)}`)}
         />
       )
     } else if (route.name === "buddies") {
@@ -273,7 +284,8 @@ export default function App() {
         {page}
         {/* 全站顶部走马灯（阶段 25）：大厅所有 tab 覆盖 */}
         <PushTicker language={uiLang} />
-        <TabBar active={route.name} language={uiLang} />
+        {/* 消息页是二级页：不带底栏（2026-12-01） */}
+        {route.name !== "inbox" && <TabBar active={route.name} language={uiLang} />}
         {/* 大厅侧主页 overlay（阶段 19B）：非自己时带操作条（关注/打招呼/送礼） */}
         {profileTarget && (
           <ProfileHome

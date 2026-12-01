@@ -103,7 +103,7 @@ export interface GlobalPhoto {
 export interface InboxEntry {
   /** 键后缀（时间戳:uuid），列表渲染 key 用。 */
   id: string
-  kind: "visit" | "liked_you" | "match" | "gift" | "greet"
+  kind: "visit" | "liked_you" | "match" | "gift" | "greet" | "invite" | "closing"
   at: number
   /** 发起者显示名快照；历史匿名 liked_you 条目存空串。 */
   name: string
@@ -121,6 +121,8 @@ export interface InboxEntry {
   greetText?: string
   /** kind = greet：对方已回应（原条目就地改写，不另落新条）。 */
   answered?: boolean
+  /** kind = invite/closing：目标房间 slug（点击直接进房）。 */
+  slug?: string
 }
 
 // ── 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）────────────────────

@@ -319,6 +319,8 @@ interface Strings {
   greetSent: string
   inboxGift: string // {name} {count}
   inboxGreet: string // {name}
+  inboxInvite: string // {name}
+  inboxClosing: string // {room}
   errInsufficientBalance: string
   errDailyLimit: string
   greetDupToast: string
@@ -613,6 +615,8 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "已送达对方的收件箱，等 TA 回应吧",
     inboxGift: "{name} 送了你 {count} ✦",
     inboxGreet: "{name} 向你打招呼",
+    inboxInvite: "{name} 邀请你进 TA 的房间",
+    inboxClosing: "你的房间「{room}」还有 5 分钟即将关闭",
     errInsufficientBalance: "星币不够，先去首页打卡领星币吧",
     errDailyLimit: "今天的发帖数用完了（每天 5 帖），明天再来",
     greetDupToast: "今天已经打过招呼啦，明天再来吧。",
@@ -927,6 +931,8 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "Delivered to their inbox — wait for their reply",
     inboxGift: "{name} sent you {count} ✦",
     inboxGreet: "{name} said hi to you",
+    inboxInvite: "{name} invited you to their room",
+    inboxClosing: "Your room \"{room}\" closes in 5 minutes",
     errInsufficientBalance: "Not enough ✦ — claim today's check-in stars on the home tab first",
     errDailyLimit: "You've used up today's posts (5 per day) — come back tomorrow",
     greetDupToast: "Already greeted today. Come back tomorrow.",
@@ -1242,6 +1248,8 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "相手の受信箱に届きました。返信を待ちましょう",
     inboxGift: "{name} から {count} ✦ 届きました",
     inboxGreet: "{name} からあいさつが届きました",
+    inboxInvite: "{name} がルームに招待しました",
+    inboxClosing: "あなたのルーム「{room}」は 5 分後に閉まります",
     errInsufficientBalance: "✦ が足りません。ホームタブのチェックインで受け取ってください",
     errDailyLimit: "今日の投稿枠（5 件）を使い切りました。また明日",
     greetDupToast: "今日はすでに挨拶済みです。また明日。",
@@ -1556,6 +1564,8 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "Entregado en su bandeja: espera su respuesta",
     inboxGift: "{name} te envió {count} ✦",
     inboxGreet: "{name} te ha saludado",
+    inboxInvite: "{name} te invitó a su sala",
+    inboxClosing: "Tu sala \"{room}\" cierra en 5 minutos",
     errInsufficientBalance: "No tienes suficientes ✦; reclama primero las estrellas de hoy en la pestaña de inicio",
     errDailyLimit: "Has agotado las publicaciones de hoy (5 al día); vuelve mañana",
     greetDupToast: "Ya lo saludaste hoy. Vuelve mañana.",
@@ -1870,6 +1880,8 @@ const STRINGS: Record<string, Strings> = {
     greetSent: "Livré dans sa boîte de réception — attendez sa réponse",
     inboxGift: "{name} vous a offert {count} ✦",
     inboxGreet: "{name} vous dit bonjour",
+    inboxInvite: "{name} vous a invité dans son salon",
+    inboxClosing: "Votre salon « {room} » ferme dans 5 minutes",
     errInsufficientBalance: "Pas assez de ✦ — réclamez d'abord les étoiles du jour dans l'onglet Accueil",
     errDailyLimit: "Vous avez épuisé vos publications du jour (5 par jour) — à demain",
     greetDupToast: "Vous avez déjà salué aujourd'hui. Revenez demain.",

@@ -18,6 +18,7 @@ export type Route =
   | { name: "buddies" }
   | { name: "feed" }
   | { name: "me" }
+  | { name: "inbox" }
   | { name: "room"; slug: string }
   | { name: "privacy" }
   | { name: "terms" }
@@ -31,6 +32,7 @@ export function parseRoute(pathname: string): Route {
   if (pathname === "/buddies") return { name: "buddies" }
   if (pathname === "/feed") return { name: "feed" }
   if (pathname === "/me") return { name: "me" }
+  if (pathname === "/inbox") return { name: "inbox" }
   return { name: "home" }
 }
 

@@ -758,8 +758,8 @@ export default function Chat({
         </span>
         <span className="header-right">
           <LanguageSwitcher language={language} onChange={onLanguageChange} />
-          {/* 全局收件箱（阶段 18）：信封 + 未读角标，面板见下方 */}
-          <InboxPanel language={language} ping={inboxPing} onEnterRoom={enterMatchRoom} />
+          {/* 全局收件箱铃铛（2026-12-01 改纯入口）：点击进全屏消息页 */}
+          <InboxPanel language={language} ping={inboxPing} />
           {/* 背景入口（审阅修订）：所有个人房间（非官方）人人可换，
               不再限于房主；官方房间没有此入口 */}
           {room.kind === "user" && (

@@ -3713,6 +3713,36 @@ select,
   flex: none;
 }
 
+/* 全屏消息页（2026-12-01，/inbox）：铃铛直进的二级页，复用弹层顶栏规格 */
+.msg-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.msg-page .msg-top {
+  margin-bottom: 0;
+}
+
+.msg-page .msg-body {
+  padding: 0 4px;
+}
+
+/* 可点消息行：button 复位 + 按压反馈 */
+.inbox-row--link {
+  width: 100%;
+  border: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inbox-row--link:hover {
+  background: var(--accent-soft);
+}
+
 .panel-top h2 {
   margin: 0;
   font-size: 17px;

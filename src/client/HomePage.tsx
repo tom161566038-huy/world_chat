@@ -89,7 +89,7 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
             name: displayNameOf(profile),
           })}
         </p>
-        <InboxPanel language={lang} onEnterRoom={(slug) => onEnter(slug)} />
+        <InboxPanel language={lang} />
       </div>
 
       <CheckinCard language={lang} />
