@@ -136,8 +136,9 @@ export default function Rooms({
     // 火标（2026-12-01）：人数达到 HOT_ROOM_MIN 才挂 🔥，一两个人不算火
     const onFire = count >= HOT_ROOM_MIN
     const vibe = vibes[room.slug]
-    // 自建房主题封面：列表 API 带 theme，用缩略图虚化透出（上传大图只在房内）
-    const cover = room.theme ? `url(/themes/${room.theme}-thumb.jpg)` : undefined
+    // 列表封面 banner（2026-12-01）：官方房 bg 原图优先，自建房主题用
+    // 缩略图——同一张背景聊天页铺底、列表当 banner，两边一致
+    const cover = room.bg ?? (room.theme ? `/themes/${room.theme}-thumb.jpg` : undefined)
     const rowClass = [
       "room-row",
       isHot ? "room-row--occupied room-row--hot" : "",

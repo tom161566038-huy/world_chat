@@ -16,25 +16,17 @@ export const AI_SENDER_PREFIX = "ai:"
 export const HOT_ROOM_MIN = 3
 
 /**
- * 内置房间的默认背景（2026-12-01）：全部复用 public/themes/ 已打包的
- * 实拍照片（授权见 CREDITS.md），官方房进房即铺底；贴合度按当前库存挑
- * 最接近的，后续找到更贴的「酒店大堂 / 机场高铁 / 满桌美食」整图直接换路径。
+ * 官方房间默认背景（2026-12-01 修订）：暂不预置——管理侧找到贴切的
+ * 「酒店大堂 / 机场高铁 / 满桌美食」整图后再在这里配（Room.bg 字段与
+ * 聊天页铺底逻辑都已就绪，配上即生效；房间列表也会跟着显示同图 banner）。
  */
-const BUILTIN_ROOM_BG: Record<string, string> = {
-  lobby: "/themes/home.jpg", // 大厅：温馨客厅暖调（暂代酒店大堂，找到贴切整图即换）
-  travel: "/themes/paris.jpg", // 旅行：埃菲尔铁塔黄昏（暂代机场/高铁场景）
-  food: "/themes/dinner.jpg", // 美食：长餐桌烛光摆台
-  language: "/themes/library.jpg", // 语言交换：图书馆书架长廊
-  english: "/themes/cafe.jpg", // 英语会话：咖啡馆吧台暖光
-  roleplay: "/themes/istanbul.jpg", // 旅行问路：伊斯坦布尔日落街景
-  smalltalk: "/themes/bonfire.jpg", // 轻松闲聊：篝火围坐
-}
+const BUILTIN_ROOM_BG: Record<string, string> = {}
 
 export const BUILTIN_ROOMS: Room[] = [
-  { id: "lobby", slug: "lobby", title: "大厅", topic: "自由聊天，认识来自世界的朋友", createdAt: 0, kind: "builtin", bg: BUILTIN_ROOM_BG.lobby },
-  { id: "travel", slug: "travel", title: "旅行", topic: "分享目的地、攻略和路上的故事", createdAt: 0, kind: "builtin", bg: BUILTIN_ROOM_BG.travel },
-  { id: "food", slug: "food", title: "美食", topic: "聊聊各地好吃的和家常菜", createdAt: 0, kind: "builtin", bg: BUILTIN_ROOM_BG.food },
-  { id: "language", slug: "language", title: "语言交换", topic: "互相教学，练口语练写作", createdAt: 0, kind: "builtin", bg: BUILTIN_ROOM_BG.language },
+  { id: "lobby", slug: "lobby", title: "大厅", topic: "自由聊天，认识来自世界的朋友", createdAt: 0, kind: "builtin", ...(BUILTIN_ROOM_BG.lobby ? { bg: BUILTIN_ROOM_BG.lobby } : {}) },
+  { id: "travel", slug: "travel", title: "旅行", topic: "分享目的地、攻略和路上的故事", createdAt: 0, kind: "builtin", ...(BUILTIN_ROOM_BG.travel ? { bg: BUILTIN_ROOM_BG.travel } : {}) },
+  { id: "food", slug: "food", title: "美食", topic: "聊聊各地好吃的和家常菜", createdAt: 0, kind: "builtin", ...(BUILTIN_ROOM_BG.food ? { bg: BUILTIN_ROOM_BG.food } : {}) },
+  { id: "language", slug: "language", title: "语言交换", topic: "互相教学，练口语练写作", createdAt: 0, kind: "builtin", ...(BUILTIN_ROOM_BG.language ? { bg: BUILTIN_ROOM_BG.language } : {}) },
   {
     id: "english",
     slug: "english",
@@ -42,7 +34,7 @@ export const BUILTIN_ROOMS: Room[] = [
     topic: "和 AI 伙伴 Emma 练日常英语",
     createdAt: 0,
     kind: "builtin",
-    bg: BUILTIN_ROOM_BG.english,
+    ...(BUILTIN_ROOM_BG.english ? { bg: BUILTIN_ROOM_BG.english } : {}),
     ai: {
       senderName: "Emma",
       systemPrompt: [
@@ -61,7 +53,7 @@ export const BUILTIN_ROOMS: Room[] = [
     topic: "和 AI 伙伴 Marco 模拟问路、点餐、住店",
     createdAt: 0,
     kind: "builtin",
-    bg: BUILTIN_ROOM_BG.roleplay,
+    ...(BUILTIN_ROOM_BG.roleplay ? { bg: BUILTIN_ROOM_BG.roleplay } : {}),
     ai: {
       senderName: "Marco",
       systemPrompt: [
@@ -80,7 +72,7 @@ export const BUILTIN_ROOMS: Room[] = [
     topic: "和 AI 伙伴 Luna 日常闲聊解闷",
     createdAt: 0,
     kind: "builtin",
-    bg: BUILTIN_ROOM_BG.smalltalk,
+    ...(BUILTIN_ROOM_BG.smalltalk ? { bg: BUILTIN_ROOM_BG.smalltalk } : {}),
     ai: {
       senderName: "Luna",
       systemPrompt: [

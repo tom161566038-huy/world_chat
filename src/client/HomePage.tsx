@@ -114,7 +114,8 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
               // 火标与房间 tab 同一阈值（HOT_ROOM_MIN）
               const onFire = count >= HOT_ROOM_MIN
               const vibe = vibes[room.slug]
-              const cover = room.theme ? `url(/themes/${room.theme}-thumb.jpg)` : undefined
+              // 列表封面 banner：与房间 tab 同一规则（bg 原图优先，主题用缩略图）
+              const cover = room.bg ?? (room.theme ? `/themes/${room.theme}-thumb.jpg` : undefined)
               const rowClass = [
                 "room-row",
                 isHot ? "room-row--occupied room-row--hot" : "",

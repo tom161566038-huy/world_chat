@@ -648,7 +648,8 @@ h1 {
   vertical-align: middle;
 }
 
-/* 有主题的自建房：虚化缩略图透出封面，上覆暖纱保可读（要一眼有氛围） */
+/* 有背景的房间（官方 bg 或自建房主题）：列表条目按 banner 实图展示，
+   左侧一道白纱渐变保住标题可读，不再重度虚化（2026-12-01） */
 .room-row--themed .room-item::before {
   content: "";
   position: absolute;
@@ -656,9 +657,7 @@ h1 {
   background-image: var(--room-cover);
   background-size: cover;
   background-position: center;
-  filter: blur(10px);
-  transform: scale(1.08);
-  opacity: 0.72;
+  opacity: 0.85;
   z-index: -2;
   pointer-events: none;
 }
@@ -667,7 +666,12 @@ h1 {
   content: "";
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--bg-elevated) 58%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bg-elevated) 92%, transparent),
+    color-mix(in srgb, var(--bg-elevated) 62%, transparent) 55%,
+    color-mix(in srgb, var(--bg-elevated) 28%, transparent)
+  );
   z-index: -1;
   pointer-events: none;
 }
