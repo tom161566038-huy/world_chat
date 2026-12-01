@@ -4293,3 +4293,11 @@ select {
     display: none;
   }
 }
+
+/* 官方 AI 管理员徽章（2026-12-01）：品牌冷渐变底白字，一眼与真人区分 */
+.profile-chip--ai {
+  border: none;
+  background: var(--grad-cool);
+  color: #fff;
+  font-weight: 700;
+}

@@ -304,6 +304,7 @@ interface Strings {
   actionInvite: string
   inviteSent: string
   actionGift: string
+  aiBadge: string
   giftTitle: string
   giftBalance: string // {count}
   giftSent: string
@@ -606,6 +607,7 @@ const STRINGS: Record<string, Strings> = {
     actionInvite: "邀请",
     inviteSent: "已发出房间邀请",
     actionGift: "送礼",
+    aiBadge: "AI 管理员",
     giftTitle: "送礼物",
     giftBalance: "我的余额：{count} ✦",
     giftSent: "已送出，对方全额到账",
@@ -928,6 +930,7 @@ const STRINGS: Record<string, Strings> = {
     actionInvite: "Invite",
     inviteSent: "Room invite sent",
     actionGift: "Send a gift",
+    aiBadge: "AI Admin",
     giftTitle: "Send a gift",
     giftBalance: "My balance: {count} ✦",
     giftSent: "Sent — they receive the full amount",
@@ -1251,6 +1254,7 @@ const STRINGS: Record<string, Strings> = {
     actionInvite: "招待",
     inviteSent: "ルーム招待を送りました",
     actionGift: "ギフトを贈る",
+    aiBadge: "AI 管理者",
     giftTitle: "ギフトを贈る",
     giftBalance: "残高：{count} ✦",
     giftSent: "送信しました。相手に全額届きます",
@@ -1573,6 +1577,7 @@ const STRINGS: Record<string, Strings> = {
     actionInvite: "Invitar",
     inviteSent: "Invitación enviada",
     actionGift: "Enviar regalo",
+    aiBadge: "Admin IA",
     giftTitle: "Enviar regalo",
     giftBalance: "Mi saldo: {count} ✦",
     giftSent: "Enviado: la otra persona recibe el importe completo",
@@ -1895,6 +1900,7 @@ const STRINGS: Record<string, Strings> = {
     actionInvite: "Inviter",
     inviteSent: "Invitation envoyée",
     actionGift: "Offrir un cadeau",
+    aiBadge: "Admin IA",
     giftTitle: "Offrir un cadeau",
     giftBalance: "Mon solde : {count} ✦",
     giftSent: "Envoyé — l'autre personne reçoit le montant intégral",

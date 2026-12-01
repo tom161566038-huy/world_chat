@@ -767,6 +767,22 @@ export default {
       })
     }
 
+    // 官方 AI 管理员标记（2026-12-01）：/admin/user-ai { visitorId, isAi }，
+    // 鉴权与 /admin/avatars 同一把 REPORTS_ADMIN_KEY；正文原样透传目录 DO。
+    if (url.pathname === "/admin/user-ai" && request.method === "POST") {
+      if (!env.REPORTS_ADMIN_KEY) return new Response("Not Found", { status: 404 })
+      const provided =
+        request.headers.get("x-admin-key") ?? url.searchParams.get("key") ?? ""
+      if (provided !== env.REPORTS_ADMIN_KEY) {
+        return new Response("Unauthorized", { status: 401 })
+      }
+      return directoryStub(env).fetch("https://directory/admin/user-ai", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: await request.text(),
+      })
+    }
+
     // 只读翻译统计（阶段 12）：鉴权与 /admin/reports 对齐，未配置即 404。
     if (url.pathname === "/admin/stats" && request.method === "GET") {
       if (!env.REPORTS_ADMIN_KEY) return new Response("Not Found", { status: 404 })

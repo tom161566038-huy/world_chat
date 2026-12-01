@@ -82,6 +82,8 @@ export interface GlobalProfile {
   /** 头像：预设色 "#rrggbb" 或已过审的 dataURL；被拒的图片不落盘。 */
   avatar?: string
   avatarStatus: AvatarStatus
+  /** 官方 AI 管理员标记（2026-12-01）：只经 /admin/user-ai 写入，主页显示 AI 徽章。 */
+  isAi?: boolean
   updatedAt: number
 }
 

@@ -380,6 +380,12 @@ export default function ProfileHome({
                 {flag ? <span className="flag"> {flag}</span> : null}
               </span>
               <div className="profile-head-chips">
+                {/* 官方 AI 管理员徽章（2026-12-01）：明确告知，不伪装真人 */}
+                {global?.isAi && (
+                  <span className="profile-chip profile-chip--ai">
+                    {t(language, "aiBadge")}
+                  </span>
+                )}
                 {gsym && (
                   <span className={`profile-chip profile-chip--gender ${gsym.cls}`}>
                     {gsym.sym}

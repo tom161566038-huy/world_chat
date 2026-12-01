@@ -382,6 +382,9 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (request.method === "POST" && url.pathname === "/admin/verdict") {
       return this.adminVerdict(request)
     }
+    if (request.method === "POST" && url.pathname === "/admin/user-ai") {
+      return this.adminSetAi(request)
+    }
     const roomMatch = /^\/room\/([a-z0-9]+)$/.exec(url.pathname)
     if (request.method === "GET" && roomMatch) {
       return this.getRoom(roomMatch[1] ?? "", url.searchParams.get("creator") ?? "")
@@ -884,6 +887,8 @@ export class RoomDirectoryDurableObject implements DurableObject {
   private sanitizeGlobalProfile(
     visitorId: string,
     input: Partial<GlobalProfile>,
+    /** 存量档案（可无）：isAi 只从存量继承，客户端输入写不进来。 */
+    existing?: GlobalProfile | null,
   ): GlobalProfile {
     const profile: GlobalProfile = {
       visitorId,
@@ -891,6 +896,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
       avatarStatus: input.avatarStatus === "approved" || input.avatarStatus === "rejected" ? input.avatarStatus : "none",
       updatedAt: Date.now(),
     }
+    if (existing?.isAi) profile.isAi = true
     const cc = typeof input.countryCode === "string" ? input.countryCode.trim().toUpperCase() : ""
     if (/^[A-Z]{2}$/.test(cc) && cc !== "XX" && cc !== "T1") profile.countryCode = cc
     if (typeof input.age === "number" && Number.isInteger(input.age) && input.age >= 13 && input.age <= 120) {
@@ -965,7 +971,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     const visitorId = (body.visitorId ?? "").trim()
     if (!isValidVisitorId(visitorId) || !body.profile) return errorResponse("bad_request", 400)
-    const profile = this.sanitizeGlobalProfile(visitorId, body.profile)
+    // 读现存档案只为保留 isAi（管理员标记）：白名单清洗会重建对象，
+    // 不带着存量走，用户下次改资料就会把官方 AI 标记洗掉
+    const existing = await this.state.storage.get<GlobalProfile>(`${USER_PREFIX}${visitorId}`)
+    const profile = this.sanitizeGlobalProfile(visitorId, body.profile, existing)
     await this.state.storage.put(`${USER_PREFIX}${visitorId}`, profile)
     return json({ profile })
   }
@@ -2028,6 +2037,31 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (status === "rejected" && next.avatar && next.avatar.startsWith("data:image/")) {
       delete next.avatar
     }
+    await this.state.storage.put(`${USER_PREFIX}${visitorId}`, next)
+    return new Response(null, { status: 204 })
+  }
+
+  /**
+   * POST /admin/user-ai：官方 AI 管理员标记（2026-12-01）。isAi 不在
+   * sanitizeGlobalProfile 白名单里——客户端永远写不进来，只有凭管理员
+   * 密钥进来的本路由能打标/摘标。主页据此显示 AI 徽章（明确告知，不伪装真人）。
+   */
+  private async adminSetAi(request: Request): Promise<Response> {
+    let body: { visitorId?: string; isAi?: boolean }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const visitorId = (body.visitorId ?? "").trim()
+    if (!isValidVisitorId(visitorId) || typeof body.isAi !== "boolean") {
+      return errorResponse("bad_request", 400)
+    }
+    const existing = await this.state.storage.get<GlobalProfile>(`${USER_PREFIX}${visitorId}`)
+    if (!existing) return errorResponse("not_found", 404)
+    const next: GlobalProfile = { ...existing, updatedAt: Date.now() }
+    if (body.isAi) next.isAi = true
+    else delete next.isAi
     await this.state.storage.put(`${USER_PREFIX}${visitorId}`, next)
     return new Response(null, { status: 204 })
   }
