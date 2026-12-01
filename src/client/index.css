@@ -3232,6 +3232,198 @@ select,
   -webkit-backdrop-filter: blur(8px);
 }
 
+/* ── 阶段 23：主页三 tab（档案 / 动态 / 成就）────────────────── */
+
+.profile-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+}
+
+.profile-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.profile-tab--on {
+  background: var(--btn-grad);
+  color: #f9f7f2;
+}
+
+.profile-tab-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.profile-tab--on .profile-tab-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #f9f7f2;
+}
+
+/* ── 成就区（self：打卡/里程碑/计数/流水/礼物；other：数字网格）── */
+
+.ach-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ach-heading {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ach-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 360px) {
+  .ach-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.ach-cell {
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.ach-num {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.ach-label {
+  font-size: 11px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* 打卡区（self）：连续 + 累计两格，点击开打卡弹层 */
+.ach-checkin {
+  display: flex;
+  padding: 14px 16px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ach-checkin:hover {
+  border-color: var(--accent-soft-deep);
+}
+
+.ach-checkin-cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+
+.ach-milestones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ach-badge {
+  padding: 6px 12px;
+  border: 1px solid var(--accent-soft-deep);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 奖励流水行 */
+.ach-history {
+  display: flex;
+  flex-direction: column;
+}
+
+.ach-history-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.ach-history-row:last-child {
+  border-bottom: none;
+}
+
+.ach-history-reason {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.ach-history-delta {
+  flex: none;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.ach-history-delta--neg {
+  color: var(--ink-muted);
+}
+
+.ach-history-time {
+  flex: none;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-tabs,
+  .ach-checkin,
+  .profile-tab {
+    transition: none;
+  }
+}
+
 .feed-guest-hint {
   margin: 0 0 16px;
   padding: 12px 14px;

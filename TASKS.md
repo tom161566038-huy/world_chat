@@ -769,3 +769,44 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
 - ProfileHome 加 `hideHeader`，Me 内联时去重头；CheckinCard / 换身份保留。
 - 零 VIP/课程/真钱；未改 protocol.ts / Worker / DO schema。
 
+## 阶段 23：我的页/他人主页统一 Tab 改版（档案 / 动态 / 成就）（已完成）
+
+架构决策：一个页面（同一组件 ProfileHome 两种形态），不分设两个页面——
+三处调用（MePage 内联 / App overlay / Chat 查看主页）只差 self 专属区块
+与 other 底部操作条，同构渲染。Chat.tsx 调用处零改动自动获得 tab。
+
+- [x] `src/shared/achievements.ts`：`UserStats` 公开数字类型 +
+      `deriveMilestones(stats)` 推导式里程碑（阈值表：连续打卡 7/30、
+      累计 30/100、粉丝 10/50、收礼 1/10、收招呼 10）——诚实推导，
+      零新存储不记达成时间戳
+- [x] 目录 DO：新键 `cdays:{visitorId}`（checkin() 每日成功领取 +1，
+      每日一次天然去重；deleteMe 追删隐私闭环）；新路由
+      `GET /user-stats` 返回纯数字 `{balance, checkinStreak, checkinDays,
+      greets, fans, gifts}`（公开安全，无列表无流水；streak 断签归零
+      语义沿用 walletState）
+- [x] Worker：`GET /api/user/{uuid}/stats`（UUID 正则校验；路径形状像
+      stats 但 UUID 非法显式 400，不落 SPA 兜底回 HTML）
+- [x] `FeedCard.tsx` 从 FeedPage 抽出（posts 行组件，FeedPage 改引用）；
+      ProfileHome 动态 tab 复用
+- [x] `ProfileHome.tsx` Tab 化：头部之下 `.profile-tabs` 三 tab——档案
+      （照片墙/skills/goals/资料字段/self 访客名单）/ 动态（带数量徽标，
+      fetchFeed 按 userId 过滤）/ 成就。成就 self 形态：打卡区（连续 +
+      累计，点击经 `onOpenCheckin` 回调打开 MePage 已有 CheckinCard
+      弹层，本组件不自管弹层）、里程碑徽章、计数卡（星币/粉丝/招呼/
+      礼物）、奖励流水（fetchWallet history，reason 本地化 + 时间）、
+      收到的礼物列表（gift-row 移入成就 tab）；other 形态：仅数字网格
+      （fetchUserStats），无打卡无里程碑无列表。`showActions` 与
+      embedded 解耦只看 `!isSelf`；成就数据首次进 tab 才懒加载
+- [x] `MePage.tsx`：删动态入口行（me-feed-row）与 myPosts 自算，动态
+      数量由 ProfileHome 动态 tab 徽标承担；两统计卡下即 ProfileHome
+      三 tab；传 `onOpenCheckin`
+- [x] i18n 27 键 ×5（tab 标签/成就区标题/计数标签/9 个里程碑名/6 个
+      流水 reason）；隐私说明 ×5 补「他人可查看你的公开数字」一句；
+      CSS `.profile-tabs`/`.profile-tab(-count)`/`.ach-*` 落 me-* 区块；
+      sw.js v12 → v13；protocol.ts 未动、Chat.tsx 未动
+- [x] 验证：npm run build（tsc strict 两份 tsconfig + vite）通过；
+      wrangler dev（:8790）Python 冒烟全过——非法 UUID 400、无档案
+      全零、打卡后 balance/streak/cdays 变化、重复打卡 409 且 cdays
+      不重复、关注/送礼/打招呼后 fans/gifts/greets 计数正确、取关
+      归零、me-delete 后全零隐私闭环。前端三 tab 手测待浏览器回归。
+

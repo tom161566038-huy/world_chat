@@ -699,6 +699,17 @@ export default {
         `https://directory/gifts?visitorId=${encodeURIComponent(userGiftsMatch[1] ?? "")}`,
       )
     }
+    // 用户公开数字统计（阶段 23）：他人主页成就 tab 的数字网格。
+    // 路径形状像 stats 但 UUID 非法的显式 400，不落到 SPA 兜底回 HTML。
+    if (url.pathname.startsWith("/api/user/") && url.pathname.endsWith("/stats")) {
+      const userStatsMatch = /^\/api\/user\/([0-9a-f-]{36})\/stats$/.exec(url.pathname)
+      if (!userStatsMatch || request.method !== "GET") {
+        return Response.json({ error: "bad_request" }, { status: 400 })
+      }
+      return directoryStub(env).fetch(
+        `https://directory/user-stats?visitorId=${encodeURIComponent(userStatsMatch[1] ?? "")}`,
+      )
+    }
 
     // 头像审核管理（阶段 18）：鉴权与 /admin/stats 对齐，未配置即 404。
     // GET  /admin/avatars             → 审核日志（最近 200 条）

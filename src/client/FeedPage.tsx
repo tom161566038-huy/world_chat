@@ -8,7 +8,8 @@ import { useCallback, useEffect, useState } from "react"
 import type { FeedPost } from "../shared/types"
 import type { LanguageCode, Profile } from "../shared/types"
 import { createPost, deletePost, fetchFeed, getVisitorId } from "./api"
-import { displayNameOf, flagEmoji, hasCompletedProfile } from "./profile"
+import FeedCard from "./FeedCard"
+import { displayNameOf, hasCompletedProfile } from "./profile"
 import { navigate, tabPath } from "./router"
 import { t } from "./i18n"
 
@@ -19,15 +20,6 @@ interface FeedPageProps {
 }
 
 const TEXT_MAX = 280
-
-function postTime(language: LanguageCode, at: number): string {
-  return new Date(at).toLocaleString(language, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-}
 
 export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
   const lang: LanguageCode = profile.language
@@ -138,40 +130,25 @@ export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
           <p className="feed-empty">{t(lang, "feedEmpty")}</p>
         ) : (
           posts.map((post) => (
-            <article className="feed-card" key={post.id}>
-              <div className="feed-card-head">
-                <button
-                  type="button"
-                  className="link feed-card-author"
-                  onClick={() =>
-                    onOpenProfile({
-                      userId: post.userId,
-                      displayName: post.name,
-                      ...(post.countryCode ? { countryCode: post.countryCode } : {}),
-                    })
-                  }
-                >
-                  {post.name}
-                </button>
-                {flagEmoji(post.countryCode) ? (
-                  <span className="flag">{flagEmoji(post.countryCode)}</span>
-                ) : null}
-                <span className="feed-card-time">{postTime(lang, post.at)}</span>
-                {post.userId === myId && (
-                  <button
-                    type="button"
-                    className="link feed-card-delete"
-                    onClick={async () => {
-                      const result = await deletePost(post.id)
-                      if (result.ok) await load()
-                    }}
-                  >
-                    {t(lang, "feedDeleteBtn")}
-                  </button>
-                )}
-              </div>
-              <p className="feed-card-text">{post.text}</p>
-            </article>
+            <FeedCard
+              key={post.id}
+              post={post}
+              language={lang}
+              isSelf={post.userId === myId}
+              onDelete={(postId) => {
+                void (async () => {
+                  const result = await deletePost(postId)
+                  if (result.ok) await load()
+                })()
+              }}
+              onOpenProfile={(p) =>
+                onOpenProfile({
+                  userId: p.userId,
+                  displayName: p.name,
+                  ...(p.countryCode ? { countryCode: p.countryCode } : {}),
+                })
+              }
+            />
           ))
         )}
       </div>

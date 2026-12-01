@@ -7,7 +7,7 @@
 // v10：建房收费 10✦ + 换身份移入设置二次确认 + 弹层统一 400px/顶栏；
 // v11：官方房默认背景 + 蓝紫粉渐变洗层 + 房间底部房主卡/活跃成员条；
 // v12：官方房暂不预置背景（功能保留）；房间列表封面改 banner 实图
-const CACHE = "worldchat-shell-v12"
+const CACHE = "worldchat-shell-v13"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

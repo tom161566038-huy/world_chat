@@ -4,6 +4,7 @@
  * 阶段 18 起兼管全局档案/照片墙/收件箱（目录 DO 单实例，按需 HTTP 拉取）。
  */
 import type { CreateRoomInput, RoomApiErrorCode, RoomsListResponse } from "../shared/roomDirectory"
+import type { UserStats } from "../shared/achievements"
 import type {
   BuddiesResponse,
   FeedPost,
@@ -523,6 +524,17 @@ export async function fetchUserGifts(visitorId: string): Promise<GiftRecord[] | 
     const res = await fetch(`/api/user/${encodeURIComponent(visitorId)}/gifts`)
     if (!res.ok) return null
     return ((await res.json()) as { gifts?: GiftRecord[] }).gifts ?? null
+  } catch {
+    return null
+  }
+}
+
+/** GET /api/user/{uuid}/stats：用户公开数字统计（成就 tab）；失败返回 null。 */
+export async function fetchUserStats(visitorId: string): Promise<UserStats | null> {
+  try {
+    const res = await fetch(`/api/user/${encodeURIComponent(visitorId)}/stats`)
+    if (!res.ok) return null
+    return (await res.json()) as UserStats
   } catch {
     return null
   }

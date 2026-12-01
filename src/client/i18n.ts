@@ -332,6 +332,34 @@ interface Strings {
   likedYouLoadFailed: string
   meFeedRow: string
   feedNeedProfile: string
+  // 我的页/主页统一 Tab 改版（阶段 23）：三 tab + 成就区
+  profileTabProfile: string
+  profileTabFeed: string
+  profileTabAchievements: string
+  achStreakLabel: string
+  achDaysLabel: string
+  achMilestonesHeading: string
+  achStarsLabel: string
+  achFansLabel: string
+  achGreetsLabel: string
+  achGiftsLabel: string
+  achRewardsHeading: string
+  achRewardsEmpty: string
+  achMsStreak7: string
+  achMsStreak30: string
+  achMsDays30: string
+  achMsDays100: string
+  achMsFans10: string
+  achMsFans50: string
+  achMsGifts1: string
+  achMsGifts10: string
+  achMsGreets10: string
+  walletCheckin: string
+  walletPostBonus: string
+  walletGiftSend: string
+  walletGiftRecv: string
+  walletGreetSend: string
+  walletRoomCreate: string
 }
 
 const STRINGS: Record<string, Strings> = {
@@ -579,6 +607,33 @@ const STRINGS: Record<string, Strings> = {
     likedYouLoadFailed: "心动列表加载失败",
     meFeedRow: "动态",
     feedNeedProfile: "完善个人资料后才能发动态，现在可以先浏览。",
+    profileTabProfile: "个人档案",
+    profileTabFeed: "动态",
+    profileTabAchievements: "成就",
+    achStreakLabel: "连续打卡",
+    achDaysLabel: "累计打卡",
+    achMilestonesHeading: "里程碑",
+    achStarsLabel: "星币",
+    achFansLabel: "粉丝",
+    achGreetsLabel: "收到的招呼",
+    achGiftsLabel: "收到的礼物",
+    achRewardsHeading: "奖励",
+    achRewardsEmpty: "还没有记录，去首页打卡领星币吧",
+    achMsStreak7: "连续打卡 7 天",
+    achMsStreak30: "连续打卡 30 天",
+    achMsDays30: "累计打卡 30 天",
+    achMsDays100: "累计打卡 100 天",
+    achMsFans10: "粉丝 10 人",
+    achMsFans50: "粉丝 50 人",
+    achMsGifts1: "收到第一份礼物",
+    achMsGifts10: "收到 10 份礼物",
+    achMsGreets10: "收到 10 次招呼",
+    walletCheckin: "每日打卡",
+    walletPostBonus: "发帖奖励",
+    walletGiftSend: "送出礼物",
+    walletGiftRecv: "收到礼物",
+    walletGreetSend: "发起招呼",
+    walletRoomCreate: "创建房间",
     meBtn: "我的",
     skillsLabel: "技能",
     skillsPlaceholder: "一句话介绍你能做什么",
@@ -846,6 +901,33 @@ const STRINGS: Record<string, Strings> = {
     likedYouLoadFailed: "Couldn't load the list",
     meFeedRow: "Moments",
     feedNeedProfile: "Finish your profile to post. You can still browse.",
+    profileTabProfile: "Profile",
+    profileTabFeed: "Posts",
+    profileTabAchievements: "Achievements",
+    achStreakLabel: "Check-in streak",
+    achDaysLabel: "Total check-ins",
+    achMilestonesHeading: "Milestones",
+    achStarsLabel: "Stars",
+    achFansLabel: "Fans",
+    achGreetsLabel: "Greets received",
+    achGiftsLabel: "Gifts received",
+    achRewardsHeading: "Rewards",
+    achRewardsEmpty: "Nothing yet — check in on Home to earn stars",
+    achMsStreak7: "7-day streak",
+    achMsStreak30: "30-day streak",
+    achMsDays30: "30 check-ins",
+    achMsDays100: "100 check-ins",
+    achMsFans10: "10 fans",
+    achMsFans50: "50 fans",
+    achMsGifts1: "First gift received",
+    achMsGifts10: "10 gifts received",
+    achMsGreets10: "10 greets received",
+    walletCheckin: "Daily check-in",
+    walletPostBonus: "Post bonus",
+    walletGiftSend: "Gift sent",
+    walletGiftRecv: "Gift received",
+    walletGreetSend: "Greet sent",
+    walletRoomCreate: "Room created",
     meBtn: "Me",
     skillsLabel: "Skills",
     skillsPlaceholder: "In one line, what you're good at",
@@ -1114,6 +1196,33 @@ const STRINGS: Record<string, Strings> = {
     likedYouLoadFailed: "リストを読み込めませんでした",
     meFeedRow: "タイムライン",
     feedNeedProfile: "プロフィールを整えてから投稿できます。閲覧はできます。",
+    profileTabProfile: "プロフィール",
+    profileTabFeed: "投稿",
+    profileTabAchievements: "実績",
+    achStreakLabel: "連続チェックイン",
+    achDaysLabel: "累計チェックイン",
+    achMilestonesHeading: "マイルストーン",
+    achStarsLabel: "スター",
+    achFansLabel: "ファン",
+    achGreetsLabel: "あいさつ",
+    achGiftsLabel: "ギフト",
+    achRewardsHeading: "報酬",
+    achRewardsEmpty: "まだ記録がありません。ホームでチェックインしてスターを獲得しましょう",
+    achMsStreak7: "7日連続チェックイン",
+    achMsStreak30: "30日連続チェックイン",
+    achMsDays30: "累計30日",
+    achMsDays100: "累計100日",
+    achMsFans10: "ファン10人",
+    achMsFans50: "ファン50人",
+    achMsGifts1: "初めてのギフト",
+    achMsGifts10: "ギフト10件",
+    achMsGreets10: "あいさつ10回",
+    walletCheckin: "毎日チェックイン",
+    walletPostBonus: "投稿ボーナス",
+    walletGiftSend: "ギフト送信",
+    walletGiftRecv: "ギフト受取",
+    walletGreetSend: "あいさつ送信",
+    walletRoomCreate: "ルーム作成",
     meBtn: "マイページ",
     skillsLabel: "スキル",
     skillsPlaceholder: "得意なことを一行で",
@@ -1381,6 +1490,33 @@ const STRINGS: Record<string, Strings> = {
     likedYouLoadFailed: "No se pudo cargar la lista",
     meFeedRow: "Momentos",
     feedNeedProfile: "Completa tu perfil para publicar. Aún puedes leer.",
+    profileTabProfile: "Perfil",
+    profileTabFeed: "Novedades",
+    profileTabAchievements: "Logros",
+    achStreakLabel: "Racha de check-in",
+    achDaysLabel: "Check-ins totales",
+    achMilestonesHeading: "Hitos",
+    achStarsLabel: "Estrellas",
+    achFansLabel: "Seguidores",
+    achGreetsLabel: "Saludos recibidos",
+    achGiftsLabel: "Regalos recibidos",
+    achRewardsHeading: "Recompensas",
+    achRewardsEmpty: "Aún no hay nada; haz check-in en Inicio para ganar estrellas",
+    achMsStreak7: "Racha de 7 días",
+    achMsStreak30: "Racha de 30 días",
+    achMsDays30: "30 check-ins",
+    achMsDays100: "100 check-ins",
+    achMsFans10: "10 seguidores",
+    achMsFans50: "50 seguidores",
+    achMsGifts1: "Primer regalo",
+    achMsGifts10: "10 regalos",
+    achMsGreets10: "10 saludos",
+    walletCheckin: "Check-in diario",
+    walletPostBonus: "Bono por publicar",
+    walletGiftSend: "Regalo enviado",
+    walletGiftRecv: "Regalo recibido",
+    walletGreetSend: "Saludo enviado",
+    walletRoomCreate: "Sala creada",
     meBtn: "Yo",
     skillsLabel: "Habilidades",
     skillsPlaceholder: "En una línea, en qué eres bueno",
@@ -1648,6 +1784,33 @@ const STRINGS: Record<string, Strings> = {
     likedYouLoadFailed: "Impossible de charger la liste",
     meFeedRow: "Moments",
     feedNeedProfile: "Complétez votre profil pour publier. Vous pouvez déjà lire.",
+    profileTabProfile: "Profil",
+    profileTabFeed: "Publications",
+    profileTabAchievements: "Réussites",
+    achStreakLabel: "Série de connexions",
+    achDaysLabel: "Connexions totales",
+    achMilestonesHeading: "Jalons",
+    achStarsLabel: "Étoiles",
+    achFansLabel: "Abonnés",
+    achGreetsLabel: "Coucous reçus",
+    achGiftsLabel: "Cadeaux reçus",
+    achRewardsHeading: "Récompenses",
+    achRewardsEmpty: "Rien pour l'instant — connecte-toi depuis l'accueil pour gagner des étoiles",
+    achMsStreak7: "Série de 7 jours",
+    achMsStreak30: "Série de 30 jours",
+    achMsDays30: "30 connexions",
+    achMsDays100: "100 connexions",
+    achMsFans10: "10 abonnés",
+    achMsFans50: "50 abonnés",
+    achMsGifts1: "Premier cadeau",
+    achMsGifts10: "10 cadeaux",
+    achMsGreets10: "10 coucous",
+    walletCheckin: "Connexion quotidienne",
+    walletPostBonus: "Bonus de publication",
+    walletGiftSend: "Cadeau envoyé",
+    walletGiftRecv: "Cadeau reçu",
+    walletGreetSend: "Coucou envoyé",
+    walletRoomCreate: "Salon créé",
     meBtn: "Moi",
     skillsLabel: "Compétences",
     skillsPlaceholder: "En une ligne, ce que vous savez faire",
@@ -1745,7 +1908,7 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "全局资料、照片与通知", p: [
         "你在「设置」里保存资料时，会同步一份全局档案（昵称、国家/地区、头像、简介、技能、照片墙等）到服务器存储，用于在任何设备上展示同样的个人主页。上传的头像与照片会先经 AI 自动审核（当前为 Cloudflare Workers AI 的免费模型），被判定违规的图片不会保存、只保留审核结论；你手动选择的国家/地区会优先于自动探测结果。",
-        "跨房间的通知记录（谁看过你的主页、匿名心动、配对成功）保存在服务器，最多保留最近 50 条；每条只含名字与国旗快照，不存任何头像图片。",
+        "跨房间的通知记录（谁看过你的主页、匿名心动、配对成功）保存在服务器，最多保留最近 50 条；每条只含名字与国旗快照，不存任何头像图片。他人可以在你的主页查看你的公开数字（星币余额、粉丝数、收到的招呼与礼物数量）。",
         "使用「换个身份」时，你的全局档案、照片墙、通知记录与私聊房间索引会立即从服务器删除。",
       ] },
       { h: "我们不做的事", p: [
@@ -1776,7 +1939,7 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Global profile, photos and notifications", p: [
         "When you save Settings, a global profile (nickname, country/region, avatar, bio, skills, photo wall, etc.) is synced to server storage so your profile page looks the same everywhere. Uploaded avatars and photos go through automatic AI review first (currently Cloudflare Workers AI free models); images judged inappropriate are never stored — only the review verdict is kept. A country/region you pick manually overrides automatic detection.",
-        "Cross-room notification records (profile visits, anonymous crushes, matches) are kept in server storage, at most the latest 50; each entry holds only a name and flag snapshot — never any avatar image.",
+        "Cross-room notification records (profile visits, anonymous crushes, matches) are kept in server storage, at most the latest 50; each entry holds only a name and flag snapshot — never any avatar image. Others can see your public numbers on your profile (stars balance, fans, and counts of greets and gifts received).",
         "Using \"Change identity\" immediately deletes your global profile, photo wall, notifications and private-chat room index from the server.",
       ] },
       { h: "What we don't do", p: [
@@ -1807,7 +1970,7 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "グローバルプロフィール・写真・通知", p: [
         "設定を保存すると、グローバルプロフィール（ニックネーム・国/地域・アイコン・自己紹介・スキル・フォトウォールなど）がサーバー保存領域に同期され、どの端末でも同じプロフィールページが表示されます。アップロードしたアイコンと写真は先に AI の自動審査（現在は Cloudflare Workers AI の無料モデル）を受け、違反と判定された画像は保存されず審査結果だけが残ります。手動で選んだ国/地域は自動検出より優先されます。",
-        "部屋をまたぐ通知記録（プロフィール訪問・匿名の「気になる」・マッチ）はサーバーに保存され、直近 50 件まで。各記録には名前と国旗のスナップショットのみが含まれ、アイコン画像は保存されません。",
+        "部屋をまたぐ通知記録（プロフィール訪問・匿名の「気になる」・マッチ）はサーバーに保存され、直近 50 件まで。各記録には名前と国旗のスナップショットのみが含まれ、アイコン画像は保存されません。他の人は、あなたのページで公開数値（スター残高・ファン数・受け取ったあいさつとギフトの件数）を見ることができます。",
         "「身元を変更」を使うと、グローバルプロフィール・フォトウォール・通知・チャットルームの索引がサーバーから即座に削除されます。",
       ] },
       { h: "行わないこと", p: [
@@ -1838,7 +2001,7 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Perfil global, fotos y notificaciones", p: [
         "Al guardar los ajustes, se sincroniza un perfil global (apodo, país/región, avatar, bio, habilidades, muro de fotos, etc.) al almacenamiento del servidor para que tu página de perfil sea igual en todos los dispositivos. Los avatares y fotos subidos pasan antes por una revisión automática de IA (actualmente los modelos gratuitos de Cloudflare Workers AI); las imágenes consideradas inadecuadas nunca se guardan — solo se conserva el veredicto. El país/región que elijas manualmente tiene prioridad sobre la detección automática.",
-        "Los registros de notificaciones entre salas (visitas al perfil, «me gusta» anónimos, coincidencias) se guardan en el servidor, como máximo las últimas 50; cada entrada solo contiene nombre y bandera, nunca imágenes de avatar.",
+        "Los registros de notificaciones entre salas (visitas al perfil, «me gusta» anónimos, coincidencias) se guardan en el servidor, como máximo las últimas 50; cada entrada solo contiene nombre y bandera, nunca imágenes de avatar. Otras personas pueden ver tus cifras públicas en tu perfil (saldo de estrellas, seguidores y cantidad de saludos y regalos recibidos).",
         "Al usar «Cambiar de identidad», tu perfil global, muro de fotos, notificaciones e índice de salas privadas se eliminan de inmediato del servidor.",
       ] },
       { h: "Lo que no hacemos", p: [
@@ -1869,7 +2032,7 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Profil global, photos et notifications", p: [
         "Lorsque vous enregistrez vos réglages, un profil global (pseudo, pays/région, avatar, bio, compétences, mur de photos, etc.) est synchronisé vers le stockage du serveur afin que votre page de profil soit identique partout. Les avatars et photos envoyés passent d'abord par une vérification IA automatique (actuellement les modèles gratuits de Cloudflare Workers AI) ; les images jugées inappropriées ne sont jamais stockées — seul le verdict est conservé. Le pays/région que vous choisissez manuellement prime sur la détection automatique.",
-        "Les notifications entre salons (visites de profil, coups de cœur anonymes, correspondances) sont conservées côté serveur, 50 au plus ; chaque entrée ne contient qu'un nom et un drapeau, jamais d'image d'avatar.",
+        "Les notifications entre salons (visites de profil, coups de cœur anonymes, correspondances) sont conservées côté serveur, 50 au plus ; chaque entrée ne contient qu'un nom et un drapeau, jamais d'image d'avatar. Les autres membres peuvent voir vos chiffres publics sur votre profil (solde d'étoiles, abonnés, nombres de coucous et de cadeaux reçus).",
         "En utilisant « Changer d'identité », votre profil global, mur de photos, notifications et index de salons privés sont immédiatement supprimés du serveur.",
       ] },
       { h: "Ce que nous ne faisons pas", p: [

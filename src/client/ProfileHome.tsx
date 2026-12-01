@@ -1,20 +1,31 @@
 /**
- * 用户主页（应用内视图状态，不新增路由）：阶段 18 炫化版 —— 大海报 hero
- * （照片/头像做虚化背景）、头像、显示名 + 国旗、照片墙、技能、目标、全部
- * 已填字段与完整简介。数据三层合并：房间广播的成员档案兜底，GET /api/user
- * 的全局档案是权威展示面（照片/技能/目标只存在目录 DO，按需 HTTP 拉取，
- * join 热路径不带）。看自己时：编辑入口 + 真实的主页访客名单（免费全可见）。
+ * 用户主页（阶段 23 Tab 化）：统一组件两种形态（self / other），同一
+ * 页面内三个 tab——个人档案 / 动态(带数量) / 成就。档案 tab 是原展示
+ * 内容（照片墙、skills/goals、资料字段、self 访客名单）；动态 tab 按
+ * member.userId 过滤全站帖子流；成就 tab 的 self 形态含打卡区（点击
+ * 经 onOpenCheckin 打开调用方的打卡弹层）、里程碑徽章（deriveMilestones
+ * 推导）、奖励流水与收到的礼物、计数卡；other 形态只显示数字网格
+ * （fetchUserStats，公开安全）。数据三层合并：房间广播的成员档案兜底，
+ * GET /api/user 的全局档案是权威展示面（照片/技能/目标只存在目录 DO，
+ * 按需 HTTP 拉取，join 热路径不带）。
  */
 import { useEffect, useMemo, useState } from "react"
 import type { GlobalProfile, GiftRecord } from "../shared/types"
 import type { LanguageCode, RoomMemberProfile } from "../shared/types"
+import type { FeedPost } from "../shared/types"
+import type { UserStats } from "../shared/achievements"
+import { deriveMilestones } from "../shared/achievements"
 import type { ProfileVisitEntry } from "../shared/protocol"
+import type { WalletReason, WalletState } from "../shared/wallet"
 import { isValidVisitorId } from "../shared/profile"
 import {
+  deletePost,
+  fetchFeed,
   fetchRelationship,
   fetchUserGifts,
   fetchUserProfile,
   fetchUserPhotos,
+  fetchUserStats,
   fetchWallet,
   followUser,
   getVisitorId,
@@ -23,6 +34,7 @@ import {
   unfollowUser,
 } from "./api"
 import Avatar from "./Avatar"
+import FeedCard from "./FeedCard"
 import { displayNameOf, flagEmoji, genderLabel, loadProfile, profileFieldRows } from "./profile"
 import { t } from "./i18n"
 
@@ -31,6 +43,8 @@ const GIFT_TIERS: readonly number[] = [5, 20, 100]
 /** 打招呼发起价（与服务端 GREET_COST 一致；对方回应免费）。 */
 const GREET_COST = 5
 const GREET_TEXT_MAX = 60
+
+type ProfileTab = "profile" | "feed" | "ach"
 
 export default function ProfileHome({
   member,
@@ -43,18 +57,19 @@ export default function ProfileHome({
   hideHeader = false,
   viewerName,
   viewerCountry,
+  onOpenCheckin,
 }: {
   member: RoomMemberProfile
   language: LanguageCode
-  /** 看的是自己：额外给「编辑资料」入口 + 主页访客名单。 */
+  /** 看的是自己：额外给「编辑资料」入口 + 主页访客名单 + 完整成就区。 */
   isSelf: boolean
   /** 自己的主页访客（真实记录，最新在前）；null = 还没拉到。 */
   visits: ProfileVisitEntry[] | null
   onBack: () => void
   onEditProfile: () => void
   /**
-   * 内联模式（阶段 19A「我的」tab）：static 布局、不带 role=dialog、
-   * 不渲染返回/编辑按钮（tab 页自己的操作条负责）；Chat overlay 用法不变。
+   * 内联模式（阶段 19A「我的」tab）：static 布局、不带 role=dialog；
+   * Chat overlay 用法不变（阶段 23 起操作条只看 isSelf，与 embedded 解耦）。
    */
   embedded?: boolean
   /**
@@ -63,37 +78,87 @@ export default function ProfileHome({
   hideHeader?: boolean
   /**
    * 操作条（阶段 19B）：观看者的快照显示名（关注/打招呼快照用）。
-   * 非内联、非自己、真人 UUID 目标时显示关注/打招呼/送礼三按钮。
+   * 非自己、真人 UUID 目标时显示关注/打招呼/送礼三按钮。
    */
   viewerName?: string
   viewerCountry?: string
+  /**
+   * 成就 tab 打卡区点击回调（阶段 23）：打卡弹层由调用方自管
+   * （MePage 传入，打开它已有的 CheckinCard 弹层），本组件不自管弹层。
+   */
+  onOpenCheckin?: () => void
 }) {
   /** 全局档案（权威展示面）；null = 还没拉到或没有（回退房间档案）。 */
   const [global, setGlobal] = useState<GlobalProfile | null>(null)
   /** 6 槽照片墙；null = 还没拉到。 */
   const [photos, setPhotos] = useState<Array<string | null> | null>(null)
-  /** 收到的礼物（阶段 19B，所有访客可见）；null = 还没拉到。 */
+  /** 当前 tab。 */
+  const [tab, setTab] = useState<ProfileTab>("profile")
+  /** 该用户的帖子（动态 tab，按 userId 过滤全站流）；null = 还没拉到。 */
+  const [posts, setPosts] = useState<FeedPost[] | null>(null)
+  /** 公开数字统计（成就 tab）；null = 还没拉到。 */
+  const [stats, setStats] = useState<UserStats | null>(null)
+  /** 自己的钱包态（成就 tab 奖励流水用）；null = 还没拉到。 */
+  const [wallet, setWallet] = useState<WalletState | null>(null)
+  /** 收到的礼物（成就 tab，self 形态显示列表）；null = 还没拉到。 */
   const [gifts, setGifts] = useState<GiftRecord[] | null>(null)
+  /** 成就 tab 是否已激活过（懒加载只拉一次）。 */
+  const [achLoaded, setAchLoaded] = useState(false)
 
-  // userId 即 visitorId（阶段 11 起同源）：直接查目录 DO 的权威展示面
+  // userId 即 visitorId（阶段 11 起同源）：直接查目录 DO 的权威展示面。
+  // 照片墙/帖子流首屏拉（tab 角标要数量），成就区数据首次进 tab 才拉。
   useEffect(() => {
     let cancelled = false
     setGlobal(null)
     setPhotos(null)
+    setPosts(null)
+    setStats(null)
+    setWallet(null)
     setGifts(null)
+    setAchLoaded(false)
+    setTab("profile")
     fetchUserProfile(member.userId).then((p) => {
       if (!cancelled) setGlobal(p)
     })
     fetchUserPhotos(member.userId).then((list) => {
       if (!cancelled) setPhotos(list)
     })
-    fetchUserGifts(member.userId).then((list) => {
-      if (!cancelled) setGifts(list)
+    fetchFeed().then((feed) => {
+      if (cancelled) return
+      setPosts(feed ? feed.posts.filter((p) => p.userId === member.userId) : [])
     })
     return () => {
       cancelled = true
     }
   }, [member.userId])
+
+  // 成就 tab 懒加载：数字统计（两种形态都要）；self 另拉钱包流水与收礼列表
+  useEffect(() => {
+    if (tab !== "ach" || achLoaded) return
+    setAchLoaded(true)
+    let cancelled = false
+    fetchUserStats(member.userId).then((s) => {
+      if (!cancelled) setStats(s)
+    })
+    if (isSelf) {
+      fetchWallet(getVisitorId()).then((w) => {
+        if (!cancelled) setWallet(w)
+      })
+      fetchUserGifts(member.userId).then((list) => {
+        if (!cancelled) setGifts(list)
+      })
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [tab, achLoaded, member.userId, isSelf])
+
+  async function deleteMyPost(postId: string): Promise<void> {
+    const result = await deletePost(postId)
+    if (result.ok) {
+      setPosts((prev) => (prev ? prev.filter((p) => p.id !== postId) : prev))
+    }
+  }
 
   // ── 操作条（阶段 19B）：关注 toggle / 打招呼 / 送礼 ─────────────
   // 观看者快照名：调用方显式传入优先；否则从本地档案兜底（Chat 的 overlay
@@ -105,8 +170,10 @@ export default function ProfileHome({
       ? { name: displayNameOf(local), ...(local.countryCode ? { countryCode: local.countryCode } : {}) }
       : null
   }, [viewerName, viewerCountry])
+  // 阶段 23 解耦：操作条只看「非自己」——MePage embedded 的 self 形态自然
+  // 无操作条，Chat/overlay 的 other 形态（含 embedded 其他用法）保留。
   const showActions =
-    !embedded && !isSelf && !!viewer && isValidVisitorId(member.userId) && !member.isAi
+    !isSelf && !!viewer && isValidVisitorId(member.userId) && !member.isAi
   const [rel, setRel] = useState<boolean | null>(null)
   const [sheet, setSheet] = useState<"gift" | "greet" | null>(null)
   const [note, setNote] = useState("")
@@ -129,8 +196,8 @@ export default function ProfileHome({
   useEffect(() => {
     if (sheet !== "gift") return
     let cancelled = false
-    fetchWallet(getVisitorId()).then((wallet) => {
-      if (!cancelled) setBalance(wallet?.balance ?? null)
+    fetchWallet(getVisitorId()).then((w) => {
+      if (!cancelled) setBalance(w?.balance ?? null)
     })
     return () => {
       cancelled = true
@@ -231,6 +298,27 @@ export default function ProfileHome({
     }
   }
 
+  const myId = getVisitorId()
+  const milestones = stats ? deriveMilestones(stats) : []
+
+  /** 钱包流水原因 → 本地化文案。 */
+  function walletReasonLabel(reason: WalletReason): string {
+    switch (reason) {
+      case "checkin":
+        return t(language, "walletCheckin")
+      case "post_bonus":
+        return t(language, "walletPostBonus")
+      case "gift_send":
+        return t(language, "walletGiftSend")
+      case "gift_recv":
+        return t(language, "walletGiftRecv")
+      case "greet_send":
+        return t(language, "walletGreetSend")
+      case "room_create":
+        return t(language, "walletRoomCreate")
+    }
+  }
+
   return (
     <div
       className={embedded ? "profile-home profile-home--inline" : "profile-home"}
@@ -269,115 +357,279 @@ export default function ProfileHome({
           </div>
         )}
 
-        {photoCount > 0 && (
-          <div className="photo-wall">
-            <h3>{t(language, "photoWallLabel")}</h3>
-            <div className="photo-grid">
-              {wallPhotos.map((photo, index) =>
-                photo ? (
-                  <img
-                    key={index}
-                    className="photo-cell"
-                    src={photo}
-                    alt={`${t(language, "photoWallLabel")} ${index + 1}`}
-                    loading="lazy"
-                  />
-                ) : null,
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* 收到的礼物（阶段 19B）：所有访客可见的真实记录（快照名），免费 */}
-        {gifts !== null && gifts.length > 0 && (
-          <div className="gifts-section">
-            <h3>{t(language, "giftsHeading")}</h3>
-            {gifts.map((gift) => (
-              <div className="gift-row" key={gift.id}>
-                <span className="gift-row-kind" aria-hidden="true">
-                  ✦
-                </span>
-                <span className="gift-row-text">
-                  {t(language, "giftFrom", { name: gift.fromName, count: String(gift.amount) })}
-                </span>
-                <span className="gift-row-time">
-                  {new Date(gift.at).toLocaleString(language, {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {(global?.skills || global?.goals) && (
-          <div className="profile-aims">
-            {global?.skills && (
-              <div className="aim-block">
-                <h3>{t(language, "skillsLabel")}</h3>
-                <p>{global.skills}</p>
-              </div>
+        {/* 三 tab（阶段 23）：档案 / 动态(带数量) / 成就 */}
+        <div className="profile-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "profile"}
+            className={`profile-tab${tab === "profile" ? " profile-tab--on" : ""}`}
+            onClick={() => setTab("profile")}
+          >
+            {t(language, "profileTabProfile")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "feed"}
+            className={`profile-tab${tab === "feed" ? " profile-tab--on" : ""}`}
+            onClick={() => setTab("feed")}
+          >
+            {t(language, "profileTabFeed")}
+            {posts !== null && posts.length > 0 && (
+              <span className="profile-tab-count">{posts.length}</span>
             )}
-            {global?.goals && (
-              <div className="aim-block">
-                <h3>{t(language, "goalsLabel")}</h3>
-                <p>{global.goals}</p>
-              </div>
-            )}
-          </div>
-        )}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "ach"}
+            className={`profile-tab${tab === "ach" ? " profile-tab--on" : ""}`}
+            onClick={() => setTab("ach")}
+          >
+            {t(language, "profileTabAchievements")}
+          </button>
+        </div>
 
-        {rows.length > 0 ? (
-          <dl className="profile-fields">
-            {rows.map(([k, v]) => (
-              <div className="profile-field" key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          photoCount === 0 && (
-            <p className="profile-empty">{t(language, "profileCardEmpty")}</p>
-          )
-        )}
-
-        {isSelf && (
-          <div className="visitors-section">
-            <h3>{t(language, "visitorsHeading")}</h3>
-            {visits === null ? null : visits.length === 0 ? (
-              <p className="visitors-empty">{t(language, "visitorsEmpty")}</p>
-            ) : (
-              visits.map((visit) => (
-                <div className="visitor-row" key={`${visit.viewerId}:${visit.at}`}>
-                  <Avatar
-                    avatar={visit.viewerAvatar}
-                    seed={visit.viewerId}
-                    label={visit.viewerName}
-                    size={24}
-                  />
-                  <span>{visit.viewerName}</span>
-                  {flagEmoji(visit.viewerCountryCode) ? (
-                    <span className="flag">{flagEmoji(visit.viewerCountryCode)}</span>
-                  ) : null}
-                  <span className="visitor-time">
-                    {new Date(visit.at).toLocaleString(language, {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
+        {tab === "profile" && (
+          <>
+            {photoCount > 0 && (
+              <div className="photo-wall">
+                <h3>{t(language, "photoWallLabel")}</h3>
+                <div className="photo-grid">
+                  {wallPhotos.map((photo, index) =>
+                    photo ? (
+                      <img
+                        key={index}
+                        className="photo-cell"
+                        src={photo}
+                        alt={`${t(language, "photoWallLabel")} ${index + 1}`}
+                        loading="lazy"
+                      />
+                    ) : null,
+                  )}
                 </div>
+              </div>
+            )}
+
+            {(global?.skills || global?.goals) && (
+              <div className="profile-aims">
+                {global?.skills && (
+                  <div className="aim-block">
+                    <h3>{t(language, "skillsLabel")}</h3>
+                    <p>{global.skills}</p>
+                  </div>
+                )}
+                {global?.goals && (
+                  <div className="aim-block">
+                    <h3>{t(language, "goalsLabel")}</h3>
+                    <p>{global.goals}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {rows.length > 0 ? (
+              <dl className="profile-fields">
+                {rows.map(([k, v]) => (
+                  <div className="profile-field" key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              photoCount === 0 && (
+                <p className="profile-empty">{t(language, "profileCardEmpty")}</p>
+              )
+            )}
+
+            {isSelf && (
+              <div className="visitors-section">
+                <h3>{t(language, "visitorsHeading")}</h3>
+                {visits === null ? null : visits.length === 0 ? (
+                  <p className="visitors-empty">{t(language, "visitorsEmpty")}</p>
+                ) : (
+                  visits.map((visit) => (
+                    <div className="visitor-row" key={`${visit.viewerId}:${visit.at}`}>
+                      <Avatar
+                        avatar={visit.viewerAvatar}
+                        seed={visit.viewerId}
+                        label={visit.viewerName}
+                        size={24}
+                      />
+                      <span>{visit.viewerName}</span>
+                      {flagEmoji(visit.viewerCountryCode) ? (
+                        <span className="flag">{flagEmoji(visit.viewerCountryCode)}</span>
+                      ) : null}
+                      <span className="visitor-time">
+                        {new Date(visit.at).toLocaleString(language, {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "feed" && (
+          <div className="profile-feed">
+            {posts === null ? null : posts.length === 0 ? (
+              <p className="profile-empty">{t(language, "feedEmpty")}</p>
+            ) : (
+              posts.map((post) => (
+                <FeedCard
+                  key={post.id}
+                  post={post}
+                  language={language}
+                  isSelf={post.userId === myId}
+                  onDelete={(postId) => void deleteMyPost(postId)}
+                />
               ))
             )}
           </div>
         )}
 
-        {/* 操作条（阶段 19B）：非内联、非自己、真人目标时显示三按钮 */}
+        {tab === "ach" && (
+          <div className="ach-section">
+            {stats === null ? null : isSelf ? (
+              <>
+                {/* 打卡区：连续 + 累计，点击打开调用方的打卡弹层 */}
+                {onOpenCheckin && (
+                  <button
+                    type="button"
+                    className="me-card ach-checkin"
+                    onClick={onOpenCheckin}
+                  >
+                    <span className="ach-checkin-cell">
+                      <span className="ach-num">{stats.checkinStreak}</span>
+                      <span className="ach-label">{t(language, "achStreakLabel")}</span>
+                    </span>
+                    <span className="ach-checkin-cell">
+                      <span className="ach-num">{stats.checkinDays}</span>
+                      <span className="ach-label">{t(language, "achDaysLabel")}</span>
+                    </span>
+                  </button>
+                )}
+
+                {/* 里程碑徽章（deriveMilestones 推导，诚实不造假） */}
+                <h3 className="ach-heading">{t(language, "achMilestonesHeading")}</h3>
+                {milestones.length === 0 ? (
+                  <p className="ach-empty">{t(language, "achRewardsEmpty")}</p>
+                ) : (
+                  <div className="ach-milestones">
+                    {milestones.map((id) => (
+                      <span className="ach-badge" key={id}>
+                        {t(language, `achMs${id}`)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* 计数卡：星币 / 粉丝 / 招呼 / 礼物 */}
+                <div className="ach-grid">
+                  <div className="me-card ach-cell">
+                    <span className="ach-num">{stats.balance}</span>
+                    <span className="ach-label">{t(language, "achStarsLabel")}</span>
+                  </div>
+                  <div className="me-card ach-cell">
+                    <span className="ach-num">{stats.fans}</span>
+                    <span className="ach-label">{t(language, "achFansLabel")}</span>
+                  </div>
+                  <div className="me-card ach-cell">
+                    <span className="ach-num">{stats.greets}</span>
+                    <span className="ach-label">{t(language, "achGreetsLabel")}</span>
+                  </div>
+                  <div className="me-card ach-cell">
+                    <span className="ach-num">{stats.gifts}</span>
+                    <span className="ach-label">{t(language, "achGiftsLabel")}</span>
+                  </div>
+                </div>
+
+                {/* 奖励流水（星币收支，最近在前） */}
+                <h3 className="ach-heading">{t(language, "achRewardsHeading")}</h3>
+                {wallet === null ? null : wallet.history.length === 0 ? (
+                  <p className="ach-empty">{t(language, "achRewardsEmpty")}</p>
+                ) : (
+                  <div className="ach-history">
+                    {wallet.history.map((entry) => (
+                      <div className="ach-history-row" key={`${entry.at}:${entry.reason}`}>
+                        <span className="ach-history-reason">{walletReasonLabel(entry.reason)}</span>
+                        <span
+                          className={`ach-history-delta${entry.delta < 0 ? " ach-history-delta--neg" : ""}`}
+                        >
+                          {entry.delta > 0 ? "+" : ""}
+                          {entry.delta} ✦
+                        </span>
+                        <span className="ach-history-time">
+                          {new Date(entry.at).toLocaleString(language, {
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* 收到的礼物（阶段 19B 段落移入成就 tab） */}
+                {gifts !== null && gifts.length > 0 && (
+                  <>
+                    <h3 className="ach-heading">{t(language, "giftsHeading")}</h3>
+                    {gifts.map((gift) => (
+                      <div className="gift-row" key={gift.id}>
+                        <span className="gift-row-kind" aria-hidden="true">
+                          ✦
+                        </span>
+                        <span className="gift-row-text">
+                          {t(language, "giftFrom", { name: gift.fromName, count: String(gift.amount) })}
+                        </span>
+                        <span className="gift-row-time">
+                          {new Date(gift.at).toLocaleString(language, {
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </>
+            ) : (
+              // 他人形态：只显示公开数字（积分/粉丝/招呼/礼物），无打卡无里程碑无列表
+              <div className="ach-grid">
+                <div className="me-card ach-cell">
+                  <span className="ach-num">{stats.balance}</span>
+                  <span className="ach-label">{t(language, "achStarsLabel")}</span>
+                </div>
+                <div className="me-card ach-cell">
+                  <span className="ach-num">{stats.fans}</span>
+                  <span className="ach-label">{t(language, "achFansLabel")}</span>
+                </div>
+                <div className="me-card ach-cell">
+                  <span className="ach-num">{stats.greets}</span>
+                  <span className="ach-label">{t(language, "achGreetsLabel")}</span>
+                </div>
+                <div className="me-card ach-cell">
+                  <span className="ach-num">{stats.gifts}</span>
+                  <span className="ach-label">{t(language, "achGiftsLabel")}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 操作条（阶段 19B）：非自己、真人目标时显示三按钮 */}
         {showActions && (
           <div className="profile-actions">
             <button

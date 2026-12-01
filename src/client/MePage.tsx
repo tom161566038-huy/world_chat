@@ -13,7 +13,6 @@ import { CHECKIN_REWARDS } from "../shared/wallet"
 import type { WalletState } from "../shared/wallet"
 import {
   fetchBuddies,
-  fetchFeed,
   fetchInbox,
   fetchWallet,
   getVisitorId,
@@ -23,7 +22,6 @@ import CheckinCard from "./CheckinCard"
 import LikedYouPanel from "./LikedYouPanel"
 import ProfileHome from "./ProfileHome"
 import { defaultAvatarColor, displayNameOf, flagEmoji, memberOf } from "./profile"
-import { navigate, tabPath } from "./router"
 import { t } from "./i18n"
 
 interface MePageProps {
@@ -45,7 +43,6 @@ export default function MePage({
   const [following, setFollowing] = useState(0)
   const [followers, setFollowers] = useState(0)
   const [likedYou, setLikedYou] = useState(0)
-  const [myPosts, setMyPosts] = useState(0)
   /** 打卡弹层（连续登录天数卡点开）：打卡成功经 onWallet 回写统计数字。 */
   const [checkinOpen, setCheckinOpen] = useState(false)
   /** 心动你的人列表（心动卡片点开）。 */
@@ -53,8 +50,8 @@ export default function MePage({
 
   useEffect(() => {
     let cancelled = false
-    void Promise.all([fetchWallet(myId), fetchBuddies(myId), fetchInbox(myId), fetchFeed()]).then(
-      ([wallet, buddies, inbox, feed]) => {
+    void Promise.all([fetchWallet(myId), fetchBuddies(myId), fetchInbox(myId)]).then(
+      ([wallet, buddies, inbox]) => {
         if (cancelled) return
         if (wallet) {
           setBalance(wallet.balance)
@@ -66,9 +63,6 @@ export default function MePage({
         }
         if (inbox) {
           setLikedYou(inbox.entries.filter((e) => e.kind === "liked_you").length)
-        }
-        if (feed) {
-          setMyPosts(feed.posts.filter((p) => p.userId === myId).length)
         }
       },
     )
@@ -166,15 +160,7 @@ export default function MePage({
           </button>
         </section>
 
-        <button
-          type="button"
-          className="me-card me-feed-row"
-          onClick={() => navigate(tabPath("feed"))}
-        >
-          <span className="me-feed-label">{t(lang, "meFeedRow")}</span>
-          <span className="me-feed-count">{myPosts}</span>
-        </button>
-
+        {/* 阶段 23：动态入口行换成 ProfileHome 的三 tab（动态 tab 带数量） */}
         <ProfileHome
           embedded
           hideHeader
@@ -184,6 +170,7 @@ export default function MePage({
           visits={null}
           onBack={() => {}}
           onEditProfile={onOpenSettings}
+          onOpenCheckin={() => setCheckinOpen(true)}
         />
       </div>
 

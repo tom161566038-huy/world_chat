@@ -16,6 +16,7 @@ import {
   isValidVisitorId,
 } from "../../shared/profile"
 import { isRoomThemeId, type RoomThemeId } from "../../shared/roomThemes"
+import type { UserStats } from "../../shared/achievements"
 import { BUILTIN_ROOM_IDS } from "../../shared/rooms"
 import type {
   BuddiesResponse,
@@ -139,6 +140,8 @@ const VIBEQ_PREFIX = "vibeq:"
 const BAL_PREFIX = "bal:"
 const CHECKIN_PREFIX = "checkin:"
 const BALHIST_PREFIX = "balhist:"
+/** 累计打卡天数（阶段 23）：checkin() 每日成功领取 +1，deleteMe 一并删。 */
+const CDAYS_PREFIX = "cdays:"
 
 /**
  * 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）。全部存这份单实例目录 DO，
@@ -325,6 +328,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
       return this.wallet(url.searchParams.get("visitorId") ?? "")
     }
     if (request.method === "POST" && url.pathname === "/checkin") return this.checkin(request)
+    // 用户公开数字统计（阶段 23）：他人主页成就 tab 的数字网格数据源
+    if (request.method === "GET" && url.pathname === "/user-stats") {
+      return this.userStats(url.searchParams.get("visitorId") ?? "")
+    }
     // 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）：只由 Worker 转发
     if (request.method === "POST" && url.pathname === "/follow") return this.follow(request)
     if (request.method === "POST" && url.pathname === "/unfollow") return this.unfollow(request)
@@ -887,6 +894,8 @@ export class RoomDirectoryDurableObject implements DurableObject {
       // 阶段 19A：星币钱包三类键随身份一起删（余额/打卡记录/流水）
       this.state.storage.delete(`${BAL_PREFIX}${visitorId}`),
       this.state.storage.delete(`${CHECKIN_PREFIX}${visitorId}`),
+      // 阶段 23：累计打卡天数键一并删（隐私闭环）
+      this.state.storage.delete(`${CDAYS_PREFIX}${visitorId}`),
     ]
     const balhist = await this.state.storage.list({ prefix: `${BALHIST_PREFIX}${visitorId}:` })
     for (const key of balhist.keys()) deletions.push(this.state.storage.delete(key))
@@ -1220,8 +1229,42 @@ export class RoomDirectoryDurableObject implements DurableObject {
       lastDay: today,
       streak,
     })
+    // 累计打卡天数（阶段 23）：每日一次成功领取才 +1，天然去重
+    const checkinDays = ((await this.state.storage.get<number>(`${CDAYS_PREFIX}${visitorId}`)) ?? 0) + 1
+    await this.state.storage.put(`${CDAYS_PREFIX}${visitorId}`, checkinDays)
     await this.credit(visitorId, reward, "checkin", now)
     return json({ ok: true, wallet: await this.walletState(visitorId) }, 201)
+  }
+
+  /**
+   * GET /user-stats（阶段 23）：用户公开数字统计，纯数字无列表无流水
+   * （公开安全，他人主页成就 tab 只显示数字）。DO 单实例，4 次 prefix
+   * list 只取 size，成本可忽略；无档案用户返回全零默认态。
+   */
+  private async userStats(visitorId: string): Promise<Response> {
+    if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
+    const today = easternDateKey()
+    const yesterday = easternDateKey(Date.now() - 86_400_000)
+    const [balance, record, checkinDays, greets, fans, gifts] = await Promise.all([
+      this.state.storage.get<number>(`${BAL_PREFIX}${visitorId}`),
+      this.state.storage.get<CheckinRecord>(`${CHECKIN_PREFIX}${visitorId}`),
+      this.state.storage.get<number>(`${CDAYS_PREFIX}${visitorId}`),
+      this.state.storage.list({ prefix: `${GREET_PREFIX}${visitorId}:`, limit: MAX_GREETS + 1 }),
+      this.state.storage.list({ prefix: `${FER_PREFIX}${visitorId}:`, limit: MAX_FANS + 1 }),
+      this.state.storage.list({ prefix: `${GIFT_PREFIX}${visitorId}:`, limit: MAX_GIFTS + 1 }),
+    ])
+    // streak 断签归零语义沿用 walletState（今天已领含今天；昨天打过存续；断签 0）
+    const claimedToday = record?.lastDay === today
+    const carriedOver = record !== undefined && record.lastDay === yesterday
+    const checkinStreak = claimedToday || carriedOver ? record?.streak ?? 0 : 0
+    return json({
+      balance: typeof balance === "number" && Number.isFinite(balance) ? balance : 0,
+      checkinStreak,
+      checkinDays: typeof checkinDays === "number" && Number.isFinite(checkinDays) ? checkinDays : 0,
+      greets: greets.size,
+      fans: fans.size,
+      gifts: gifts.size,
+    } satisfies UserStats)
   }
 
   // ── 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）────────────────────
