@@ -289,6 +289,7 @@ export default function App() {
             onSave={setProfile}
             onClose={() => setSettingsOpen(false)}
             onResetIdentity={resetIdentity}
+            allowDeleteAccount
           />
         )}
       </div>

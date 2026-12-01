@@ -10,6 +10,7 @@ import type {
   FeedPost,
   FeedResponse,
   GiftRecord,
+  GlobalPhoto,
   GlobalProfile,
   InboxResponse,
   LikedYouEntry,
@@ -183,12 +184,12 @@ export async function fetchUserProfile(visitorId: string): Promise<GlobalProfile
   }
 }
 
-/** GET /api/user/{uuid}/photos：6 槽照片墙，缺槽为 null。 */
-export async function fetchUserPhotos(visitorId: string): Promise<Array<string | null> | null> {
+/** GET /api/user/{uuid}/photos：6 槽照片墙（整对象含 caption），缺槽为 null。 */
+export async function fetchUserPhotos(visitorId: string): Promise<Array<GlobalPhoto | null> | null> {
   try {
     const res = await fetch(`/api/user/${encodeURIComponent(visitorId)}/photos`)
     if (!res.ok) return null
-    return ((await res.json()) as { photos?: Array<string | null> }).photos ?? null
+    return ((await res.json()) as { photos?: Array<GlobalPhoto | null> }).photos ?? null
   } catch {
     return null
   }
@@ -225,17 +226,26 @@ export async function saveMyProfile(
   }
 }
 
-/** POST /api/me/photo：单槽照片上传/覆盖（image = 压缩 dataURL；null = 删除）。 */
+/**
+ * POST /api/me/photo：单槽照片上传/覆盖（image = 压缩 dataURL；null = 删除；
+ * image 缺省 = 只改描述 caption，阶段 24）。
+ */
 export async function savePhoto(
   visitorId: string,
   index: number,
-  image: string | null,
+  image?: string | null,
+  caption?: string,
 ): Promise<{ ok: boolean; code?: string }> {
   try {
     const res = await fetch("/api/me/photo", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ visitorId, index, image }),
+      body: JSON.stringify({
+        visitorId,
+        index,
+        ...(image !== undefined ? { image } : {}),
+        ...(caption !== undefined ? { caption } : {}),
+      }),
     })
     if (res.ok) return { ok: true }
     const body = (await res.json().catch(() => null)) as { error?: string } | null

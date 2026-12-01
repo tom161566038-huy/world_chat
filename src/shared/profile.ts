@@ -14,6 +14,9 @@ export const MAX_PHOTOS = 6
 /** 单张照片 dataURL 长度上限（≈220KB 二进制 base64 后），与 MAX_BG_CHARS 对齐。 */
 export const MAX_PHOTO_CHARS = 300_000
 
+/** 单张照片文字描述上限（阶段 24，全屏查看器底部一行）。 */
+export const MAX_PHOTO_CAPTION_CHARS = 60
+
 /** 上传头像 dataURL 长度上限（≈100KB），与 Room DO 的 MAX_AVATAR_CHARS 对齐。 */
 export const MAX_AVATAR_DATAURL_CHARS = 140_000
 

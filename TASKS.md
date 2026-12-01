@@ -810,3 +810,29 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       不重复、关注/送礼/打招呼后 fans/gifts/greets 计数正确、取关
       归零、me-delete 后全零隐私闭环。前端三 tab 手测待浏览器回归。
 
+## 阶段 24：照片墙描述 + 查看器 + 注销账户收敛（已完成 2026-12-01）
+
+- [x] 照片描述（caption）：`GlobalPhoto.caption?`（≤60 字，
+      `MAX_PHOTO_CAPTION_CHARS`）；目录 DO `savePhoto` 支持「只改描述」
+      （body 不带 image = 描述更新，槽必须已存在，绝不凭空造照片；
+      caption 经 cleanField 清洗裁切）；`getUserPhotos` 返回整对象
+      （含 caption），缺槽 null
+- [x] 主页照片墙查看态（ProfileHome）：档案 tab 照片格可点，打开全屏
+      查看器（黑底 fixed 层 z-90）——左上角返回、左右 ‹ › 循环切换、
+      底部一行文字描述；多张才出切换按钮
+- [x] 设置照片墙编辑态（Settings）：已传几张摆几格（每格 = 删除 × +
+      描述框，失焦即存），末尾只补一个「+」空槽（指向第一个空位），
+      传满 6 张不再出现空槽
+- [x] 注销账户收敛：编辑面板去掉「换个身份」；`Settings` 新 prop
+      `allowDeleteAccount`（缺省 false），全局只有「我的 → 设置」
+      （App tab-shell 实例）为真；聊天页顶栏设置面板无注销入口；
+      点击弹独立二次确认弹窗（取消 / 确认注销），确认才执行
+      onResetIdentity（现有链路：删全局档案 → 换访客 id → 回 splash）
+- [x] i18n：changeIdentity ×5 改「注销账户/Delete account/…」；
+      新增 photoCaptionPlaceholder / photoPrev / photoNext ×5；
+      CSS 追加 `.photo-slot` / `.photo-caption-input` / `.photo-cell--view`
+      / `.photo-viewer*` / `.overlay--confirm` / `.confirm-*`
+- [x] 验证：npm run build 通过；Python 冒烟全过——上传带描述、只改
+      描述、空槽改描述 400、超 60 字裁切、HTML 清洗、删槽、deleteMe
+      全清。
+

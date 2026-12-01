@@ -88,6 +88,8 @@ export interface GlobalProfile {
 /** 照片墙单格（阶段 18）：目录 DO 键 photo:{visitorId}:{0-5}，覆盖写。 */
 export interface GlobalPhoto {
   image: string
+  /** 一行文字描述（阶段 24，≤60 字快照，全屏查看时显示在底部）；可空。 */
+  caption?: string
   updatedAt: number
 }
 

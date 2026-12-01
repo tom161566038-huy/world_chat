@@ -7,8 +7,8 @@
  * 照片墙 6 槽即选即传（每槽独立接口，覆盖写），不等「保存」按钮。
  */
 import { useEffect, useRef, useState } from "react"
-import type { LanguageCode, Profile } from "../shared/types"
-import { MAX_PHOTOS } from "../shared/profile"
+import type { GlobalPhoto, LanguageCode, Profile } from "../shared/types"
+import { MAX_PHOTOS, MAX_PHOTO_CAPTION_CHARS } from "../shared/profile"
 import Avatar from "./Avatar"
 import { fetchUserPhotos, getVisitorId, saveMyProfile, savePhoto } from "./api"
 import {
@@ -44,15 +44,21 @@ export default function Settings({
   onSave,
   onClose,
   onResetIdentity,
+  allowDeleteAccount = false,
 }: {
   profile: Profile
   onSave: (next: Profile) => void
   onClose: () => void
   /** 注销当前身份（重操作）：由 App 层执行——删服务端全局档案 + 换访客 id。 */
   onResetIdentity: () => void
+  /**
+   * 是否显示「注销账户」（阶段 24）：全局只有「我的 → 设置」打开时为真；
+   * 聊天页顶栏打开的设置面板不给注销入口（防误触重操作）。
+   */
+  allowDeleteAccount?: boolean
 }) {
   const lang = profile.language
-  /** 换身份两步确认：第一次点只布防，再点才真注销；离开面板自动撤防。 */
+  /** 注销二次确认弹窗：点「注销账户」只弹出确认框，确认才真注销。 */
   const [resetArmed, setResetArmed] = useState(false)
   const [nickname, setNickname] = useState(profile.nickname ?? "")
   const [gender, setGender] = useState(profile.gender ?? "")
@@ -74,7 +80,7 @@ export default function Settings({
   const [outcome, setOutcome] = useState<SaveOutcome | null>(null)
 
   /** 照片墙（阶段 18）：6 槽，null = 空。打开时拉一次服务端权威值。 */
-  const [photos, setPhotos] = useState<Array<string | null> | null>(null)
+  const [photos, setPhotos] = useState<Array<GlobalPhoto | null> | null>(null)
   const [photoBusy, setPhotoBusy] = useState(false)
   const [photoError, setPhotoError] = useState(false)
   const photoFileRef = useRef<HTMLInputElement | null>(null)
@@ -115,7 +121,27 @@ export default function Settings({
       setPhotos((prev) => {
         const base = prev ?? Array.from({ length: MAX_PHOTOS }, () => null)
         const next = [...base]
-        next[slot] = data
+        next[slot] = { image: data, updatedAt: Date.now() }
+        return next
+      })
+    } else {
+      setPhotoError(true)
+    }
+  }
+
+  /** 保存单张照片的文字描述（失焦即存）：只传 caption，不动原图。 */
+  async function savePhotoCaption(slot: number, text: string) {
+    const caption = stripHtml(text).trim().slice(0, MAX_PHOTO_CAPTION_CHARS) || undefined
+    const prev = photos?.[slot]
+    if (prev && (prev.caption ?? "") === (caption ?? "")) return
+    const result = await savePhoto(getVisitorId(), slot, undefined, caption)
+    if (result.ok) {
+      setPhotos((current) => {
+        const base = current ?? Array.from({ length: MAX_PHOTOS }, () => null)
+        const next = [...base]
+        const photo = next[slot]
+        if (!photo) return base
+        next[slot] = { ...photo, ...(caption ? { caption } : {}) }
         return next
       })
     } else {
@@ -211,6 +237,10 @@ export default function Settings({
           ? t(lang, "profileSyncFailed")
           : null
 
+  const slotList = photos ?? Array.from({ length: MAX_PHOTOS }, () => null)
+  const placedCount = slotList.filter((photo) => photo !== null).length
+  const firstEmptySlot = slotList.findIndex((photo) => photo === null)
+
   return (
     <div className="overlay" onClick={onClose} role="presentation">
       <form
@@ -280,38 +310,48 @@ export default function Settings({
         {avatarError && <p className="settings-error">{t(lang, "avatarTooLarge")}</p>}
         <p className="settings-hint">{t(lang, "avatarModerationHint")}</p>
 
-        {/* 照片墙（阶段 18）：6 槽即选即传，点空槽上传、点已传槽删除 */}
+        {/* 照片墙（阶段 24 编辑态改版）：已传几张就摆几张（带删除 × + 描述框），
+            后面只补一个「+」空槽（指向第一个空位），传满 6 张后不再出现空槽。 */}
         <div className="settings-row photo-wall-editor">
           <span className="settings-label">{t(lang, "photoWallLabel")}</span>
           <div className="photo-grid photo-grid--editor">
-            {(photos ?? Array.from({ length: MAX_PHOTOS }, () => null)).map((photo, index) =>
-              photo ? (
-                <button
-                  type="button"
-                  key={index}
-                  className="photo-cell photo-cell--remove"
-                  onClick={() => void removePhoto(index)}
-                  disabled={photoBusy}
-                  title={t(lang, "photoRemove")}
-                >
-                  <img src={photo} alt="" />
-                  <span aria-hidden="true">×</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  key={index}
-                  className="photo-cell photo-cell--empty"
-                  onClick={() => {
-                    uploadSlotRef.current = index
-                    photoFileRef.current?.click()
-                  }}
-                  disabled={photoBusy}
-                  title={t(lang, "photoAdd")}
-                >
-                  +
-                </button>
-              ),
+            {(photos ?? Array.from({ length: MAX_PHOTOS }, () => null))
+              .map((photo, index) => ({ photo, index }))
+              .filter((entry): entry is { photo: GlobalPhoto; index: number } => entry.photo !== null)
+              .map(({ photo, index }) => (
+                <div className="photo-slot" key={index}>
+                  <button
+                    type="button"
+                    className="photo-cell photo-cell--remove"
+                    onClick={() => void removePhoto(index)}
+                    disabled={photoBusy}
+                    title={t(lang, "photoRemove")}
+                  >
+                    <img src={photo.image} alt="" />
+                    <span aria-hidden="true">×</span>
+                  </button>
+                  <input
+                    className="photo-caption-input"
+                    defaultValue={photo.caption ?? ""}
+                    placeholder={t(lang, "photoCaptionPlaceholder")}
+                    maxLength={MAX_PHOTO_CAPTION_CHARS}
+                    onBlur={(e) => void savePhotoCaption(index, e.target.value)}
+                  />
+                </div>
+              ))}
+            {placedCount < MAX_PHOTOS && (
+              <button
+                type="button"
+                className="photo-cell photo-cell--empty"
+                onClick={() => {
+                  uploadSlotRef.current = firstEmptySlot
+                  photoFileRef.current?.click()
+                }}
+                disabled={photoBusy}
+                title={t(lang, "photoAdd")}
+              >
+                +
+              </button>
             )}
           </div>
           <input
@@ -429,22 +469,38 @@ export default function Settings({
           </button>
         </span>
 
-        {/* 注销当前身份（阶段 22 移入设置）：重操作，两步确认——
-            第一次点布防显示警示文案，再点才真执行。 */}
-        <div className={resetArmed ? "settings-reset settings-reset--armed" : "settings-reset"}>
-          <button
-            type="button"
-            className="settings-reset-btn"
-            onClick={() => {
-              if (resetArmed) onResetIdentity()
-              else setResetArmed(true)
-            }}
-          >
-            {resetArmed ? t(lang, "resetConfirmBtn") : t(lang, "changeIdentity")}
-          </button>
-          {resetArmed && <p className="settings-reset-warn">{t(lang, "resetConfirmText")}</p>}
-        </div>
+        {/* 注销当前身份（阶段 24 收口）：全局只有「我的 → 设置」打开时给入口，
+            点击弹出二次确认弹窗，确认才真执行（聊天页顶栏设置面板无此入口）。 */}
+        {allowDeleteAccount && (
+          <div className="settings-reset">
+            <button type="button" className="settings-reset-btn" onClick={() => setResetArmed(true)}>
+              {t(lang, "changeIdentity")}
+            </button>
+          </div>
+        )}
       </form>
+
+      {/* 注销二次确认弹窗：独立于表单之外的全屏遮罩，确认才真注销。 */}
+      {resetArmed && (
+        <div className="overlay overlay--confirm" onClick={() => setResetArmed(false)} role="presentation">
+          <div
+            className="confirm-panel"
+            onClick={(e) => e.stopPropagation()}
+            role="alertdialog"
+            aria-label={t(lang, "changeIdentity")}
+          >
+            <p className="confirm-text">{t(lang, "resetConfirmText")}</p>
+            <div className="confirm-actions">
+              <button type="button" className="toggle" onClick={() => setResetArmed(false)}>
+                {t(lang, "cancel")}
+              </button>
+              <button type="button" className="settings-reset-btn" onClick={onResetIdentity}>
+                {t(lang, "resetConfirmBtn")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

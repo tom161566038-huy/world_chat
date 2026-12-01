@@ -10,6 +10,7 @@ import {
   MAX_AVATAR_DATAURL_CHARS,
   MAX_GOALS_CHARS,
   MAX_PHOTOS,
+  MAX_PHOTO_CAPTION_CHARS,
   MAX_PHOTO_CHARS,
   MAX_SKILLS_CHARS,
   isPresetAvatarColor,
@@ -810,16 +811,16 @@ export class RoomDirectoryDurableObject implements DurableObject {
     return json({ profile: profile ?? null })
   }
 
-  /** GET /user-photos：6 槽照片墙，缺槽为 null。 */
+  /** GET /user-photos：6 槽照片墙（整对象含描述 caption），缺槽为 null。 */
   private async getUserPhotos(visitorId: string): Promise<Response> {
     if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
     const slots = await this.state.storage.list<GlobalPhoto>({
       prefix: `${PHOTO_PREFIX}${visitorId}:`,
     })
-    const photos: Array<string | null> = []
+    const photos: Array<GlobalPhoto | null> = []
     for (let i = 0; i < MAX_PHOTOS; i += 1) {
       const photo = slots.get(`${PHOTO_PREFIX}${visitorId}:${i}`)
-      photos.push(photo?.image ?? null)
+      photos.push(photo ?? null)
     }
     return json({ photos })
   }
@@ -841,7 +842,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
 
   /** POST /photo：照片墙单槽覆盖写/删除。限流 + 形状校验后落键。 */
   private async savePhoto(request: Request): Promise<Response> {
-    let body: { visitorId?: string; index?: number; image?: string | null }
+    let body: { visitorId?: string; index?: number; image?: string | null; caption?: string }
     try {
       body = JSON.parse(await request.text()) as typeof body
     } catch {
@@ -852,12 +853,14 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (!isValidVisitorId(visitorId) || typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= MAX_PHOTOS) {
       return errorResponse("bad_request", 400)
     }
-    const image = body.image ?? null
-    if (image !== null) {
-      if (typeof image !== "string" || image.length > MAX_PHOTO_CHARS || !IMAGE_DATA_URL_PATTERN.test(image)) {
+    // image 缺省（undefined）= 只改描述；null = 删除；字符串 = 上传/覆盖
+    const image = body.image
+    if (typeof image === "string") {
+      if (image.length > MAX_PHOTO_CHARS || !IMAGE_DATA_URL_PATTERN.test(image)) {
         return errorResponse("bg_invalid", 400)
       }
     }
+    const caption = this.cleanField(body.caption, MAX_PHOTO_CAPTION_CHARS)
 
     const now = Date.now()
     const rateKey = `${PHRATE_PREFIX}${visitorId}`
@@ -866,8 +869,16 @@ export class RoomDirectoryDurableObject implements DurableObject {
     await this.state.storage.put(rateKey, [...window, now])
 
     const key = `${PHOTO_PREFIX}${visitorId}:${index}`
-    if (image === null) await this.state.storage.delete(key)
-    else await this.state.storage.put<GlobalPhoto>(key, { image, updatedAt: now })
+    if (image === null) {
+      await this.state.storage.delete(key)
+    } else if (image === undefined) {
+      // 只改描述：槽必须已存在（保留原图，绝不凭空造照片）
+      const existing = await this.state.storage.get<GlobalPhoto>(key)
+      if (!existing) return errorResponse("bad_request", 400)
+      await this.state.storage.put<GlobalPhoto>(key, { ...existing, ...(caption ? { caption } : {}), updatedAt: now })
+    } else {
+      await this.state.storage.put<GlobalPhoto>(key, { image, ...(caption ? { caption } : {}), updatedAt: now })
+    }
     return new Response(null, { status: 204 })
   }
 

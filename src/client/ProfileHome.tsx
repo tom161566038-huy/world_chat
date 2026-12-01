@@ -10,7 +10,7 @@
  * 按需 HTTP 拉取，join 热路径不带）。
  */
 import { useEffect, useMemo, useState } from "react"
-import type { GlobalProfile, GiftRecord } from "../shared/types"
+import type { GlobalPhoto, GlobalProfile, GiftRecord } from "../shared/types"
 import type { LanguageCode, RoomMemberProfile } from "../shared/types"
 import type { FeedPost } from "../shared/types"
 import type { UserStats } from "../shared/achievements"
@@ -91,7 +91,7 @@ export default function ProfileHome({
   /** 全局档案（权威展示面）；null = 还没拉到或没有（回退房间档案）。 */
   const [global, setGlobal] = useState<GlobalProfile | null>(null)
   /** 6 槽照片墙；null = 还没拉到。 */
-  const [photos, setPhotos] = useState<Array<string | null> | null>(null)
+  const [photos, setPhotos] = useState<Array<GlobalPhoto | null> | null>(null)
   /** 当前 tab。 */
   const [tab, setTab] = useState<ProfileTab>("profile")
   /** 该用户的帖子（动态 tab，按 userId 过滤全站流）；null = 还没拉到。 */
@@ -282,10 +282,13 @@ export default function ProfileHome({
 
   // hero 虚化背景：第一张照片优先，其次头像 dataURL（预设色块没有图，不铺）
   const wallPhotos = photos ?? []
-  const firstPhoto = wallPhotos.find((p): p is string => p !== null) ?? null
+  const firstPhoto = wallPhotos.find((p): p is GlobalPhoto => p !== null) ?? null
   const avatarImage = merged.avatar?.startsWith("data:image/") ? merged.avatar : null
-  const heroImage = firstPhoto ?? avatarImage
+  const heroImage = firstPhoto?.image ?? avatarImage
   const photoCount = wallPhotos.filter((p) => p !== null).length
+  // 全屏查看器：已摆出照片的紧凑列表 + 当前打开的槽位下标（null = 关闭）
+  const placedPhotos = wallPhotos.filter((p): p is GlobalPhoto => p !== null)
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null)
 
   // 自己的聊天语言徽章：Intl.DisplayNames 按界面语言显示语言名（无翻译表）
   let selfLanguageName = ""
@@ -397,17 +400,17 @@ export default function ProfileHome({
               <div className="photo-wall">
                 <h3>{t(language, "photoWallLabel")}</h3>
                 <div className="photo-grid">
-                  {wallPhotos.map((photo, index) =>
-                    photo ? (
-                      <img
-                        key={index}
-                        className="photo-cell"
-                        src={photo}
-                        alt={`${t(language, "photoWallLabel")} ${index + 1}`}
-                        loading="lazy"
-                      />
-                    ) : null,
-                  )}
+                  {placedPhotos.map((photo, index) => (
+                    <button
+                      type="button"
+                      key={index}
+                      className="photo-cell photo-cell--view"
+                      onClick={() => setViewerIndex(index)}
+                      title={photo.caption ?? t(language, "photoWallLabel")}
+                    >
+                      <img src={photo.image} alt={photo.caption ?? t(language, "photoWallLabel")} loading="lazy" />
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
@@ -720,6 +723,42 @@ export default function ProfileHome({
           </div>
         )}
       </div>
+
+      {/* 全屏照片查看器（阶段 24）：左上角返回、左右切换、底部一行描述。 */}
+      {viewerIndex !== null && placedPhotos[viewerIndex] && (
+        <div className="photo-viewer" role="dialog" aria-label={t(language, "photoWallLabel")}>
+          <button
+            type="button"
+            className="photo-viewer-back"
+            onClick={() => setViewerIndex(null)}
+            aria-label={t(language, "closeBtn")}
+          >
+            ‹
+          </button>
+          <img className="photo-viewer-img" src={placedPhotos[viewerIndex].image} alt="" />
+          {placedPhotos.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="photo-viewer-nav photo-viewer-nav--prev"
+                onClick={() => setViewerIndex((viewerIndex + placedPhotos.length - 1) % placedPhotos.length)}
+                aria-label={t(language, "photoPrev")}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className="photo-viewer-nav photo-viewer-nav--next"
+                onClick={() => setViewerIndex((viewerIndex + 1) % placedPhotos.length)}
+                aria-label={t(language, "photoNext")}
+              >
+                ›
+              </button>
+            </>
+          )}
+          <div className="photo-viewer-caption">{placedPhotos[viewerIndex].caption ?? ""}</div>
+        </div>
+      )}
     </div>
   )
 }
