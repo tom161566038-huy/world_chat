@@ -3918,10 +3918,13 @@ select {
 
 /* ── 上传转圈（审阅反馈）：头像/照片上传期间图片本体上盖 spinner ── */
 
-/* 头像的相对定位壳（始终包裹，免得上传圈出现时布局跳动） */
+/* 头像的相对定位壳（始终包裹，免得上传圈出现时布局跳动）。
+   align-self 防 .avatar-editor（flex 纵向默认 stretch）把它拉成整行宽——
+   拉宽后白纱成横带、转圈环会「居中」到头像右边去。 */
 .avatar-busy-wrap {
   position: relative;
   display: inline-block;
+  align-self: flex-start;
   line-height: 0;
 }
 
