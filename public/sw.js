@@ -28,8 +28,9 @@
 // v32：房间内送礼物（输入框旁🎁入口 + 选人选礼物弹层 + 全房大字横幅 + 100✦ 档烟花粒子）；
 // v33：官方 AI 管理员标记（主页头像旁 AI 徽章，管理员路由打标）；
 // v34：搭子页筛选重构（性别独占+筛选弹层+模糊搜索高亮）+ 我的页布局（背景墙
-// fixed/全宽下容器）+ 注销弹框统一 + 照片墙标题按身份性别
-const CACHE = "worldchat-shell-v34"
+// fixed/全宽下容器）+ 注销弹框统一 + 照片墙标题按身份性别；
+// v35：他人主页返回钮 sticky 吸顶 + 性别裸符号放大 + 国旗与名字居中 + 背景墙铺满全宽
+const CACHE = "worldchat-shell-v35"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

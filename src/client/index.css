@@ -1418,6 +1418,9 @@ h1 {
 }
 
 .profile-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 16px;
   font-weight: 600;
   color: var(--ink);
@@ -1520,9 +1523,12 @@ h1 {
 }
 
 .profile-back {
-  position: absolute;
+  /* sticky（2026-12-01）：永远可见，内容顶到 12px 处即吸顶；
+     负下边距不占布局高度，观感与原悬浮一致 */
+  position: sticky;
   top: 12px;
-  left: 12px;
+  margin-left: -8px;
+  margin-bottom: -34px;
   width: 34px;
   height: 34px;
   border: none;
@@ -2139,7 +2145,8 @@ select,
 .profile-hero-bg {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  /* cover（2026-12-01）：铺满全宽不留白边，上下方向等比裁切 */
+  object-fit: cover;
   filter: blur(6px) saturate(1.05);
 }
 
@@ -2170,7 +2177,22 @@ select,
 .profile-head-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+
+/* 性别符号裸显示（2026-12-01）：不带胶囊外框，放大一号并垂直居中 */
+.profile-gender-plain {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.profile-gender-plain.gender-sym--male {
+  color: #3d84d8;
+}
+
+.profile-gender-plain.gender-sym--female {
+  color: #e0609c;
 }
 
 .profile-chip {
@@ -2932,15 +2954,15 @@ select,
 /* 筛选区：性别 / 国家 / 年龄三个下拉 + 精确搜索框；间距放宽到舒服的档 */
 .discover-filters {
   display: grid;
-  /* 性别下拉拉满整行 + 右侧筛选方钮；搜索独占一行 */
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* 性别下拉宽度刚好包住文案（max-content），右侧筛选方钮；搜索独占一行 */
+  grid-template-columns: max-content auto;
+  justify-content: start;
   gap: 10px;
   margin-top: 16px;
 }
 
 /* 筛选下拉：与首页右上角语言切换器同款（胶囊形、同字号同内边距） */
 .discover-filters select {
-  width: 100%;
   padding: 5px 14px;
   font-family: var(--font-ui);
   font-size: 15px;
@@ -3021,6 +3043,22 @@ select,
   align-items: center;
   justify-content: space-between;
   margin-top: 18px;
+}
+
+.filter-panel-actions > button:not(.link) {
+  min-width: 96px;
+  padding: 10px 20px;
+  font-size: 15px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--btn-grad);
+  color: #f9f7f2;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.filter-panel-actions > button:not(.link):hover {
+  background: var(--btn-grad-hover);
 }
 
 /* 搜索命中字母高亮：品牌粉加粗 */

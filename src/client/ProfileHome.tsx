@@ -396,7 +396,7 @@ export default function ProfileHome({
                   </span>
                 )}
                 {gsym && (
-                  <span className={`profile-chip profile-chip--gender ${gsym.cls}`}>
+                  <span className={`gender-sym ${gsym.cls} profile-gender-plain`}>
                     {gsym.sym}
                   </span>
                 )}
