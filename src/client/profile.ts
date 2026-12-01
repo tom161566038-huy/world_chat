@@ -171,6 +171,13 @@ export function hasCompletedProfile(profile: Profile): boolean {
   return false
 }
 
+/** 性别 → 彩色符号（♂ 蓝 / ♀ 粉）；未填/其他/保密返回 null 不渲染。 */
+export function genderSymbol(gender?: string): { sym: "♂" | "♀"; cls: string } | null {
+  if (gender === "male") return { sym: "♂", cls: "gender-sym--male" }
+  if (gender === "female") return { sym: "♀", cls: "gender-sym--female" }
+  return null
+}
+
 /** 性别字段 → 界面语言文案（未填/未知返回空串，不摆空壳）。 */
 export function genderLabel(language: LanguageCode, gender?: string): string {
   if (gender === "male") return t(language, "genderMale")

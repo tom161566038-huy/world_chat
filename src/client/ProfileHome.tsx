@@ -35,7 +35,7 @@ import {
 } from "./api"
 import Avatar from "./Avatar"
 import FeedCard from "./FeedCard"
-import { displayNameOf, flagEmoji, genderLabel, loadProfile, profileFieldRows } from "./profile"
+import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows } from "./profile"
 import { t } from "./i18n"
 
 /** 礼物三档（与服务端 GIFT_AMOUNTS 一致，全额到账）。 */
@@ -281,6 +281,8 @@ export default function ProfileHome({
     : member
   const flag = flagEmoji(merged.countryCode)
   const rows = profileFieldRows(language, merged)
+  // 性别符号（2026-12-01）：蓝色 ♂ / 粉色 ♀ 替代文字（头部徽章与档案行统一）
+  const gsym = genderSymbol(merged.gender)
 
   // hero 虚化背景：第一张照片优先，其次头像 dataURL（预设色块没有图，不铺）
   const wallPhotos = photos ?? []
@@ -362,8 +364,10 @@ export default function ProfileHome({
                 {flag ? <span className="flag"> {flag}</span> : null}
               </span>
               <div className="profile-head-chips">
-                {genderLabel(language, merged.gender) && (
-                  <span className="profile-chip">{genderLabel(language, merged.gender)}</span>
+                {gsym && (
+                  <span className={`profile-chip profile-chip--gender ${gsym.cls}`}>
+                    {gsym.sym}
+                  </span>
                 )}
                 {/* 语言徽章只给自己看（别人的聊天语言档案里没有，不编造） */}
                 {isSelf && <span className="profile-chip profile-chip--lang">{selfLanguageName}</span>}
@@ -449,7 +453,13 @@ export default function ProfileHome({
                 {rows.map(([k, v]) => (
                   <div className="profile-field" key={k}>
                     <dt>{k}</dt>
-                    <dd>{v}</dd>
+                    <dd>
+                      {gsym && k === t(language, "genderLabel") ? (
+                        <span className={`gender-sym ${gsym.cls}`}>{gsym.sym}</span>
+                      ) : (
+                        v
+                      )}
+                    </dd>
                   </div>
                 ))}
               </dl>

@@ -2122,10 +2122,11 @@ select,
 
 /* ── 阶段 18：主页炫化 / 照片墙 / 收件箱 / 头像审核 ───────────────── */
 
-/* hero（2026-12-01 改版）：全屏背景墙——贴顶、左右到边，向下渐隐到页面
-   底色；内容整体收进下方白卡，与墙分层。随页面一起滚动。 */
+/* hero（2026-12-01 二修）：全屏背景墙——贴顶、左右到边，向下渐隐到页面
+   底色；fixed 不随内容滚动（拖动的只有前面白卡内容），整图 contain 完整
+   展示不裁切，轻微虚化保留氛围 */
 .profile-hero {
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
   right: 0;
@@ -2138,9 +2139,8 @@ select,
 .profile-hero-bg {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  filter: blur(24px) saturate(1.1);
-  transform: scale(1.2); /* 虚化边缘不出界 */
+  object-fit: contain;
+  filter: blur(6px) saturate(1.05);
 }
 
 .profile-hero-tint {
@@ -2187,6 +2187,22 @@ select,
   border-color: var(--accent-soft-deep);
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+/* 性别符号在白卡上用深一档配色（discover 渐变底用 .gender-sym 浅色版） */
+.profile-chip--gender .gender-sym,
+.profile-field .gender-sym {
+  font-size: 15px;
+}
+
+.profile-chip--gender .gender-sym--male,
+.profile-field .gender-sym--male {
+  color: #3d84d8;
+}
+
+.profile-chip--gender .gender-sym--female,
+.profile-field .gender-sym--female {
+  color: #e0609c;
 }
 
 /* 照片墙：3 列网格，正方形格子 */
