@@ -4,6 +4,7 @@
  */
 import type { FeedPost } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
+import Avatar from "./Avatar"
 import { flagEmoji } from "./profile"
 import { t } from "./i18n"
 
@@ -28,9 +29,25 @@ export default function FeedCard({
     hour: "2-digit",
     minute: "2-digit",
   })
+  const flag = flagEmoji(post.countryCode)
   return (
     <article className="feed-card" key={post.id}>
       <div className="feed-card-head">
+        {/* 圆形头像（2026-12-01）：左下角国旗角标；点头像也开主页 */}
+        <span className="feed-card-avatar">
+          <Avatar
+            avatar={post.avatar}
+            seed={post.userId}
+            label={post.name}
+            size={40}
+            onClick={onOpenProfile ? () => onOpenProfile(post) : undefined}
+          />
+          {flag ? (
+            <span className="feed-card-flag" aria-hidden="true">
+              {flag}
+            </span>
+          ) : null}
+        </span>
         {onOpenProfile ? (
           <button
             type="button"
@@ -42,9 +59,7 @@ export default function FeedCard({
         ) : (
           <span className="feed-card-author">{post.name}</span>
         )}
-        {flagEmoji(post.countryCode) ? (
-          <span className="flag">{flagEmoji(post.countryCode)}</span>
-        ) : null}
+        {flag ? <span className="flag">{flag}</span> : null}
         <span className="feed-card-time">{time}</span>
         {isSelf && onDelete && (
           <button

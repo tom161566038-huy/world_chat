@@ -3581,6 +3581,32 @@ svg.gender-sym {
   gap: 8px;
 }
 
+/* 帖子头像（2026-12-01）：圆形 + 左下角国旗角标（描边阴影压住图） */
+.feed-card-avatar {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+
+.feed-card-avatar .avatar {
+  border-radius: 50%;
+}
+
+.feed-card-flag {
+  position: absolute;
+  left: -4px;
+  bottom: -3px;
+  font-size: 13px;
+  line-height: 1;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.45));
+}
+
+/* 名字后的国旗与头像/名字行垂直居中：emoji 字形基线飘，inline-flex 压平 */
+.feed-card-head .flag {
+  display: inline-flex;
+  align-items: center;
+}
+
 .feed-card-author {
   min-width: 0;
   overflow: hidden;
