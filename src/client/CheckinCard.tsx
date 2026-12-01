@@ -9,6 +9,7 @@ import { CHECKIN_REWARDS } from "../shared/wallet"
 import type { WalletState } from "../shared/wallet"
 import type { LanguageCode } from "../shared/types"
 import { checkIn, fetchWallet, getVisitorId } from "./api"
+import { goldStars, StarSym } from "./star"
 import { t } from "./i18n"
 
 /** 打卡成功后「+N ✦」上浮动效的停留时长。 */
@@ -80,7 +81,7 @@ export default function CheckinCard({
     <section className="checkin-card">
       {gain !== null && (
         <span className="checkin-gain" aria-hidden="true">
-          +{gain} ✦
+          +{gain} <StarSym />
         </span>
       )}
       {onClose ? (
@@ -120,7 +121,7 @@ export default function CheckinCard({
         <span className="checkin-balance-num">{balance}</span>
         <span className="checkin-balance-unit">
           {" "}
-          ✦ {t(language, "starsName")}
+          <StarSym /> {t(language, "starsName")}
         </span>
       </p>
       <div className="checkin-track">
@@ -143,7 +144,10 @@ export default function CheckinCard({
                   ? t(language, "checkinDay7")
                   : t(language, "checkinDay", { count: String(day) })}
               </span>
-              <span className="checkin-cell-reward">{reward}✦</span>
+              <span className="checkin-cell-reward">
+                {reward}
+                <StarSym />
+              </span>
             </span>
           )
         })}
@@ -164,7 +168,9 @@ export default function CheckinCard({
         disabled={busy || claimedToday || !wallet}
         onClick={() => void claim()}
       >
-        {claimedToday ? t(language, "checkinClaimed") : t(language, "checkinBtn", { count: String(nextReward) })}
+        {claimedToday
+          ? t(language, "checkinClaimed")
+          : goldStars(t(language, "checkinBtn", { count: String(nextReward) }))}
       </button>
     </section>
   )

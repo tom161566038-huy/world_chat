@@ -29,6 +29,7 @@ import { compressBackground, displayNameOf, flagEmoji, memberOf, profilePayloadO
 import { recordRecentRoom } from "./recentRooms"
 import { navigate, roomLink } from "./router"
 import { copyText } from "./share"
+import { goldStars, StarSym } from "./star"
 import { wsUrl } from "./wsUrl"
 
 interface ChatProps {
@@ -1174,11 +1175,13 @@ export default function Chat({
                     {item.sym}
                   </span>
                   <span className="gift-sheet-name">{t(language, item.key)}</span>
-                  <span className="gift-sheet-price">{item.amount} ✦</span>
+                  <span className="gift-sheet-price">
+                    {item.amount} <StarSym />
+                  </span>
                 </button>
               ))}
             </div>
-            {giftNote && <p className="profile-action-note">{giftNote}</p>}
+            {giftNote && <p className="profile-action-note">{goldStars(giftNote)}</p>}
           </div>
         </div>
       )}
@@ -1191,7 +1194,7 @@ export default function Chat({
             return (
               <>
                 <span className="gift-banner-sym" aria-hidden="true">
-                  {item?.sym ?? "✦"}
+                  {item ? item.sym : <StarSym />}
                 </span>
                 <span className="gift-banner-text">
                   {item
@@ -1200,10 +1203,12 @@ export default function Chat({
                         item: item.name,
                         to: giftBanner.toName,
                       })
-                    : t(language, "inboxGift", {
-                        name: giftBanner.fromName,
-                        count: String(giftBanner.amount),
-                      })}
+                    : goldStars(
+                        t(language, "inboxGift", {
+                          name: giftBanner.fromName,
+                          count: String(giftBanner.amount),
+                        }),
+                      )}
                 </span>
               </>
             )

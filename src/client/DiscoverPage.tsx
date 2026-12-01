@@ -15,6 +15,7 @@ import type { DiscoverUser, LanguageCode, Profile } from "../shared/types"
 import { fetchDiscover, getVisitorId, sendGreet } from "./api"
 import Avatar from "./Avatar"
 import { COUNTRY_CODES, displayNameOf, flagEmoji, regionName } from "./profile"
+import { goldStars } from "./star"
 import { t } from "./i18n"
 
 interface DiscoverPageProps {
@@ -367,7 +368,7 @@ export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPagePro
         </div>
       )}
       {/* 提示行：打招呼花5✦（铃铛 2026-12-01 移回首页问候行与我的页顶栏） */}
-      <p className="discover-hint">{t(lang, "discoverGreetHint")}</p>
+      <p className="discover-hint">{goldStars(t(lang, "discoverGreetHint"))}</p>
       {loadFailed && (
         <p className="load-error">
           {t(lang, "discoverLoadFailed")}{" "}
@@ -393,7 +394,7 @@ export default function DiscoverPage({ profile, onOpenProfile }: DiscoverPagePro
       ))}
       {toast && (
         <div className="greet-toast" role="status">
-          {toast}
+          {goldStars(toast)}
         </div>
       )}
     </main>

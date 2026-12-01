@@ -10,6 +10,7 @@
  * 按需 HTTP 拉取，join 热路径不带）。
  */
 import { useEffect, useMemo, useState } from "react"
+import { createPortal } from "react-dom"
 import type { GlobalPhoto, GlobalProfile, GiftRecord } from "../shared/types"
 import type { LanguageCode, RoomMemberProfile } from "../shared/types"
 import type { FeedPost } from "../shared/types"
@@ -39,6 +40,7 @@ import FeedCard from "./FeedCard"
 import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows } from "./profile"
 import { loadRecentRooms } from "./recentRooms"
+import { goldStars, StarSym } from "./star"
 import { t } from "./i18n"
 
 /** 打招呼发起价（与服务端 GREET_COST 一致；对方回应免费）。 */
@@ -624,7 +626,7 @@ export default function ProfileHome({
                           className={`ach-history-delta${entry.delta < 0 ? " ach-history-delta--neg" : ""}`}
                         >
                           {entry.delta > 0 ? "+" : ""}
-                          {entry.delta} ✦
+                          {entry.delta} <StarSym />
                         </span>
                         <span className="ach-history-time">
                           {new Date(entry.at).toLocaleString(language, {
@@ -648,16 +650,18 @@ export default function ProfileHome({
                       return (
                         <div className="gift-row" key={gift.id}>
                           <span className="gift-row-kind" aria-hidden="true">
-                            {item?.sym ?? "✦"}
+                            {item ? item.sym : <StarSym />}
                           </span>
                           <span className="gift-row-text">
                             {item
-                              ? t(language, "giftFromItem", {
-                                  name: gift.fromName,
-                                  item: item.name,
-                                  count: String(gift.amount),
-                                })
-                              : t(language, "giftFrom", { name: gift.fromName, count: String(gift.amount) })}
+                              ? goldStars(
+                                  t(language, "giftFromItem", {
+                                    name: gift.fromName,
+                                    item: item.name,
+                                    count: String(gift.amount),
+                                  }),
+                                )
+                              : goldStars(t(language, "giftFrom", { name: gift.fromName, count: String(gift.amount) }))}
                           </span>
                         <span className="gift-row-time">
                           {new Date(gift.at).toLocaleString(language, {
@@ -742,7 +746,7 @@ export default function ProfileHome({
               >
                 {/* 礼物图标与「收到的礼物」列表同款（gift-row-kind 的 ✦） */}
                 <span className="gift-row-kind" aria-hidden="true">
-                  ✦
+                  <StarSym />
                 </span>
                 {t(language, "actionGift")}
               </button>
@@ -751,7 +755,7 @@ export default function ProfileHome({
           <div className="gift-sheet">
             <h4>{t(language, "giftTitle")}</h4>
             <p className="gift-sheet-balance">
-              {t(language, "giftBalance", { count: balance === null ? "…" : String(balance) })}
+              {goldStars(t(language, "giftBalance", { count: balance === null ? "…" : String(balance) }))}
             </p>
             <div className="gift-sheet-options">
               {GIFT_TIERS.map((item) => (
@@ -766,11 +770,13 @@ export default function ProfileHome({
                     {item.sym}
                   </span>
                   <span className="gift-sheet-name">{t(language, item.key)}</span>
-                  <span className="gift-sheet-price">{item.amount} ✦</span>
+                  <span className="gift-sheet-price">
+                    {item.amount} <StarSym />
+                  </span>
                 </button>
               ))}
             </div>
-            {note && <p className="profile-action-note">{note}</p>}
+            {note && <p className="profile-action-note">{goldStars(note)}</p>}
           </div>
         )}
         {sheet === "greet" && (
@@ -783,16 +789,16 @@ export default function ProfileHome({
               placeholder={t(language, "greetPlaceholder")}
               onChange={(e) => setGreetText(e.target.value)}
             />
-            <p className="greet-sheet-hint">{t(language, "greetHint", { count: String(GREET_COST) })}</p>
+            <p className="greet-sheet-hint">{goldStars(t(language, "greetHint", { count: String(GREET_COST) }))}</p>
             <button
               type="button"
               className="greet-sheet-btn"
               disabled={busy || greetText.trim().length === 0}
               onClick={() => void doGreet()}
             >
-              {t(language, "greetSendBtn", { count: String(GREET_COST) })}
+              {goldStars(t(language, "greetSendBtn", { count: String(GREET_COST) }))}
             </button>
-            {note && <p className="profile-action-note">{note}</p>}
+            {note && <p className="profile-action-note">{goldStars(note)}</p>}
           </div>
         )}
           </div>
@@ -807,41 +813,47 @@ export default function ProfileHome({
         )}
       </div>
 
-      {/* 全屏照片查看器（阶段 24）：左上角返回、左右切换、底部一行描述。 */}
-      {viewerIndex !== null && placedPhotos[viewerIndex] && (
-        <div className="photo-viewer" role="dialog" aria-label={t(language, "photoWallLabel")}>
-          <button
-            type="button"
-            className="photo-viewer-back"
-            onClick={() => setViewerIndex(null)}
-            aria-label={t(language, "closeBtn")}
-          >
-            ‹
-          </button>
-          <img className="photo-viewer-img" src={placedPhotos[viewerIndex].image} alt="" />
-          {placedPhotos.length > 1 && (
-            <>
-              <button
-                type="button"
-                className="photo-viewer-nav photo-viewer-nav--prev"
-                onClick={() => setViewerIndex((viewerIndex + placedPhotos.length - 1) % placedPhotos.length)}
-                aria-label={t(language, "photoPrev")}
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                className="photo-viewer-nav photo-viewer-nav--next"
-                onClick={() => setViewerIndex((viewerIndex + 1) % placedPhotos.length)}
-                aria-label={t(language, "photoNext")}
-              >
-                ›
-              </button>
-            </>
-          )}
-          <div className="photo-viewer-caption">{placedPhotos[viewerIndex].caption ?? ""}</div>
-        </div>
-      )}
+      {/* 全屏照片查看器（阶段 24）：左上角返回、左右切换、底部一行描述。
+          2026-12-01 改 portal 挂 body：内嵌模式（我的页）容器带 backdrop-filter，
+          会让 position:fixed 相对容器定位——查看器被锁在卡片里，像「在原页面
+          打开」；portal 后成为真正的全屏二级页面。 */}
+      {viewerIndex !== null &&
+        placedPhotos[viewerIndex] &&
+        createPortal(
+          <div className="photo-viewer" role="dialog" aria-label={t(language, "photoWallLabel")}>
+            <button
+              type="button"
+              className="photo-viewer-back"
+              onClick={() => setViewerIndex(null)}
+              aria-label={t(language, "closeBtn")}
+            >
+              ‹
+            </button>
+            <img className="photo-viewer-img" src={placedPhotos[viewerIndex].image} alt="" />
+            {placedPhotos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="photo-viewer-nav photo-viewer-nav--prev"
+                  onClick={() => setViewerIndex((viewerIndex + placedPhotos.length - 1) % placedPhotos.length)}
+                  aria-label={t(language, "photoPrev")}
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="photo-viewer-nav photo-viewer-nav--next"
+                  onClick={() => setViewerIndex((viewerIndex + 1) % placedPhotos.length)}
+                  aria-label={t(language, "photoNext")}
+                >
+                  ›
+                </button>
+              </>
+            )}
+            <div className="photo-viewer-caption">{placedPhotos[viewerIndex].caption ?? ""}</div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

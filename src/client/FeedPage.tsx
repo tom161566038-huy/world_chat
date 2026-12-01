@@ -10,6 +10,7 @@ import type { LanguageCode, Profile } from "../shared/types"
 import { createPost, deletePost, fetchFeed, getVisitorId } from "./api"
 import FeedCard from "./FeedCard"
 import { displayNameOf, hasCompletedProfile } from "./profile"
+import { goldStars } from "./star"
 import { navigate, tabPath } from "./router"
 import { t } from "./i18n"
 
@@ -105,7 +106,7 @@ export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
               {t(lang, "feedSubmitBtn")}
             </button>
           </div>
-          {note && <p className="feed-note">{note}</p>}
+          {note && <p className="feed-note">{goldStars(note)}</p>}
         </div>
       ) : (
         <p className="feed-guest-hint">

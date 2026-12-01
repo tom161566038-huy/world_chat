@@ -29,8 +29,10 @@
 // v33：官方 AI 管理员标记（主页头像旁 AI 徽章，管理员路由打标）；
 // v34：搭子页筛选重构（性别独占+筛选弹层+模糊搜索高亮）+ 我的页布局（背景墙
 // fixed/全宽下容器）+ 注销弹框统一 + 照片墙标题按身份性别；
-// v35：他人主页返回钮 sticky 吸顶 + 性别裸符号放大 + 国旗与名字居中 + 背景墙铺满全宽
-const CACHE = "worldchat-shell-v35"
+// v35：他人主页返回钮 sticky 吸顶 + 性别裸符号放大 + 国旗与名字居中 + 背景墙铺满全宽；
+// v36：我的页 tab 双线框去除 + 星币金色/数字在前 + 下拉箭头让位 + 筛选圆钮贴右 +
+//      房卡「共N人」对齐与描述垂直居中 + 照片查看器 portal 二级页面化
+const CACHE = "worldchat-shell-v36"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

@@ -85,17 +85,16 @@ export default function RoomFoot({ language, room, count, members }: RoomFootPro
   const ownerFlag = owner ? flagEmoji(owner.countryCode) : ""
 
   return (
-    // 无房主（官方房）：共 N 人靠左、成员头像靠右；有房主：房主 | 居中 | 成员
+    // 无房主（官方房）：共 N 人靠左、成员头像靠右；有房主：房主 | 居中 | 成员。
+    // 无房主时不渲染空 owner 占位——flex gap 会把「共 N 人」顶出 8px，与上方描述错位
     <span className={ownerId ? "room-foot" : "room-foot room-foot--no-owner"}>
-      <span className="room-foot-owner">
-        {ownerId ? (
-          <>
-            <Avatar avatar={owner?.avatar} seed={ownerId} label={ownerName} size={22} />
-            {ownerName ? <span className="room-foot-owner-name">{ownerName}</span> : null}
-            {ownerFlag ? <span className="flag">{ownerFlag}</span> : null}
-          </>
-        ) : null}
-      </span>
+      {ownerId ? (
+        <span className="room-foot-owner">
+          <Avatar avatar={owner?.avatar} seed={ownerId} label={ownerName} size={22} />
+          {ownerName ? <span className="room-foot-owner-name">{ownerName}</span> : null}
+          {ownerFlag ? <span className="flag">{ownerFlag}</span> : null}
+        </span>
+      ) : null}
       <span className="room-foot-count">
         {t(language, "occupantsTotal", { count: String(count) })}
       </span>

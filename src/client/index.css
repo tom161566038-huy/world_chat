@@ -710,6 +710,9 @@ h1 {
 .room-topic {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.92);
+  /* 卡片内垂直居中（2026-12-01）：上下自动均分剩余空间，不再偏上贴标题 */
+  margin-top: auto;
+  margin-bottom: auto;
 }
 
 /* 人气「火」标志：有人在房时显示，暖色胶囊，不用 emoji */
@@ -2954,16 +2957,16 @@ select,
 /* 筛选区：性别 / 国家 / 年龄三个下拉 + 精确搜索框；间距放宽到舒服的档 */
 .discover-filters {
   display: grid;
-  /* 性别下拉宽度刚好包住文案（max-content），右侧筛选方钮；搜索独占一行 */
-  grid-template-columns: max-content auto;
-  justify-content: start;
+  /* 性别下拉贴左（max-content 刚好包住文案），中间留白，筛选圆钮贴最右 */
+  grid-template-columns: max-content 1fr;
   gap: 10px;
   margin-top: 16px;
 }
 
-/* 筛选下拉：与首页右上角语言切换器同款（胶囊形、同字号同内边距） */
+/* 筛选下拉：与首页右上角语言切换器同款（胶囊形、同字号同内边距）；
+   右内边距给箭头让位（2026-12-01：之前 14px 被全局箭头压到文字） */
 .discover-filters select {
-  padding: 5px 14px;
+  padding: 5px 30px 5px 14px;
   font-family: var(--font-ui);
   font-size: 15px;
   color: var(--ink-secondary);
@@ -2973,14 +2976,18 @@ select,
   cursor: pointer;
 }
 
-/* 筛选按钮：调频滑杆图标，与下拉同高胶囊方钮；有非默认筛选时点亮 */
+/* 筛选按钮：调频滑杆图标，圆形图标钮（与列表行 👋 同规格），贴画面最右；
+   有非默认筛选时点亮 */
 .discover-filter-btn {
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 11px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--bg-elevated);
   cursor: pointer;
 }
@@ -3991,7 +3998,6 @@ select,
 
 .me-page .profile-home--inline {
   background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
-  border: 1px solid var(--line);
   border-radius: var(--radius-l);
   padding: 12px 16px 16px;
   backdrop-filter: blur(8px);
@@ -4005,7 +4011,6 @@ select,
   gap: 4px;
   margin: 12px 0;
   padding: 3px;
-  border: 1px solid var(--line);
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg) 62%, transparent);
 }
@@ -4219,6 +4224,13 @@ select {
   border-radius: var(--radius-m);
   background-color: var(--bg-elevated);
   font-family: var(--font-ui);
+}
+
+/* ── 星币符号金色（2026-12-01，src/client/star.tsx 配套）──────────
+ * 全站 ✦ 一律金色；带金额处数字在前、星光在后（渲染层负责顺序） */
+.star-gold {
+  color: #e3a008;
+  font-weight: 700;
 }
 
 /* ── 上传转圈（审阅反馈）：头像/照片上传期间图片本体上盖 spinner ── */

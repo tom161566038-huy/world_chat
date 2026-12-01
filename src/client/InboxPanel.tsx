@@ -5,10 +5,12 @@
  * visit/liked_you/match 推送时由父组件递增 ping 触发即时刷新。
  */
 import { useCallback, useEffect, useRef, useState } from "react"
+import type { ReactNode } from "react"
 import type { InboxEntry } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
 import { fetchInbox, getVisitorId } from "./api"
 import { navigate } from "./router"
+import { goldStars } from "./star"
 import { t } from "./i18n"
 
 const POLL_MS = 30_000
@@ -52,8 +54,9 @@ export function entryIcon(kind: InboxEntry["kind"]): string {
   return "👀"
 }
 
-/** 收件箱条目的一句话文案（顶部走马灯 PushTicker 与消息页共用）。 */
-export function entryText(language: LanguageCode, entry: InboxEntry): string {
+/** 收件箱条目的一句话文案（顶部走马灯 PushTicker 与消息页共用）；
+ * 礼物条目内嵌金额 ✦，返回 ReactNode 让星光走金色。 */
+export function entryText(language: LanguageCode, entry: InboxEntry): ReactNode {
   if (entry.kind === "visit") return t(language, "inboxVisit", { name: entry.name })
   // 2026-12-01 起心动实名；历史匿名条目（无名字）仍走旧文案
   if (entry.kind === "liked_you") {
@@ -62,7 +65,7 @@ export function entryText(language: LanguageCode, entry: InboxEntry): string {
       : t(language, "inboxLikedYou")
   }
   if (entry.kind === "gift") {
-    return t(language, "inboxGift", { name: entry.name, count: String(entry.amount ?? 0) })
+    return goldStars(t(language, "inboxGift", { name: entry.name, count: String(entry.amount ?? 0) }))
   }
   if (entry.kind === "greet") return t(language, "inboxGreet", { name: entry.name })
   // 2026-12-01 新增：邀请进房 / 自己的房间即将关闭

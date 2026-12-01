@@ -23,6 +23,7 @@ import InboxPanel from "./InboxPanel"
 import LikedYouPanel from "./LikedYouPanel"
 import ProfileHome from "./ProfileHome"
 import { defaultAvatarColor, displayNameOf, flagEmoji, memberOf } from "./profile"
+import { goldStars, StarSym } from "./star"
 import { t } from "./i18n"
 
 interface MePageProps {
@@ -108,7 +109,7 @@ export default function MePage({
       <div className="me-page-body">
         <header className="me-topbar">
           <span className="me-stars" title={t(lang, "meWalletHeading")}>
-            ✦ {balance === null ? "…" : balance}
+            {balance === null ? "…" : balance} <StarSym />
           </span>
           {/* 收件箱铃铛（2026-12-01）：与首页问候行同一功能，靠右；点击进全屏消息页 */}
           <InboxPanel language={lang} />
@@ -149,7 +150,7 @@ export default function MePage({
             <span className="me-stat-num">{streak}</span>
             <span className="me-stat-label">{t(lang, "meStatStreak")}</span>
             <span className="me-stat-sub">
-              {t(lang, "meStreakMore", { days: String(daysToBig), reward: String(bigReward) })}
+              {goldStars(t(lang, "meStreakMore", { days: String(daysToBig), reward: String(bigReward) }))}
             </span>
           </button>
           <button

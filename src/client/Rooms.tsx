@@ -16,6 +16,7 @@ import { roomMeta, t } from "./i18n"
 import { ThemePicker } from "./roomThemes"
 import { displayNameOf } from "./profile"
 import RoomFoot, { closesLabel, useNowTick } from "./RoomFoot"
+import { goldStars, StarSym } from "./star"
 import { DONATE_CN_URL, DONATE_INTL_URL } from "./links"
 import { roomLink } from "./router"
 import { copyText } from "./share"
@@ -204,7 +205,10 @@ export default function Rooms({
       {!showForm && (
         <button className="link create-link" onClick={() => setShowForm(true)}>
           {t(lang, "createRoom")}
-          <span className="create-fee-chip"> {CREATE_ROOM_FEE}✦</span>
+          <span className="create-fee-chip">
+            {CREATE_ROOM_FEE}
+            <StarSym />
+          </span>
         </button>
       )}
 
@@ -246,10 +250,10 @@ export default function Rooms({
           </div>
           {createError && (
             <p className="create-error" role="alert">
-              {createError}
+              {goldStars(createError)}
             </p>
           )}
-          <p className="create-fee">{t(lang, "createRoomFee", { count: String(CREATE_ROOM_FEE) })}</p>
+          <p className="create-fee">{goldStars(t(lang, "createRoomFee", { count: String(CREATE_ROOM_FEE) }))}</p>
           <span className="form-actions">
             <button type="submit" disabled={creating || !title.trim()}>
               {creating ? t(lang, "creating") : t(lang, "createSubmit")}
