@@ -316,12 +316,12 @@ interface Strings {
 
 const STRINGS: Record<string, Strings> = {
   zh: {
-    tagline: "和全世界的人，无障碍地聊起来",
+    tagline: "在地球村，遇见和你同频的那个人",
     pointTranslate: "消息自动实时翻译，各看各的母语",
-    pointFree: "免费，无需注册，打开就能聊",
+    pointFree: "免费，无需注册，缘分说来就来",
     pointInstall: "可加到手机主屏，像 App 一样用",
     landingIntro:
-      "你说你的，对方自然能看懂。想来听听地球村里的人都在想什么，或者交个外国朋友？从这里就可以开始。",
+      "你说你的语言，心意自然能抵达。缘分从不看护照——聊着聊着，也许就遇见那个和你想到一起的人。来看看地球村此刻的心事，你的全球缘分，就从这里开始。",
     landingNote: "免费，不用注册。也可以把网站加到手机主屏，当 App 来用。",
     installBtn: "安装到主屏幕",
     installHintText: "把 WorldChat 加到主屏幕，下次打开更快。",
@@ -572,12 +572,12 @@ const STRINGS: Record<string, Strings> = {
     inboxChatWith: "和 {name} 的私聊房",
   },
   en: {
-    tagline: "Chat with the world, no language barrier",
+    tagline: "Meet the one on your wavelength, somewhere on Earth",
     pointTranslate: "Messages translate in real time — everyone reads in their own language",
-    pointFree: "Free, no sign-up — just open and chat",
+    pointFree: "Free, no sign-up — let serendipity do the rest",
     pointInstall: "Add it to your home screen and use it like an app",
     landingIntro:
-      "Speak in your own words — they'll understand. Curious what people on the other side of the world are thinking, or just want to make a friend abroad? You can start right here.",
+      "Speak your language — your heart still comes through. Serendipity never checks passports: keep chatting, and you might meet someone who thinks just like you. Come see what the world is feeling right now. Your story could start here.",
     landingNote: "It's free, and you don't need an account. You can also add it to your phone's home screen.",
     installBtn: "Install to home screen",
     installHintText: "Add WorldChat to your home screen — it opens faster next time.",
@@ -828,12 +828,12 @@ const STRINGS: Record<string, Strings> = {
     inboxChatWith: "Private room with {name}",
   },
   ja: {
-    tagline: "世界の人と、言葉の壁を越えて話そう",
+    tagline: "地球のどこかで、あなたと同じ波長の人に出会う",
     pointTranslate: "メッセージは自動でリアルタイム翻訳。各自が母語で読める",
-    pointFree: "無料・登録不要。開くだけで話せる",
+    pointFree: "無料・登録不要。縁はふいに訪れる",
     pointInstall: "ホーム画面に追加して、アプリのように使える",
     landingIntro:
-      "あなたは自分の言葉で話せばいい。相手には、その人の言葉で届きます。地球のどこかで今だれが何を思っているのか、気になりませんか。外国に友達を作ってみてもいい——ここから始められます。",
+      "自分の言葉で話せば、想いはちゃんと届く。縁は国境を選ばない——話しているうちに、ふと「この人だ」と感じる瞬間が来るかもしれません。今、世界が何を想っているか、のぞいてみませんか。あなたの縁は、ここから始まります。",
     landingNote:
       "無料で、登録は不要です。スマホのホーム画面に追加して、アプリのように使うこともできます。",
     installBtn: "ホーム画面に追加",
@@ -1085,12 +1085,12 @@ const STRINGS: Record<string, Strings> = {
     inboxChatWith: "{name} さんとのチャットルーム",
   },
   es: {
-    tagline: "Habla con el mundo, sin barreras de idioma",
+    tagline: "Encuentra en el mundo a alguien en tu misma frecuencia",
     pointTranslate: "Los mensajes se traducen al instante: cada quien lee en su idioma",
-    pointFree: "Gratis y sin registro: abre y chatea",
+    pointFree: "Gratis y sin registro: deja que el destino haga el resto",
     pointInstall: "Añádelo a la pantalla de inicio y úsalo como una app",
     landingIntro:
-      "Tú habla a tu manera; ellos lo entenderán. Si te da curiosidad lo que piensan al otro lado del planeta, o simplemente quieres hacer un amigo en otro país, empieza aquí.",
+      "Habla en tu idioma y tu mensaje llegará igual. La suerte no entiende de fronteras: a veces, entre conversaciones, aparece alguien que piensa como tú. Echa un vistazo a lo que siente el mundo ahora mismo: tu encuentro puede empezar aquí.",
     landingNote: "Es gratis y no hace falta registrarse. También puedes añadirla a la pantalla de inicio del móvil.",
     installBtn: "Instalar en pantalla de inicio",
     installHintText: "Añade WorldChat a la pantalla de inicio: se abre más rápido.",
@@ -1341,12 +1341,12 @@ const STRINGS: Record<string, Strings> = {
     inboxChatWith: "Sala privada con {name}",
   },
   fr: {
-    tagline: "Discutez avec le monde, sans barrière de langue",
+    tagline: "Rencontrez, quelque part sur Terre, celle ou celui qui vibre comme vous",
     pointTranslate: "Les messages sont traduits en temps réel — chacun lit dans sa langue",
-    pointFree: "Gratuit, sans inscription — ouvrez et discutez",
+    pointFree: "Gratuit, sans inscription — laissez le destin faire le reste",
     pointInstall: "Ajoutez-le à l'écran d'accueil et servez-vous-en comme une app",
     landingIntro:
-      "Parlez dans votre langue, ils vous comprendront. Envie de savoir ce que pensent les gens ailleurs dans le monde, ou de vous faire un ami à l’étranger ? C’est ici que ça commence.",
+      "Parlez dans votre langue, votre message passera quand même. Le hasard ne connaît pas de frontières : parfois, au fil des conversations, on croise quelqu'un qui pense comme soi. Allez voir ce que le monde ressent en ce moment — votre belle rencontre peut commencer ici.",
     landingNote: "C’est gratuit, sans inscription. Vous pouvez aussi l’ajouter à l’écran d’accueil du téléphone.",
     installBtn: "Installer sur l’écran d’accueil",
     installHintText: "Ajoutez WorldChat à l’écran d’accueil : elle s’ouvre plus vite.",
