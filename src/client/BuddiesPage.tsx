@@ -98,7 +98,9 @@ export default function BuddiesPage({ profile, onOpenProfile }: BuddiesPageProps
 
   return (
     <main className="setup">
-      <h1>{t(lang, "tabBuddies")}</h1>
+      <div className="page-top page-top--center">
+        <h1>{t(lang, "tabBuddies")}</h1>
+      </div>
       {loadFailed && (
         <p className="load-error">
           {t(lang, "buddiesLoadFailed")}{" "}

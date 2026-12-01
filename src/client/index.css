@@ -127,6 +127,11 @@ h1 {
   gap: 12px;
 }
 
+/* 居中标题变体：房间 / 搭子 / 动态等无右上动作的页面，标题一行居中 */
+.page-top--center {
+  justify-content: center;
+}
+
 /* 只在顶部栏作用域内清掉会打偏中线的默认外边距：
    .link 的 margin-top:16px、.toggle 给消息区「显示原文」留的 4px 上边距
    （泄漏到顶栏邀请按钮上会把按钮顶下去）。消息区样式不受影响 */
@@ -147,9 +152,9 @@ h1 {
 /* 紧凑语言切换器：页眉里的精致小控件，胶囊形，不抢主内容。
    箭头与右内边距不在这里写，统一走文件末尾的 select 控件规则 */
 .lang-switcher {
-  padding: 4px 12px;
+  padding: 5px 14px;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink-secondary);
   border: 1px solid var(--line);
   border-radius: 999px;

@@ -10,7 +10,6 @@ import { BUILTIN_ROOMS } from "../shared/rooms"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { createRoom, fetchRooms, getVisitorId } from "./api"
 import InstallHint from "./InstallHint"
-import LanguageSwitcher from "./LanguageSwitcher"
 import { roomMeta, t } from "./i18n"
 import { ThemePicker } from "./roomThemes"
 import { displayNameOf, flagEmoji } from "./profile"
@@ -49,7 +48,6 @@ export default function Rooms({
   profile,
   onEnter,
   onResetProfile,
-  onLanguageChange,
   onOpenSettings,
 }: RoomsProps) {
   const lang: LanguageCode = profile.language
@@ -205,11 +203,8 @@ export default function Rooms({
 
   return (
     <main className="setup">
-      <div className="page-top">
-        <h1>WorldChat</h1>
-        <span className="page-top-actions">
-          <LanguageSwitcher language={lang} onChange={onLanguageChange} />
-        </span>
+      <div className="page-top page-top--center">
+        <h1>{t(lang, "tabRooms")}</h1>
       </div>
       <p className="subtitle">
         {t(lang, "helloRooms", { name: displayNameOf(profile) })}

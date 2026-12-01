@@ -88,7 +88,9 @@ export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
 
   return (
     <main className="setup">
-      <h1>{t(lang, "tabFeed")}</h1>
+      <div className="page-top page-top--center">
+        <h1>{t(lang, "tabFeed")}</h1>
+      </div>
       {canPost ? (
         <div className="feed-composer">
           <textarea
