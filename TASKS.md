@@ -862,6 +862,11 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       discoverEmpty/discoverLoadFailed/greetDefaultText/discoverGreetHint）；
       CSS 追加 `.discover-*`/`.gender-sym--male|female`/`.push-ticker`/
       `ticker-rtl`；sw.js v15 → v16
+- [x] 打磨（审阅反馈）：全局裸 select 统一圆角/尺寸基线（radius-m，
+      之前裸下拉无任何规则罩住呈系统直角）；筛选区间距放宽；国旗角标改
+      圆形白描边小圆徽并贴近头像；设过上传头像的行 = 头像虚化铺底 +
+      渐变压暗 + 文字翻白（与主页 hero 同语言）；打招呼按钮改 👋 圆形
+      图标按钮（aria-label 保留文案）
 - [x] 验证：npm run build 通过；:8790 Python 冒烟——3 个不同
       gender/age/country 档案按 updatedAt 降序出现在 /api/discover、
       无 dataURL、bio 裁 120、limit=1/99999 生效且 cap 200、空昵称不出现

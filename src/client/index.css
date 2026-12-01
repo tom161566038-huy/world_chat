@@ -2827,47 +2827,49 @@ select,
 
 /* ── 阶段 25：搭子页 = 全站用户列表（筛选 + 精确搜索 + 一键打招呼）── */
 
-/* 筛选区：性别 / 国家 / 年龄三个下拉 + 精确搜索框，窄屏两列折行 */
+/* 筛选区：性别 / 国家 / 年龄三个下拉 + 精确搜索框；间距放宽到舒服的档 */
 .discover-filters {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 16px;
 }
 
 .discover-search {
   grid-column: 1 / -1;
-  padding: 8px 12px;
+  padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-s);
+  border-radius: var(--radius-m);
   background: var(--bg-elevated);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .discover-hint {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-size: 12px;
   color: var(--ink-muted);
 }
 
-/* 用户行：左大头像（带国旗角标）+ 中昵称/简介 + 右打招呼按钮 */
+/* 用户行：左大头像（带圆形国旗角标）+ 中昵称/简介 + 右👋按钮 */
 .discover-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .discover-main {
+  position: relative;
+  overflow: hidden;
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-s);
+  border-radius: var(--radius-m);
   background: var(--bg-elevated);
   color: var(--ink);
   cursor: pointer;
@@ -2879,6 +2881,41 @@ select,
   border-color: var(--accent);
 }
 
+/* 设过上传头像的行：头像虚化铺底 + 渐变压暗（背景层在内容层之下） */
+.discover-bg {
+  position: absolute;
+  inset: -16px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(16px) saturate(1.1);
+}
+
+.discover-bg-tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(30, 27, 34, 0.45), rgba(157, 47, 90, 0.52));
+}
+
+/* 内容层抬到背景之上（头像/信息/文字都直接是 discover-main 的子元素） */
+.discover-ava,
+.discover-info {
+  position: relative;
+  z-index: 1;
+}
+
+.discover-main--photo {
+  border-color: transparent;
+  color: #fff;
+}
+
+.discover-main--photo .discover-bio {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.discover-main--photo:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
 /* 头像容器：相对定位给左下角国旗角标 */
 .discover-ava {
   position: relative;
@@ -2886,13 +2923,23 @@ select,
   line-height: 0;
 }
 
+/* 圆形国旗角标：白描边小圆徽，紧贴头像左下角 */
 .discover-flag {
   position: absolute;
-  left: -4px;
-  bottom: -2px;
-  font-size: 14px;
+  left: -3px;
+  bottom: -1px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: 16px;
   line-height: 1;
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9));
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
 }
 
 .discover-info {
@@ -2939,15 +2986,19 @@ select,
   overflow: hidden;
 }
 
-/* 一键打招呼：点按直发（默认问候语），成功后置灰 */
+/* 一键打招呼：👋 圆形图标按钮，点按直发（默认问候语），成功后置灰 */
 .discover-greet {
   flex: none;
-  padding: 6px 12px;
-  font-size: 13px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  line-height: 1;
   border: 1px solid var(--line);
-  border-radius: var(--radius-s);
+  border-radius: 50%;
   background: var(--bg-elevated);
-  color: var(--accent);
   cursor: pointer;
 }
 
@@ -2956,7 +3007,8 @@ select,
 }
 
 .discover-greet:disabled {
-  color: var(--ink-muted);
+  filter: grayscale(1);
+  opacity: 0.55;
   cursor: default;
   border-color: var(--line);
 }
@@ -3828,4 +3880,18 @@ select,
   .me-hero-color {
     filter: blur(64px);
   }
+}
+
+/* ── 阶段 25 打磨：全站下拉统一外观 ─────────────────────────────
+ * 裸 select 全局给一套圆角 / 边框 / 尺寸基线（.entry / .create-form /
+ * .settings-row 等带作用域的规则同值不冲突，之前没被任何规则罩住的
+ * 裸下拉从此不再是系统默认的直角小控件）。箭头仍由上面 L1602 统一接管。 */
+select {
+  padding: 10px 38px 10px 12px;
+  font-size: 16px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background-color: var(--bg-elevated);
+  font-family: var(--font-ui);
 }
