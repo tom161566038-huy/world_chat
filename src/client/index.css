@@ -1494,9 +1494,10 @@ h1 {
   text-align: left;
 }
 
-/* 顶部返回按钮态：多留一行高度给左上角悬浮 ‹ 圆钮（2026-12-01） */
+/* 顶部返回按钮态：多留一行高度给左上角悬浮 ‹ 圆钮；底部预留固定操作条高度 */
 .profile-home-inner--back {
   padding-top: 60px;
+  padding-bottom: 120px;
 }
 
 .profile-back {
@@ -2102,12 +2103,17 @@ select,
 
 /* ── 阶段 18：主页炫化 / 照片墙 / 收件箱 / 头像审核 ───────────────── */
 
-/* hero：照片墙首图或头像做全宽虚化背景，压一层渐变保住文字对比度 */
+/* hero（2026-12-01 改版）：全屏背景墙——贴顶、左右到边，向下渐隐到页面
+   底色；内容整体收进下方白卡，与墙分层。随页面一起滚动。 */
 .profile-hero {
-  position: relative;
-  height: 140px;
-  margin: -32px -24px 16px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: clamp(240px, 40vh, 420px);
+  z-index: 0;
   overflow: hidden;
+  pointer-events: none;
 }
 
 .profile-hero-bg {
@@ -2121,19 +2127,18 @@ select,
 .profile-hero-tint {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08), var(--bg-elevated));
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0) 35%, var(--bg) 96%);
 }
 
-/* 头部排版：左头像、右上方昵称、下方性别/语言徽章 */
+/* 有背景墙时：白卡往下让出一截墙高，露出顶部渐隐段 */
+.profile-home--hero .profile-home-inner {
+  margin-top: clamp(120px, 22vh, 220px);
+}
+
+/* 头部排版：左头像、右上方昵称、下方性别/语言徽章（收在白卡内） */
 .profile-head--split {
   display: flex;
   align-items: center;
-}
-
-.profile-head--split.profile-head--hero {
-  position: relative; /* 抬到 hero（定位层）之上：负 margin 压上去的是内容，不能被背景盖住 */
-  z-index: 1;
-  margin-top: -72px; /* 压在 hero 上，海报感 */
 }
 
 .profile-head-info {
@@ -3238,6 +3243,41 @@ select,
   display: flex;
   gap: 8px;
   margin-top: 14px;
+}
+
+/* 固定底部操作条（2026-12-01）：overlay 主页里 fixed 浮条，与可滚动内容
+   分层——滑动内容不会带走按钮；送礼/打招呼弹层在浮条上方展开 */
+.profile-actions-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-dock {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 32px));
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-dock .profile-actions {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  box-shadow: 0 8px 28px rgba(28, 25, 21, 0.16);
+}
+
+.profile-dock .gift-sheet,
+.profile-dock .greet-sheet {
+  margin: 0;
+  box-shadow: 0 8px 28px rgba(28, 25, 21, 0.16);
 }
 
 .profile-action-btn {

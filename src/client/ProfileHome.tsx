@@ -324,10 +324,20 @@ export default function ProfileHome({
 
   return (
     <div
-      className={embedded ? "profile-home profile-home--inline" : "profile-home"}
+      className={
+        (embedded ? "profile-home profile-home--inline" : "profile-home") +
+        (!hideHeader && heroImage ? " profile-home--hero" : "")
+      }
       role={embedded ? undefined : "dialog"}
       aria-label={merged.displayName}
     >
+      {/* 全屏背景墙（2026-12-01）：顶+左右到边、向下渐隐，不再挤在白卡内 */}
+      {!hideHeader && heroImage && (
+        <div className="profile-hero" aria-hidden="true">
+          <img className="profile-hero-bg" src={heroImage} alt="" />
+          <div className="profile-hero-tint" />
+        </div>
+      )}
       <div className={`profile-home-inner${embedded ? "" : " profile-home-inner--back"}`}>
         {/* 顶部返回（2026-12-01）：悬浮 ‹ 圆钮，替代原底部关闭按钮 */}
         {!embedded && (
@@ -335,15 +345,9 @@ export default function ProfileHome({
             ‹
           </button>
         )}
-        {!hideHeader && heroImage && (
-          <div className="profile-hero" aria-hidden="true">
-            <img className="profile-hero-bg" src={heroImage} alt="" />
-            <div className="profile-hero-tint" />
-          </div>
-        )}
-        {/* 头部排版（阶段 18）：左头像、右上方昵称+国旗、下方性别/语言徽章 */}
+        {/* 头部排版（阶段 18）：左头像、右上方昵称+国旗、下方性别/语言徽章（收进白卡） */}
         {!hideHeader && (
-          <div className={`profile-head profile-head--split${heroImage ? " profile-head--hero" : ""}`}>
+          <div className="profile-head profile-head--split">
             <Avatar
               avatar={merged.avatar}
               seed={merged.userId}
@@ -490,7 +494,10 @@ export default function ProfileHome({
         {tab === "feed" && (
           <div className="profile-feed">
             {posts === null ? null : posts.length === 0 ? (
-              <p className="profile-empty">{t(language, "feedEmpty")}</p>
+              // 动态空态（2026-12-01）分自己/他人：自己鼓励发第一帖，他人提示无动态
+              <p className="profile-empty">
+                {t(language, isSelf ? "feedEmpty" : "feedEmptyOther")}
+              </p>
             ) : (
               posts.map((post) => (
                 <FeedCard
@@ -638,44 +645,45 @@ export default function ProfileHome({
           </div>
         )}
 
-        {/* 操作条（阶段 19B）：非自己、真人目标时显示三按钮 */}
+        {/* 操作条（阶段 19B / 2026-12-01 固定底部）：非自己、真人目标时显示，
+            与可滚动内容分层（fixed 浮条），送礼/打招呼弹层在浮条上方展开 */}
         {showActions && (
-          <div className="profile-actions">
-            <button
-              type="button"
-              className={`profile-action-btn${rel ? " profile-action-btn--on" : ""}`}
-              disabled={busy || rel === null}
-              onClick={() => void toggleFollow()}
-            >
-              {rel ? t(language, "actionFollowDone") : t(language, "actionFollow")}
-            </button>
-            <button
-              type="button"
-              className="profile-action-btn"
-              onClick={() => {
-                setSheet(sheet === "greet" ? null : "greet")
-                setNote("")
-              }}
-            >
-              {t(language, "actionGreet")}
-            </button>
-            <button
-              type="button"
-              className="profile-action-btn"
-              onClick={() => {
-                setSheet(sheet === "gift" ? null : "gift")
-                setNote("")
-              }}
-            >
-              {/* 礼物图标与「收到的礼物」列表同款（gift-row-kind 的 ✦） */}
-              <span className="gift-row-kind" aria-hidden="true">
-                ✦
-              </span>
-              {t(language, "actionGift")}
-            </button>
-          </div>
-        )}
-        {sheet === "gift" && (
+          <div className={embedded ? "profile-actions-wrap" : "profile-dock"}>
+            <div className="profile-actions">
+              <button
+                type="button"
+                className={`profile-action-btn${rel ? " profile-action-btn--on" : ""}`}
+                disabled={busy || rel === null}
+                onClick={() => void toggleFollow()}
+              >
+                {rel ? t(language, "actionFollowDone") : t(language, "actionFollow")}
+              </button>
+              <button
+                type="button"
+                className="profile-action-btn"
+                onClick={() => {
+                  setSheet(sheet === "greet" ? null : "greet")
+                  setNote("")
+                }}
+              >
+                {t(language, "actionGreet")}
+              </button>
+              <button
+                type="button"
+                className="profile-action-btn"
+                onClick={() => {
+                  setSheet(sheet === "gift" ? null : "gift")
+                  setNote("")
+                }}
+              >
+                {/* 礼物图标与「收到的礼物」列表同款（gift-row-kind 的 ✦） */}
+                <span className="gift-row-kind" aria-hidden="true">
+                  ✦
+                </span>
+                {t(language, "actionGift")}
+              </button>
+            </div>
+            {sheet === "gift" && (
           <div className="gift-sheet">
             <h4>{t(language, "giftTitle")}</h4>
             <p className="gift-sheet-balance">
@@ -717,6 +725,8 @@ export default function ProfileHome({
               {t(language, "greetSendBtn", { count: String(GREET_COST) })}
             </button>
             {note && <p className="profile-action-note">{note}</p>}
+          </div>
+        )}
           </div>
         )}
 

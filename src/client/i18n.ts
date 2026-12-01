@@ -295,6 +295,7 @@ interface Strings {
   feedPosted: string
   feedPostReward: string
   feedEmpty: string
+  feedEmptyOther: string
   feedLoadFailed: string
   feedDeleteBtn: string
   actionFollow: string
@@ -586,6 +587,7 @@ const STRINGS: Record<string, Strings> = {
     feedPosted: "已发布",
     feedPostReward: "已发布，奖励 +2 ✦（每日前 3 帖）",
     feedEmpty: "还没有动态。发第一帖吧。",
+    feedEmptyOther: "此用户还没有动态。",
     feedLoadFailed: "动态没拉到。",
     feedDeleteBtn: "删除",
     actionFollow: "关注",
@@ -897,6 +899,7 @@ const STRINGS: Record<string, Strings> = {
     feedPosted: "Posted",
     feedPostReward: "Posted — earned +2 ✦ (first 3 posts each day)",
     feedEmpty: "No posts yet. Be the first to share something.",
+    feedEmptyOther: "This user hasn't posted yet.",
     feedLoadFailed: "Couldn't load the feed.",
     feedDeleteBtn: "Delete",
     actionFollow: "Follow",
@@ -1209,6 +1212,7 @@ const STRINGS: Record<string, Strings> = {
     feedPosted: "投稿しました",
     feedPostReward: "投稿しました。+2 ✦ を獲得（毎日最初の 3 件）",
     feedEmpty: "まだ投稿がありません。最初の一言をどうぞ。",
+    feedEmptyOther: "このユーザーはまだ投稿していません。",
     feedLoadFailed: "フィードを読み込めませんでした。",
     feedDeleteBtn: "削除",
     actionFollow: "フォロー",
@@ -1520,6 +1524,7 @@ const STRINGS: Record<string, Strings> = {
     feedPosted: "Publicado",
     feedPostReward: "Publicado: +2 ✦ (las 3 primeras publicaciones de cada día)",
     feedEmpty: "Aún no hay publicaciones. Sé el primero en compartir algo.",
+    feedEmptyOther: "Este usuario aún no tiene publicaciones.",
     feedLoadFailed: "No se pudo cargar el feed.",
     feedDeleteBtn: "Eliminar",
     actionFollow: "Seguir",
@@ -1831,6 +1836,7 @@ const STRINGS: Record<string, Strings> = {
     feedPosted: "Publié",
     feedPostReward: "Publié : +2 ✦ (les 3 premières publications de la journée)",
     feedEmpty: "Aucune publication pour l'instant. Soyez le premier à partager.",
+    feedEmptyOther: "Cet utilisateur n'a pas encore de publication.",
     feedLoadFailed: "Impossible de charger le fil.",
     feedDeleteBtn: "Supprimer",
     actionFollow: "S'abonner",
