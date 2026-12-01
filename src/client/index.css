@@ -15,9 +15,14 @@
   --accent-strong: #822548; /* 再深一档：悬停 */
   --accent-soft: #f5e3ec;   /* 粉纱浅底：自己的气泡、选中提示 */
   --accent-soft-deep: #e6c6d6;
-  /* 主按钮竖渐变：从白开始向下变深、白字；悬停整条压深一档 */
-  --btn-grad: linear-gradient(180deg, #ffffff, #b03a67 55%, #6b2140);
-  --btn-grad-hover: linear-gradient(180deg, #f7ecf1, #9d2f5a 55%, #5a1b35);
+  /* 主按钮：深玫瑰实色打底 + 半透明浅光竖向叠加（上亮下沉），边缘清晰；
+     悬停整颗压深一档 */
+  --btn-grad:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 70%),
+    #ab3563;
+  --btn-grad-hover:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%),
+    #8f2a50;
   --line: #e3e1e6;          /* 分割线 / 控件边框 */
   --danger: #a0432f;
   --danger-soft: #f7eae6;
