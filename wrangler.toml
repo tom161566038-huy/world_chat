@@ -43,3 +43,26 @@ new_sqlite_classes = ["RoomDirectoryDurableObject"]
 # binding = "DB"
 # database_name = "world-chat"
 # database_id = ""
+
+# ── 测试环境（2026-12-01）─────────────────────────────────────
+# `npm run deploy:test` 部署到独立 worker world-chat-test（正式站是 world-chat）。
+# 不同 worker = 不同 Durable Object 命名空间 = **独立空库**：测试站随便造数据、
+# 删身份、测送礼扣款，完全不碰正式站的房间/钱包/收件箱。
+# 域名规划：test.worldchat.chat（香港 Caddy 反代 + basic_auth，服务器侧配置）
+# → 反代目标 world-chat-test.<account>.workers.dev；没通之前也可直连
+# workers.dev 调试（需翻墙）。Workers AI 免费额度按账号计，测试站与正式站共享。
+[env.test]
+name = "world-chat-test"
+
+[env.test.assets]
+directory = "./dist"
+binding = "ASSETS"
+
+[env.test.ai]
+binding = "AI"
+
+[env.test.durable_objects]
+bindings = [
+  { name = "ROOM", class_name = "RoomDurableObject" },
+  { name = "ROOM_DIRECTORY", class_name = "RoomDirectoryDurableObject" },
+]
