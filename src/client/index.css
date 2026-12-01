@@ -68,6 +68,17 @@ select:focus {
   border-color: var(--accent);
 }
 
+/* 全站按钮统一按压反馈：按下快速轻缩，松手沿带过冲的弹性曲线回弹 */
+button {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+button:active {
+  transform: scale(0.96);
+  /* 按下要干脆：走短促直线；松手后恢复上面的弹性过渡完成回弹 */
+  transition: transform 0.08s ease-out;
+}
+
 .setup {
   max-width: 480px;
   margin: 0 auto;
@@ -1827,6 +1838,15 @@ select,
     animation: none;
   }
 
+  /* 按压回弹也一并降级：去掉弹性动画（底部 Tab 单独在其规则后降级） */
+  button {
+    transition: none;
+  }
+
+  button:active {
+    transform: none;
+  }
+
   .room-item:hover,
   .room-row--hot .room-item,
   .room-row--hot .room-item:hover,
@@ -2149,11 +2169,41 @@ select,
   cursor: pointer;
   font-family: var(--font-ui);
   color: var(--ink-muted);
+  /* 选中放大 / 按下回弹共用同一条弹性曲线 */
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tabbar-btn:active {
+  transform: scale(0.92);
+  transition: transform 0.08s ease-out;
 }
 
 .tabbar-btn--active {
   color: var(--accent);
   font-weight: 600;
+  /* 选中比未选中稍大一点：轻微软化，不抢内容 */
+  transform: scale(1.08);
+}
+
+.tabbar-btn--active:active {
+  transform: scale(1.02);
+  transition: transform 0.08s ease-out;
+}
+
+/* 减弱动态：Tab 不做弹性缩放，选中态也保持同尺寸 */
+@media (prefers-reduced-motion: reduce) {
+  .tabbar-btn,
+  .tabbar-btn:active,
+  .tabbar-btn--active,
+  .tabbar-btn--active:active {
+    transition: none;
+  }
+
+  .tabbar-btn:active,
+  .tabbar-btn--active:active,
+  .tabbar-btn--active {
+    transform: none;
+  }
 }
 
 .tabbar-glyph {
