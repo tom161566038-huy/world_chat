@@ -4,7 +4,7 @@
  * tab）；最近房间逻辑从 Rooms 迁入；全局收件箱信封从 Rooms 移到这里。
  */
 import { useEffect, useState } from "react"
-import { BUILTIN_ROOMS } from "../shared/rooms"
+import { BUILTIN_ROOMS, HOT_ROOM_MIN } from "../shared/rooms"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { fetchRooms } from "./api"
 import CheckinCard from "./CheckinCard"
@@ -100,12 +100,19 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
       )}
 
       <div className="rooms">
-        <h2>{t(lang, "hotRoomsHeading")}</h2>
+        <h2>
+          {t(lang, "hotRoomsHeading")}{" "}
+          <span className="fire-badge" aria-hidden="true">
+            🔥
+          </span>
+        </h2>
         {hotLoaded ? (
           <ul className="room-card-list">
             {hotRooms.map(({ room, count }) => {
               const meta = roomMeta(lang, room.slug, room)
               const isHot = count > 0
+              // 火标与房间 tab 同一阈值（HOT_ROOM_MIN）
+              const onFire = count >= HOT_ROOM_MIN
               const vibe = vibes[room.slug]
               const cover = room.theme ? `url(/themes/${room.theme}-thumb.jpg)` : undefined
               const rowClass = [
@@ -125,9 +132,9 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
                       <span className="room-title">
                         {meta.title}
                         {room.ai ? <span className="ai-badge">AI</span> : null}
-                        {isHot ? (
+                        {onFire ? (
                           <span className="fire-badge" aria-label={t(lang, "hotBadge")}>
-                            {t(lang, "hotBadge")}
+                            🔥
                           </span>
                         ) : null}
                       </span>

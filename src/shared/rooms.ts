@@ -9,6 +9,12 @@ import type { Room, RoomAi } from "./types"
 /** AI 伙伴的发送者 id 前缀（前后端共用）：DO 用于防自激，客户端用于「英文为主」展示。 */
 export const AI_SENDER_PREFIX = "ai:"
 
+/**
+ * 火热房间门槛（2026-12-01）：在房人数达到该值时，房间条目右上挂 🔥 火标
+ * （首页热门房与房间 tab 通用，前后端共用一个阈值）。
+ */
+export const HOT_ROOM_MIN = 3
+
 export const BUILTIN_ROOMS: Room[] = [
   { id: "lobby", slug: "lobby", title: "大厅", topic: "自由聊天，认识来自世界的朋友", createdAt: 0, kind: "builtin" },
   { id: "travel", slug: "travel", title: "旅行", topic: "分享目的地、攻略和路上的故事", createdAt: 0, kind: "builtin" },

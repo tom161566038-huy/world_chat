@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from "react"
 import type { RoomThemeId } from "../shared/roomThemes"
-import { BUILTIN_ROOMS } from "../shared/rooms"
+import { BUILTIN_ROOMS, HOT_ROOM_MIN } from "../shared/rooms"
 import type { LanguageCode, Profile, Room } from "../shared/types"
 import { createRoom, fetchRooms, getVisitorId } from "./api"
 import InstallHint from "./InstallHint"
@@ -133,6 +133,8 @@ export default function Rooms({
   function roomRow(room: Room, titleText: string, topicText: string, meta?: string) {
     const count = occupancy[room.slug] ?? 0
     const isHot = count > 0
+    // 火标（2026-12-01）：人数达到 HOT_ROOM_MIN 才挂 🔥，一两个人不算火
+    const onFire = count >= HOT_ROOM_MIN
     const vibe = vibes[room.slug]
     // 自建房主题封面：列表 API 带 theme，用缩略图虚化透出（上传大图只在房内）
     const cover = room.theme ? `url(/themes/${room.theme}-thumb.jpg)` : undefined
@@ -153,9 +155,9 @@ export default function Rooms({
             <span className="room-title">
               {titleText}
               {room.ai ? <span className="ai-badge">AI</span> : null}
-              {isHot ? (
+              {onFire ? (
                 <span className="fire-badge" aria-label={t(lang, "hotBadge")}>
-                  {t(lang, "hotBadge")}
+                  🔥
                 </span>
               ) : null}
             </span>
