@@ -14,6 +14,9 @@
   --accent-strong: #822548; /* 再深一档：悬停 */
   --accent-soft: #f5e3ec;   /* 粉纱浅底：自己的气泡、选中提示 */
   --accent-soft-deep: #e6c6d6;
+  /* 主按钮竖渐变：上浅下深、白字；悬停整条压深一档 */
+  --btn-grad: linear-gradient(180deg, #b03a67, #6b2140);
+  --btn-grad-hover: linear-gradient(180deg, #9d2f5a, #5a1b35);
   --line: #e4dfd6;          /* 分割线 / 控件边框 */
   --danger: #a0432f;
   --danger-soft: #f7eae6;
@@ -405,8 +408,8 @@ h1 {
   align-items: center;
 }
 
-/* 主按钮档：桃粉渐变底、浅色字、统一高度/圆角（创建、进入、发送、继续）；
-   与心动按钮同款渐变，全站一个暧昧色系 */
+/* 主按钮档：竖渐变（上浅下深）、浅色字、统一高度/圆角（创建、进入、发送、继续）；
+   与心动按钮同款渐变令牌，全站一个暧昧色系 */
 .entry button,
 .composer button,
 .form-actions > button:not(.link) {
@@ -414,7 +417,7 @@ h1 {
   font-size: 15px;
   border: none;
   border-radius: var(--radius-s);
-  background: linear-gradient(135deg, #9d2f5a, #6b2140);
+  background: var(--btn-grad);
   color: #f9f7f2;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -429,7 +432,7 @@ h1 {
 .entry button:hover,
 .composer button:hover,
 .form-actions > button:not(.link):hover {
-  background: linear-gradient(135deg, #8a274e, #5a1b35);
+  background: var(--btn-grad-hover);
 }
 
 .composer button:disabled {
@@ -496,7 +499,7 @@ h1 {
   padding: 8px 16px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   font-size: 13px;
   cursor: pointer;
@@ -504,7 +507,7 @@ h1 {
 }
 
 .invite-hint-btn:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 .closed-banner {
@@ -1203,14 +1206,14 @@ h1 {
   font-size: 15px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .profile-home-btn:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 .profile-home-locked {
@@ -1261,14 +1264,14 @@ h1 {
   font-size: 15px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .profile-home-back:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 /* 房间列表「设置」：块级换行（与「创建房间 / 换个身份」同一样式族、同一档间距） */
@@ -1332,7 +1335,7 @@ h1 {
   padding: 8px 16px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   font-size: 13px;
   cursor: pointer;
@@ -1340,7 +1343,7 @@ h1 {
 }
 
 .install-btn:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 .install-close {
@@ -1464,14 +1467,14 @@ select,
   font-size: 15px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .bg-upload:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 .bg-upload input[type="file"] {
@@ -1508,21 +1511,6 @@ select,
   background: rgba(23, 26, 31, 0.35);
 }
 
-/* 主按钮文字色在深色底上仍可读（accent 变亮后按钮底也是亮蓝） */
-:root[data-theme="dark"] .profile-home-btn,
-:root[data-theme="dark"] .profile-home-back,
-:root[data-theme="dark"] .bg-upload,
-:root[data-theme="dark"] .install-btn,
-:root[data-theme="dark"] .invite-hint-btn,
-:root[data-theme="dark"] .inbox-enter,
-:root[data-theme="dark"] .checkin-btn,
-:root[data-theme="dark"] .feed-composer-submit,
-:root[data-theme="dark"] .greet-sheet-btn,
-:root[data-theme="dark"] .me-edit-btn,
-:root[data-theme="dark"] button[type="submit"] {
-  color: #171a1f;
-}
-
 /*
  * 阶段 17 新组件：心动按钮、访客提示与名单、配对弹层、pending 横幅。
  */
@@ -1533,14 +1521,14 @@ select,
   font-size: 14px;
   border: none;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #fdf4f6;
   cursor: pointer;
   transition: background 0.15s ease, transform 0.1s ease;
 }
 
 .like-btn:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 .like-btn:active {
@@ -1599,15 +1587,14 @@ select,
   padding: 6px 14px;
   border: none;
   border-radius: 999px;
-  /* 固定深玫：明暗主题都压得住白字（深色主题的 --accent 是浅玫瑰） */
-  background: #9d2f5a;
+  background: var(--btn-grad);
   color: #fdf4f6;
   font-size: 13px;
   cursor: pointer;
 }
 
 .match-banner button:hover {
-  background: #822548;
+  background: var(--btn-grad-hover);
 }
 
 .match-banner .match-banner-close {
@@ -1651,7 +1638,7 @@ select,
   padding: 10px 24px;
   border: none;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #fdf4f6;
   font-size: 15px;
   cursor: pointer;
@@ -1659,7 +1646,7 @@ select,
 }
 
 .match-overlay-enter:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 .match-overlay-close {
@@ -1749,14 +1736,14 @@ select,
   100% { transform: translateY(0); opacity: 1; }
 }
 
-/* 心动按钮：桃粉渐变 + 悬停心跳；按下原微缩保留 */
-.like-btn {
-  background: linear-gradient(135deg, #9d2f5a, #6b2140);
+/* 心动按钮：深玫竖渐变 + 悬停心跳；--done 是静默粉纱态，不参与 */
+.like-btn:not(.like-btn--done) {
+  background: var(--btn-grad);
   box-shadow: 0 2px 8px rgba(176, 86, 107, 0.28);
 }
 
-.like-btn:hover {
-  background: linear-gradient(135deg, #8a274e, #5a1b35);
+.like-btn:not(.like-btn--done):hover {
+  background: var(--btn-grad-hover);
   animation: wc-heartbeat 0.6s ease-in-out;
 }
 
@@ -1848,15 +1835,15 @@ select,
   animation-delay: 1.5s;
 }
 
-/* 进入私聊主按钮：同款桃粉渐变 + 悬停微浮 */
+/* 进入私聊主按钮：同款深玫竖渐变 + 悬停微浮 */
 .match-overlay-enter {
-  background: linear-gradient(135deg, #9d2f5a, #6b2140);
+  background: var(--btn-grad);
   box-shadow: 0 2px 10px rgba(176, 86, 107, 0.3);
   transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .match-overlay-enter:hover {
-  background: linear-gradient(135deg, #8a274e, #5a1b35);
+  background: var(--btn-grad-hover);
   transform: translateY(-1px);
 }
 
@@ -2160,13 +2147,13 @@ select,
   font-size: 13px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   cursor: pointer;
 }
 
 .inbox-enter:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 /* ── 阶段 19A：五 Tab 大厅 / 星币钱包 / 每日打卡 ───────────────── */
@@ -2322,14 +2309,14 @@ select,
   font-size: 15px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .checkin-btn:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 .checkin-btn:disabled {
@@ -2513,7 +2500,7 @@ select,
   padding: 8px 18px;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   font-size: 14px;
   cursor: pointer;
@@ -2526,7 +2513,7 @@ select,
 }
 
 .feed-composer-submit:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 .feed-note {
@@ -2704,7 +2691,7 @@ select,
   padding: 10px 0;
   border: none;
   border-radius: var(--radius-s);
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   font-size: 14px;
   cursor: pointer;
@@ -2717,7 +2704,7 @@ select,
 }
 
 .greet-sheet-btn:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
 /* 主页「收到的礼物」段 */
@@ -2789,8 +2776,7 @@ select,
   font-size: 13px;
   border: none;
   border-radius: var(--radius-s);
-  /* 固定深玫：深色主题 --accent 是浅玫瑰，压不住白字 */
-  background: #9d2f5a;
+  background: var(--btn-grad);
   color: #f9f7f2;
   cursor: pointer;
 }
@@ -2957,7 +2943,7 @@ select,
   padding: 8px 14px;
   border: none;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--btn-grad);
   color: #f9f7f2;
   font-size: 13px;
   font-weight: 600;
@@ -2966,12 +2952,9 @@ select,
 }
 
 .me-edit-btn:hover {
-  background: var(--accent-strong);
+  background: var(--btn-grad-hover);
 }
 
-:root[data-theme="dark"] .me-edit-btn {
-  color: #171a1f;
-}
 
 .me-avatar-note {
   margin: 10px 0 0;
