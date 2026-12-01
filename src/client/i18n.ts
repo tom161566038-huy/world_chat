@@ -235,6 +235,7 @@ interface Strings {
   inboxEmpty: string
   inboxVisit: string // {name}
   inboxLikedYou: string
+  inboxLikedYouNamed: string // {name}；旧匿名条目仍用 inboxLikedYou
   inboxMatch: string // {name}
   inboxChats: string
   inboxChatWith: string // {name}
@@ -308,7 +309,13 @@ interface Strings {
   meFollowingCount: string // {count}
   meFollowersCount: string // {count}
   meStatStreak: string
+  meStreakMore: string // {days} {reward}
   meStatLikedYou: string
+  meLikedYouHint: string
+  likedYouTitle: string
+  likedYouIntro: string
+  likedYouEmpty: string
+  likedYouLoadFailed: string
   meFeedRow: string
   feedNeedProfile: string
 }
@@ -543,8 +550,14 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "已经关注过 TA 了",
     meFollowingCount: "{count} 正在关注",
     meFollowersCount: "{count} 粉丝",
-    meStatStreak: "连胜天数",
+    meStatStreak: "连续登录天数",
+    meStreakMore: "还需{days}天获得{reward}✦",
     meStatLikedYou: "心动你的人",
+    meLikedYouHint: "点开看是谁心动你",
+    likedYouTitle: "心动你的人",
+    likedYouIntro: "这些人心动了你——心动回去就能配对开聊",
+    likedYouEmpty: "还没有人心动你，去房间里多聊聊吧",
+    likedYouLoadFailed: "心动列表加载失败",
     meFeedRow: "动态",
     feedNeedProfile: "完善个人资料后才能发动态，现在可以先浏览。",
     meBtn: "我的",
@@ -565,6 +578,7 @@ const STRINGS: Record<string, Strings> = {
     inboxEmpty: "还没有通知。有人看你的主页或心动你时会出现在这里。",
     inboxVisit: "{name} 看过你的主页",
     inboxLikedYou: "有人心动了你（匿名）",
+    inboxLikedYouNamed: "{name} 对你心动了",
     inboxMatch: "你和 {name} 相互心动了！",
     inboxChats: "私聊",
     inboxChatWith: "和 {name} 的私聊房",
@@ -798,8 +812,14 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "You already follow them",
     meFollowingCount: "{count} following",
     meFollowersCount: "{count} followers",
-    meStatStreak: "Streak days",
+    meStatStreak: "Login streak",
+    meStreakMore: "{days} more days to earn {reward}✦",
     meStatLikedYou: "Liked you",
+    meLikedYouHint: "Tap to see who liked you",
+    likedYouTitle: "Liked by others",
+    likedYouIntro: "They liked you — like them back to match and start chatting",
+    likedYouEmpty: "No one has liked you yet — go chat in a room",
+    likedYouLoadFailed: "Couldn't load the list",
     meFeedRow: "Moments",
     feedNeedProfile: "Finish your profile to post. You can still browse.",
     meBtn: "Me",
@@ -820,6 +840,7 @@ const STRINGS: Record<string, Strings> = {
     inboxEmpty: "No notifications yet. Profile visits and secret admirers will show up here.",
     inboxVisit: "{name} viewed your profile",
     inboxLikedYou: "Someone has a crush on you (anonymous)",
+    inboxLikedYouNamed: "{name} has a crush on you",
     inboxMatch: "You and {name} liked each other!",
     inboxChats: "Private chats",
     inboxChatWith: "Private room with {name}",
@@ -1054,8 +1075,14 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "すでにフォローしています",
     meFollowingCount: "{count} フォロー中",
     meFollowersCount: "{count} フォロワー",
-    meStatStreak: "連続日数",
+    meStatStreak: "連続ログイン日数",
+    meStreakMore: "あと{days}日で{reward}✦",
     meStatLikedYou: "気になった人",
+    meLikedYouHint: "タップして誰か見る",
+    likedYouTitle: "あなたを好きな人",
+    likedYouIntro: "この人があなたに好意を寄せています。返せばマッチして話せます",
+    likedYouEmpty: "まだ誰もあなたに好意を寄せていません。部屋で話してみましょう",
+    likedYouLoadFailed: "リストを読み込めませんでした",
     meFeedRow: "タイムライン",
     feedNeedProfile: "プロフィールを整えてから投稿できます。閲覧はできます。",
     meBtn: "マイページ",
@@ -1076,6 +1103,7 @@ const STRINGS: Record<string, Strings> = {
     inboxEmpty: "通知はまだありません。プロフィールへの訪問や気持ちがあったらここに表示されます。",
     inboxVisit: "{name} さんがあなたのプロフィールを見ました",
     inboxLikedYou: "誰かがあなたに好意を寄せています（匿名）",
+    inboxLikedYouNamed: "{name} があなたに好意を寄せています",
     inboxMatch: "{name} さんと相互に気持ちが通じました！",
     inboxChats: "チャット",
     inboxChatWith: "{name} さんとのチャットルーム",
@@ -1309,8 +1337,14 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "Ya lo sigues",
     meFollowingCount: "{count} siguiendo",
     meFollowersCount: "{count} seguidores",
-    meStatStreak: "Días de racha",
+    meStatStreak: "Días seguidos conectado",
+    meStreakMore: "{days} días más para {reward}✦",
     meStatLikedYou: "Les gustas",
+    meLikedYouHint: "Toca para ver quién te quiere",
+    likedYouTitle: "Personas interesadas en ti",
+    likedYouIntro: "Se han fijado en ti; devuelve un «me gusta» para hacer match y hablar",
+    likedYouEmpty: "Nadie se ha fijado en ti todavía; habla en alguna sala",
+    likedYouLoadFailed: "No se pudo cargar la lista",
     meFeedRow: "Momentos",
     feedNeedProfile: "Completa tu perfil para publicar. Aún puedes leer.",
     meBtn: "Yo",
@@ -1331,6 +1365,7 @@ const STRINGS: Record<string, Strings> = {
     inboxEmpty: "Aún no hay notificaciones. Las visitas a tu perfil y tus admiradores secretos aparecerán aquí.",
     inboxVisit: "{name} vio tu perfil",
     inboxLikedYou: "Alguien se ha fijado en ti (anónimo)",
+    inboxLikedYouNamed: "{name} se ha fijado en ti",
     inboxMatch: "¡Tú y {name} os gustasteis mutuamente!",
     inboxChats: "Chats privados",
     inboxChatWith: "Sala privada con {name}",
@@ -1564,8 +1599,14 @@ const STRINGS: Record<string, Strings> = {
     errAlreadyFollowing: "Vous vous êtes déjà abonné à cette personne",
     meFollowingCount: "{count} abonnements",
     meFollowersCount: "{count} abonnés",
-    meStatStreak: "Jours de série",
+    meStatStreak: "Jours de connexion",
+    meStreakMore: "encore {days} jours pour {reward}✦",
     meStatLikedYou: "Ont un coup de cœur",
+    meLikedYouHint: "Touchez pour voir qui",
+    likedYouTitle: "Personnes qui vous likent",
+    likedYouIntro: "Elles ont un coup de cœur pour vous — rendez-le pour matcher et discuter",
+    likedYouEmpty: "Personne n'a de coup de cœur pour vous — discutez dans des salons",
+    likedYouLoadFailed: "Impossible de charger la liste",
     meFeedRow: "Moments",
     feedNeedProfile: "Complétez votre profil pour publier. Vous pouvez déjà lire.",
     meBtn: "Moi",
@@ -1586,6 +1627,7 @@ const STRINGS: Record<string, Strings> = {
     inboxEmpty: "Pas encore de notifications. Les visites de profil et vos admirateurs secrets apparaîtront ici.",
     inboxVisit: "{name} a vu votre profil",
     inboxLikedYou: "Quelqu'un a un faible pour vous (anonyme)",
+    inboxLikedYouNamed: "{name} a un coup de cœur pour vous",
     inboxMatch: "Vous et {name} vous êtes plus mutuellement !",
     inboxChats: "Discussions privées",
     inboxChatWith: "Salon privé avec {name}",

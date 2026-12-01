@@ -14,7 +14,14 @@ import { t } from "./i18n"
 /** 打卡成功后「+N ✦」上浮动效的停留时长。 */
 const GAIN_MS = 1600
 
-export default function CheckinCard({ language }: { language: LanguageCode }) {
+export default function CheckinCard({
+  language,
+  onWallet,
+}: {
+  language: LanguageCode
+  /** 打卡成功/刷新后回传服务端钱包态（我的页统计数字同步用）。 */
+  onWallet?: (state: WalletState) => void
+}) {
   const [wallet, setWallet] = useState<WalletState | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -39,6 +46,7 @@ export default function CheckinCard({ language }: { language: LanguageCode }) {
   function applyWallet(state: WalletState) {
     setWallet(state)
     setError(null)
+    onWallet?.(state)
   }
 
   async function claim() {

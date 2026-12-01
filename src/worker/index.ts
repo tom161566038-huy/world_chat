@@ -652,6 +652,13 @@ export default {
         `https://directory/buddies?visitorId=${encodeURIComponent(uuidQuery)}`,
       )
     }
+    // 「心动你的人」实名列表（2026-12-01）：收件箱 liked_you 按发起者去重
+    if (url.pathname === "/api/liked-you" && request.method === "GET") {
+      if (!isValidVisitorId(uuidQuery)) return Response.json({ error: "bad_request" }, { status: 400 })
+      return directoryStub(env).fetch(
+        `https://directory/liked-you?visitorId=${encodeURIComponent(uuidQuery)}`,
+      )
+    }
     if (url.pathname === "/api/rel" && request.method === "GET") {
       const target = url.searchParams.get("target") ?? ""
       if (!isValidVisitorId(uuidQuery) || !isValidVisitorId(target)) {

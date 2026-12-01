@@ -11,6 +11,7 @@ import type {
   GiftRecord,
   GlobalProfile,
   InboxResponse,
+  LikedYouEntry,
   Room,
 } from "../shared/types"
 import type { WalletState } from "../shared/wallet"
@@ -325,6 +326,21 @@ export async function fetchBuddies(visitorId: string): Promise<BuddiesResponse |
     const res = await fetch(`/api/buddies?visitor=${encodeURIComponent(visitorId)}`)
     if (!res.ok) return null
     return (await res.json()) as BuddiesResponse
+  } catch {
+    return null
+  }
+}
+
+/**
+ * GET /api/liked-you：「心动你的人」实名列表（2026-12-01）。
+ * 失败返回 null（UI 提示重试）。
+ */
+export async function fetchLikedYou(visitorId: string): Promise<LikedYouEntry[] | null> {
+  try {
+    const res = await fetch(`/api/liked-you?visitor=${encodeURIComponent(visitorId)}`)
+    if (!res.ok) return null
+    const body = (await res.json()) as { likers?: LikedYouEntry[] }
+    return Array.isArray(body.likers) ? body.likers : null
   } catch {
     return null
   }

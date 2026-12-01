@@ -2818,7 +2818,7 @@ select,
   overflow: hidden;
 }
 
-.me-photo-wall {
+.me-hero {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -2826,29 +2826,23 @@ select,
   overflow: hidden;
 }
 
-.me-photo-wall-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 3px;
-  width: 100%;
-  height: 100%;
-  min-height: 560px;
-  /* 轻虚化：要能看出是照片马赛克，不是糊成色块 */
-  filter: blur(3px) saturate(1.08);
-  transform: scale(1.04);
-}
-
-.me-photo-wall-grid img {
-  width: 100%;
-  height: 130px;
-  object-fit: cover;
+/* 头像虚化底（2026-12-01）：有头像虚化头像，没有虚化默认色块，
+   不再用聊天房间主题墙；模糊半径大，只留一团同色系的氛围 */
+.me-hero-img,
+.me-hero-color {
+  position: absolute;
+  inset: -60px;
   display: block;
+  width: calc(100% + 120px);
+  height: calc(100% + 120px);
+  object-fit: cover;
+  filter: blur(48px) saturate(1.2);
 }
 
-.me-photo-wall-veil {
+.me-hero-veil {
   position: absolute;
   inset: 0;
-  /* 上透下实：顶区认出主题墙，底区保卡片对比 */
+  /* 上透下实：顶区认出头像颜色氛围，底区保卡片对比 */
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--bg) 28%, transparent) 0%,
@@ -2915,14 +2909,6 @@ select,
   gap: 12px;
 }
 
-.me-avatar-wrap {
-  flex: none;
-}
-
-.me-avatar-wrap .avatar-btn {
-  border-radius: 50%;
-}
-
 .me-profile-info {
   flex: 1;
   min-width: 0;
@@ -2962,13 +2948,6 @@ select,
   background: var(--btn-grad-hover);
 }
 
-
-.me-avatar-note {
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--accent);
-}
-
 .me-stats-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2993,6 +2972,91 @@ select,
 .me-stat-label {
   font-size: 12px;
   color: var(--ink-muted);
+}
+
+/* 统计卡可点（2026-12-01）：连续登录天数开打卡弹层、心动你开实名列表 */
+.me-stat--btn {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.me-stat--btn:hover {
+  border-color: var(--accent-soft-deep);
+}
+
+.me-stat-sub {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+/* 打卡弹层（连续登录天数卡点开）：装 CheckinCard，卡片自带样式 */
+.me-checkin-panel {
+  width: min(400px, calc(100vw - 32px));
+  max-height: min(80vh, 640px);
+  overflow-y: auto;
+}
+
+/* 「心动你的人」面板：顶栏左返回右占位、标题居中，下方简介 + 统一用户列表 */
+.me-list-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(80vh, 640px);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--bg-elevated);
+}
+
+.me-list-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.me-list-top h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.me-list-back {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--ink-secondary);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.me-list-back:hover {
+  color: var(--accent);
+  border-color: var(--accent-soft-deep);
+}
+
+.me-list-spacer {
+  flex: none;
+  width: 32px;
+}
+
+.me-list-intro {
+  margin: 8px 0 12px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+.me-list-body {
+  overflow-y: auto;
 }
 
 .me-feed-row {
@@ -3049,8 +3113,8 @@ select,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .me-photo-wall-grid {
-    filter: blur(12px);
-    transform: none;
+  .me-hero-img,
+  .me-hero-color {
+    filter: blur(64px);
   }
 }

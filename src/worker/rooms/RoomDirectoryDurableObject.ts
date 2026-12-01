@@ -29,6 +29,8 @@ import type {
   GreetRecord,
   InboxEntry,
   InboxResponse,
+  LikedYouEntry,
+  LikedYouResponse,
   MatchConversation,
   Room,
 } from "../../shared/types"
@@ -304,6 +306,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (request.method === "POST" && url.pathname === "/notify") return this.notify(request)
     if (request.method === "GET" && url.pathname === "/inbox") {
       return this.inbox(url.searchParams.get("visitorId") ?? "")
+    }
+    // 「心动你的人」实名列表（2026-12-01）：收件箱 liked_you 按发起者去重
+    if (request.method === "GET" && url.pathname === "/liked-you") {
+      return this.likedYou(url.searchParams.get("visitorId") ?? "")
     }
     if (request.method === "POST" && url.pathname === "/inbox-read") {
       return this.markInboxRead(request)
@@ -935,9 +941,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
       id,
       kind,
       at: now,
-      // 匿名心动只存「有人」，不带任何发起者信息（D7：也不存头像 dataURL）
-      name: kind === "liked_you" ? "" : this.cleanField(entry.name, 20) ?? "",
-      ...(kind !== "liked_you" && typeof entry.countryCode === "string" && /^[A-Za-z]{2}$/.test(entry.countryCode)
+      // 发起者名字/国旗快照（2026-12-01 起 liked_you 也实名——产品负责人
+      // 推翻匿名承诺；历史匿名条目 name 为空串，心动列表按 fromId 过滤）
+      name: this.cleanField(entry.name, 20) ?? "",
+      ...(typeof entry.countryCode === "string" && /^[A-Za-z]{2}$/.test(entry.countryCode)
         ? { countryCode: entry.countryCode.toUpperCase() }
         : {}),
       ...(kind === "match" && typeof entry.matchSlug === "string" && /^[a-z0-9]{1,64}$/.test(entry.matchSlug)
@@ -948,8 +955,8 @@ export class RoomDirectoryDurableObject implements DurableObject {
       ...(kind === "gift" && typeof entry.amount === "number" && GIFT_AMOUNTS.includes(entry.amount)
         ? { amount: entry.amount }
         : {}),
-      // 礼物/打招呼带发起者 visitorId（点开对方主页用），必须是合法 UUID
-      ...((kind === "gift" || kind === "greet") &&
+      // 礼物/打招呼/心动带发起者 visitorId（点开对方主页用），必须是合法 UUID
+      ...((kind === "gift" || kind === "greet" || kind === "liked_you") &&
       typeof entry.fromId === "string" &&
       isValidVisitorId(entry.fromId)
         ? { fromId: entry.fromId }
@@ -1031,6 +1038,34 @@ export class RoomDirectoryDurableObject implements DurableObject {
       })
     }
     const response: InboxResponse = { entries: [...entries.values()], unread, conversations }
+    return json(response)
+  }
+
+  /**
+   * GET /liked-you：「心动你的人」实名列表（2026-12-01）。从收件箱
+   * liked_you 条目按发起者去重（同一人多条只留最新一条），新的在前。
+   * 历史匿名条目没有 fromId，不出现；名字快照为空时给占位名。
+   */
+  private async likedYou(visitorId: string): Promise<Response> {
+    if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
+    const entries = await this.state.storage.list<InboxEntry>({
+      prefix: `${NOTIF_PREFIX}${visitorId}:`,
+      reverse: true,
+      limit: MAX_NOTIFS,
+    })
+    const seen = new Set<string>()
+    const likers: LikedYouEntry[] = []
+    for (const entry of entries.values()) {
+      if (entry.kind !== "liked_you" || !entry.fromId || seen.has(entry.fromId)) continue
+      seen.add(entry.fromId)
+      likers.push({
+        userId: entry.fromId,
+        name: entry.name || "?",
+        ...(entry.countryCode ? { countryCode: entry.countryCode } : {}),
+        at: entry.at,
+      })
+    }
+    const response: LikedYouResponse = { likers }
     return json(response)
   }
 

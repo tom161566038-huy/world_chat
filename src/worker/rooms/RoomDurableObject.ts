@@ -755,12 +755,18 @@ export class RoomDurableObject implements DurableObject {
           `${LIKE_PREFIX}${targetId}:${session.userId}`,
         )
         if (reverse === undefined) {
-          // 单向心动（审阅修订）：给对方发一条匿名的「有人心动了你」——
-          // 只说有人、不说是谁。重复心动在上方 alreadyLiked 分支早退，
-          // 不会反复打扰。阶段 18 起，同一匿名事件同时落全局收件箱
-          // （在线实时提示照旧；不在线也能上线后在收件箱看到一次）。
+          // 单向心动：给对方发一条「心动了你」提示。2026-12-01 起收件箱
+          // 条目实名（产品负责人推翻阶段 17/18 的匿名承诺：名字/国旗/id
+          // 快照落「心动你的人」列表，先免费全公开）；在线实时提示仍是
+          // 不带名字的「有人心动了你」。重复心动在上方 alreadyLiked
+          // 分支早退，不会反复打扰。
           this.notifyUser(targetId, { type: "liked_you" })
-          this.notifyDirectoryInbox(targetId, { kind: "liked_you" })
+          this.notifyDirectoryInbox(targetId, {
+            kind: "liked_you",
+            fromId: session.userId,
+            name: session.profile?.displayName ?? "",
+            ...(session.profile?.countryCode ? { countryCode: session.profile.countryCode } : {}),
+          })
           this.sendTo(socket, { type: "liked", targetId, mutual: false })
           return
         }
@@ -1459,17 +1465,19 @@ export class RoomDurableObject implements DurableObject {
   }
 
   /**
-   * 全局收件箱挂钩（阶段 18）：把真实事件（主页访客 / 匿名心动 / 配对）
+   * 全局收件箱挂钩（阶段 18）：把真实事件（主页访客 / 心动 / 配对）
    * 落到目录 DO 的滚动收件箱——对方不在线也能上线后在收件箱看到。
    * 这是有意推翻阶段 17「单向心动不留存」的决定：当时不留存是因为房间
-   * 事件没有离线通道；现在有了全局收件箱（匿名、50 条滚动、只存名字
-   * 不存头像），留存反而让「有人心动了你」不再错过，且不泄露身份。
+   * 事件没有离线通道；现在有了全局收件箱（50 条滚动、只存名字不存头像），
+   * 留存反而让「有人心动了你」不再错过。2026-12-01 起 liked_you 实名
+   * （fromId/name/countryCode 快照），产品负责人推翻匿名承诺。
    * fire-and-forget（仿 notifyOccupancy），失败只打日志，绝不影响主路径。
    */
   private notifyDirectoryInbox(
     targetId: string,
     entry: {
       kind: "visit" | "liked_you" | "match"
+      fromId?: string
       name?: string
       countryCode?: string
       matchSlug?: string

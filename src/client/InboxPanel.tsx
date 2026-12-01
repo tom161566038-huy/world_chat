@@ -43,7 +43,12 @@ function entryIcon(kind: InboxEntry["kind"]): string {
 
 function entryText(language: LanguageCode, entry: InboxEntry): string {
   if (entry.kind === "visit") return t(language, "inboxVisit", { name: entry.name })
-  if (entry.kind === "liked_you") return t(language, "inboxLikedYou")
+  // 2026-12-01 起心动实名；历史匿名条目（无名字）仍走旧文案
+  if (entry.kind === "liked_you") {
+    return entry.name
+      ? t(language, "inboxLikedYouNamed", { name: entry.name })
+      : t(language, "inboxLikedYou")
+  }
   if (entry.kind === "gift") {
     return t(language, "inboxGift", { name: entry.name, count: String(entry.amount ?? 0) })
   }

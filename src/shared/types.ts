@@ -92,16 +92,18 @@ export interface GlobalPhoto {
 }
 
 /**
- * 全局收件箱条目（阶段 18）：真实事件（主页访客 / 匿名心动 / 配对）落
+ * 全局收件箱条目（阶段 18）：真实事件（主页访客 / 心动 / 配对）落
  * 目录 DO，滚动保留最近 50 条。只存名字与国旗快照，不存头像 dataURL
  * （收件箱头像一律用 seed 色块渲染）。
+ * 修订（2026-12-01）：liked_you 不再匿名——存发起者 id/名字/国旗快照，
+ * 「我的」页心动列表实名展示（产品负责人拍板，先免费全公开）。
  */
 export interface InboxEntry {
   /** 键后缀（时间戳:uuid），列表渲染 key 用。 */
   id: string
   kind: "visit" | "liked_you" | "match" | "gift" | "greet"
   at: number
-  /** 发起者显示名快照；liked_you 匿名通知存空串。 */
+  /** 发起者显示名快照；历史匿名 liked_you 条目存空串。 */
   name: string
   countryCode?: string
   /** kind = match 时的 2 人私聊限时房（24 小时，到期销毁）。 */
@@ -109,7 +111,7 @@ export interface InboxEntry {
   matchWithName?: string
   /** kind = gift：礼物星币数（5/20/100）。 */
   amount?: number
-  /** kind = gift/greet：发起者 visitorId（点开对方主页用）。 */
+  /** kind = gift/greet/liked_you：发起者 visitorId（点开对方主页用）。 */
   fromId?: string
   /** kind = greet：打招呼记录 id（回应时定位 greet 键）。 */
   greetId?: string
@@ -143,6 +145,17 @@ export interface FollowEntry {
 export interface BuddiesResponse {
   following: FollowEntry[]
   fans: FollowEntry[]
+}
+
+/**
+ * 「心动你的人」列表条目（2026-12-01）：从收件箱 liked_you 条目按发起者
+ * 去重（同一人多条取最新），形状与 FollowEntry 对齐——列表 UI 两边共用。
+ */
+export type LikedYouEntry = FollowEntry
+
+/** GET /api/liked-you 的响应：新的在前，最多 50 人。 */
+export interface LikedYouResponse {
+  likers: LikedYouEntry[]
 }
 
 /**
