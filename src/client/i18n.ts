@@ -99,6 +99,7 @@ interface Strings {
   emptyRoom: string
   inputPlaceholder: string
   mentionEmpty: string
+  membersEmpty: string
   sendBtn: string
   showOriginal: string
   hideOriginal: string
@@ -472,6 +473,7 @@ const STRINGS: Record<string, Strings> = {
     emptyRoom: "还没有消息，打个招呼吧~",
     inputPlaceholder: "输入消息…",
     mentionEmpty: "房间里没有匹配的人",
+    membersEmpty: "房间里目前只有你一个人",
     sendBtn: "发送",
     showOriginal: "查看原文",
     hideOriginal: "收起原文",
@@ -821,6 +823,7 @@ const STRINGS: Record<string, Strings> = {
     emptyRoom: "No messages yet — say hi!",
     inputPlaceholder: "Type a message…",
     mentionEmpty: "No one in the room matches",
+    membersEmpty: "You're the only one in the room right now",
     sendBtn: "Send",
     showOriginal: "Show original",
     hideOriginal: "Hide original",
@@ -1171,6 +1174,7 @@ const STRINGS: Record<string, Strings> = {
     emptyRoom: "まだメッセージがありません。挨拶してみましょう！",
     inputPlaceholder: "メッセージを入力…",
     mentionEmpty: "一致するメンバーがいません",
+    membersEmpty: "今はあなただけが部屋にいます",
     sendBtn: "送信",
     showOriginal: "原文を見る",
     hideOriginal: "原文を閉じる",
@@ -1520,6 +1524,7 @@ const STRINGS: Record<string, Strings> = {
     emptyRoom: "Aún no hay mensajes. ¡Saluda!",
     inputPlaceholder: "Escribe un mensaje…",
     mentionEmpty: "Nadie en la sala coincide",
+    membersEmpty: "Ahora mismo eres el único en la sala",
     sendBtn: "Enviar",
     showOriginal: "Ver original",
     hideOriginal: "Ocultar original",
@@ -1869,6 +1874,7 @@ const STRINGS: Record<string, Strings> = {
     emptyRoom: "Pas encore de messages — dites bonjour !",
     inputPlaceholder: "Écrivez un message…",
     mentionEmpty: "Personne ne correspond dans le salon",
+    membersEmpty: "Tu es la seule personne dans le salon pour l'instant",
     sendBtn: "Envoyer",
     showOriginal: "Voir l'original",
     hideOriginal: "Masquer l'original",

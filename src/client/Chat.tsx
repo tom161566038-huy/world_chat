@@ -17,7 +17,7 @@ import type {
   RoomMemberProfile,
 } from "../shared/types"
 import Avatar from "./Avatar"
-import { ADMIN_ID_PREFIX } from "../shared/roomAdmins"
+import { ADMIN_ID_PREFIX, OFFICIAL_ROOM_ADMIN } from "../shared/roomAdmins"
 import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import InboxPanel from "./InboxPanel"
 import ProfileHome from "./ProfileHome"
@@ -305,6 +305,8 @@ export default function Chat({
   const lastMentionRef = useRef<string | null>(null)
   /** @ 选人弹层（2026-12-02）：正文敲 @ 弹出在房成员列表，点选插入 @名字。 */
   const [mentionOpen, setMentionOpen] = useState(false)
+  /** 「共 N 人」点开的在房成员列表弹层（2026-12-02）。 */
+  const [membersOpen, setMembersOpen] = useState(false)
   /** 打开的用户主页对应的 userId（应用内视图状态，不新增路由）；null = 关着。 */
   const [homeUserId, setHomeUserId] = useState<string | null>(null)
   /** 最近一次上报给服务端的档案（JSON）：避免 join 后重复发 profile_update。 */
@@ -687,29 +689,46 @@ export default function Chat({
     setMentionOpen(false)
   }
 
+  // ── 在房成员列表（2026-12-02）────────────────────────────────
+  // 官方 AI 管理员没有 WS 会话、不在 members 广播里——这里用人设补一个
+  // 伪成员（排最前，@她必答所以最常用）；其余来自 members 实时档案。
+  const adminPersona = OFFICIAL_ROOM_ADMIN.get(room.slug)
+  const occupants = useMemo(() => {
+    const list = Object.values(members).filter((m) => m.userId !== myUserId)
+    if (adminPersona && !members[adminPersona.userId]) {
+      list.unshift({
+        userId: adminPersona.userId,
+        displayName: adminPersona.name,
+        isAi: true,
+      })
+    }
+    return list
+  }, [members, myUserId, adminPersona])
+
   // ── @ 选人弹层（2026-12-02）─────────────────────────────────
   // 正文敲 @ 弹出在房成员列表（自己除外）；@ 后继续打字按名字过滤。
   const mentionCandidates = useMemo(() => {
     const at = draft.lastIndexOf("@")
     const query = at >= 0 ? draft.slice(at + 1).trim().toLowerCase() : ""
-    return Object.values(members).filter(
-      (m) =>
-        m.userId !== myUserId &&
-        (query === "" || m.displayName.toLowerCase().includes(query)),
+    return occupants.filter(
+      (m) => query === "" || m.displayName.toLowerCase().includes(query),
     )
-  }, [members, draft, myUserId])
+  }, [occupants, draft])
 
-  // 点输入框/弹层以外的空白处收起 @ 弹层
+  // 点输入框/弹层/顶栏成员列表以外的空白处收起弹层
   useEffect(() => {
-    if (!mentionOpen) return
+    if (!mentionOpen && !membersOpen) return
     function onDown(e: PointerEvent): void {
       const el = e.target as Element | null
-      if (el?.closest(".composer")) return
+      if (el?.closest(".composer") || el?.closest(".occ-badge") || el?.closest(".members-pop")) {
+        return
+      }
       setMentionOpen(false)
+      setMembersOpen(false)
     }
     document.addEventListener("pointerdown", onDown)
     return () => document.removeEventListener("pointerdown", onDown)
-  }, [mentionOpen])
+  }, [mentionOpen, membersOpen])
 
   /** 送礼可选对象：同房真人 + 本房官方 AI 管理员（房里没真人也能送管理员）。 */
   function giftTargetOf(userId: string | null): string | null {
@@ -882,13 +901,41 @@ export default function Chat({
         <span className="chat-title">
           {roomTitle}
           {occupantCount !== null && (
-            <span className="occ-badge">
+            <button
+              type="button"
+              className="occ-badge"
+              onClick={() => setMembersOpen((v) => !v)}
+            >
               {t(language, "occupants", { count: String(occupantCount) })}
-            </span>
+            </button>
           )}
           {/* 计时房间（自建房）剩余时间：到点自动关闭，房里的人心里有数 */}
           {remainingLabel && <span className="closes-chip">{remainingLabel}</span>}
         </span>
+        {/* 在房成员弹层（2026-12-02）：点「共 N 人」展开，点人进 TA 的主页 */}
+        {membersOpen && (
+          <div className="members-pop">
+            {occupants.length === 0 ? (
+              <p className="mention-empty">{t(language, "membersEmpty")}</p>
+            ) : (
+              occupants.map((m) => (
+                <button
+                  key={m.userId}
+                  type="button"
+                  className="mention-row"
+                  onClick={() => {
+                    setMembersOpen(false)
+                    openHome(m.userId)
+                  }}
+                >
+                  <Avatar avatar={m.avatar} seed={m.userId} label={m.displayName} size={24} />
+                  <span className="mention-name">{m.displayName}</span>
+                  {m.isAi ? <span className="ai-badge">AI</span> : null}
+                </button>
+              ))
+            )}
+          </div>
+        )}
         <span className="header-right">
           {/* 语言切换统一收口在首页右上角（2026-12-02），房间内不再重复 */}
           {/* 全局收件箱铃铛（2026-12-01 改纯入口）：点击进全屏消息页 */}

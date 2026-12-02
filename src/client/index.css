@@ -1253,6 +1253,35 @@ h1 {
   color: var(--ink-secondary);
 }
 
+/* 在房成员弹层（2026-12-02）：点顶栏「共 N 人」展开，点人进 TA 的主页 */
+.chat-header {
+  position: relative;
+}
+
+.occ-badge {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.members-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 12px;
+  min-width: 180px;
+  max-width: 260px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  box-shadow: 0 6px 24px rgba(28, 25, 21, 0.14);
+  z-index: 30;
+}
+
 .composer input {
   flex: 1;
   /* 允许被按钮挤压缩窄（2026-12-02）：min-width:0 是 flex 子项可收缩前提，
