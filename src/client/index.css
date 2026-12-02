@@ -5275,10 +5275,10 @@ select {
 }
 
 /* ── 阶段 27：PC 响应式适配（2026-12-03 真实用户反馈；二版参考
-   kayoujia.net 桌面骨架）─────────────────────────────────────────
-   手机样式不动；≥900px 底部 TabBar 变 232px 全高深色左侧栏（品牌名 +
-   横排导航项，白 12% 选中底），内容左侧对齐收窄；≥1200px 房间页右侧
-   再挂常驻在房成员列表。 */
+   kayoujia.net 桌面骨架，只取布局不取配色）────────────────────────
+   手机样式不动；≥900px 底部 TabBar 变 232px 全高左侧栏（品牌名 +
+   横排导航项，浅色底 + 玫瑰粉紫选中），内容左侧对齐收窄；≥1200px
+   房间页右侧再挂常驻在房成员列表。 */
 
 /* PC 常驻成员侧栏：默认隐藏（手机/中屏没有），宽屏才放开 */
 .chat-side {
@@ -5291,7 +5291,8 @@ select {
 }
 
 @media (min-width: 900px) {
-  /* 底栏 → 左侧全高深色导航栏（kayoujia 骨架：navy 底 + 奶白字） */
+  /* 底栏 → 左侧全高导航栏（kayoujia 布局骨架：顶到底 + 品牌位 + 行式
+     导航项；配色仍是 WorldChat 自己的浅色 + 玫瑰粉紫，不抄参考站冷色） */
   .tabbar {
     top: 0;
     bottom: auto;
@@ -5300,7 +5301,8 @@ select {
     width: 232px;
     padding: 22px 14px 18px;
     border-top: none;
-    background: #221e29; /* 页面主色 ink(#1e1b22) 微紫调同族 */
+    border-right: 1px solid var(--line);
+    background: var(--bg-elevated);
     gap: 2px;
     overflow-y: auto;
   }
@@ -5312,7 +5314,7 @@ select {
     font-size: 20px;
     font-weight: 600;
     letter-spacing: 0.14em;
-    color: #fdf9f0;
+    color: var(--ink);
     white-space: nowrap;
   }
 
@@ -5325,13 +5327,13 @@ select {
     border-radius: 10px;
     font-size: 14.5px;
     text-align: left;
-    color: rgba(253, 249, 240, 0.78);
+    color: var(--ink-muted);
     transform: none;
   }
 
   .tabbar-btn:hover {
-    background: rgba(253, 249, 240, 0.07);
-    color: #fdf9f0;
+    background: var(--bg);
+    color: var(--ink);
   }
 
   .tabbar-btn .tabbar-ic svg {
@@ -5346,8 +5348,8 @@ select {
   }
 
   .tabbar-btn--active {
-    background: rgba(253, 249, 240, 0.12);
-    color: #fdf9f0;
+    background: var(--accent-soft);
+    color: var(--accent);
     font-weight: 600;
   }
 
