@@ -16,6 +16,11 @@ interface BuddiesPageProps {
   profile: Profile
   /** 点行开对方主页（App 层的 overlay，displayName 用列表快照兜底）。 */
   onOpenProfile: (member: { userId: string; displayName: string; countryCode?: string }) => void
+  /**
+   * 面板模式（2026-12-02）：我的页「关注/粉丝」点开时内嵌进弹层——
+   * 不渲染自带页面壳（main + 大标题），由调用方的面板顶栏提供标题。
+   */
+  inPanel?: boolean
 }
 
 function timeLabel(language: LanguageCode, at: number): string {
@@ -79,7 +84,7 @@ function BuddyRow({
   )
 }
 
-export default function BuddiesPage({ profile, onOpenProfile }: BuddiesPageProps) {
+export default function BuddiesPage({ profile, onOpenProfile, inPanel = false }: BuddiesPageProps) {
   const lang: LanguageCode = profile.language
   /** null = 还没拉到（含失败），拉到后一定有数组（可能为空）。 */
   const [data, setData] = useState<{ following: FollowEntry[]; fans: FollowEntry[] } | null>(null)
@@ -96,11 +101,8 @@ export default function BuddiesPage({ profile, onOpenProfile }: BuddiesPageProps
     void load()
   }, [load])
 
-  return (
-    <main className="setup">
-      <div className="page-top page-top--center">
-        <h1>{t(lang, "tabBuddies")}</h1>
-      </div>
+  const lists = (
+    <>
       {loadFailed && (
         <p className="load-error">
           {t(lang, "buddiesLoadFailed")}{" "}
@@ -147,6 +149,17 @@ export default function BuddiesPage({ profile, onOpenProfile }: BuddiesPageProps
           ))
         )}
       </section>
+    </>
+  )
+
+  if (inPanel) return lists
+
+  return (
+    <main className="setup">
+      <div className="page-top page-top--center">
+        <h1>{t(lang, "tabBuddies")}</h1>
+      </div>
+      {lists}
     </main>
   )
 }

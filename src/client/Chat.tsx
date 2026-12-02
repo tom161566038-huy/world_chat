@@ -486,9 +486,11 @@ export default function Chat({
       } else if (event.type === "profile_visits") {
         setVisitors(event.visits)
       } else if (event.type === "liked") {
-        // 心动回执：配对弹层走 match 事件，这里只兜底配对房创建失败的提示
+        // 心动回执：配对弹层走 match 事件，这里兜底重复心动与建房失败的提示
         if (event.mutual && event.roomFailed) {
           setServerError(t(language, "matchRoomFailed"))
+        } else if (event.alreadyLiked && !event.mutual) {
+          setServerError(t(language, "crushDupNote"))
         }
       } else if (event.type === "liked_you") {
         // 有人心动了你（匿名）：实时轻提示，不给名字，相互心动才公开身份
@@ -1089,6 +1091,13 @@ export default function Chat({
           language={language}
           isSelf={homeUserId === myUserId}
           visits={homeUserId === myUserId ? visitors : null}
+          onCrush={(userId) => {
+            // 心动（2026-12-02）：房间语境限定——只对同房真人发 WS like；
+            // 单向/重复回执走 liked 事件，相互心动的配对弹层走 match 事件。
+            const target = members[userId]
+            if (!target || target.isAi || userId === myUserId) return
+            socketRef.current?.send(JSON.stringify({ type: "like", targetId: userId } satisfies ClientEvent))
+          }}
           onBack={() => setHomeUserId(null)}
           onEditProfile={() => {
             // 打开已有设置面板前先收起主页，保存后仍在房间里

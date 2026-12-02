@@ -19,6 +19,7 @@ import {
   getVisitorId,
 } from "./api"
 import Avatar from "./Avatar"
+import BuddiesPage from "./BuddiesPage"
 import CheckinCard from "./CheckinCard"
 import InboxPanel from "./InboxPanel"
 import LikedYouPanel from "./LikedYouPanel"
@@ -55,6 +56,8 @@ export default function MePage({
   const [checkinOpen, setCheckinOpen] = useState(false)
   /** 心动你的人列表（心动卡片点开）。 */
   const [likedOpen, setLikedOpen] = useState(false)
+  /** 关注/粉丝列表（2026-12-02：我的页社会计数点开，BuddiesPage 面板模式）。 */
+  const [buddiesOpen, setBuddiesOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -141,9 +144,14 @@ export default function MePage({
                 {name}
                 {flag ? <span className="flag"> {flag}</span> : null}
               </div>
+              {/* 关注/粉丝计数可点（2026-12-02）：打开关注/粉丝列表面板 */}
               <div className="me-social">
-                <span>{t(lang, "meFollowingCount", { count: String(following) })}</span>
-                <span>{t(lang, "meFollowersCount", { count: String(followers) })}</span>
+                <button type="button" className="me-social-btn" onClick={() => setBuddiesOpen(true)}>
+                  {t(lang, "meFollowingCount", { count: String(following) })}
+                </button>
+                <button type="button" className="me-social-btn" onClick={() => setBuddiesOpen(true)}>
+                  {t(lang, "meFollowersCount", { count: String(followers) })}
+                </button>
               </div>
             </div>
             <button type="button" className="me-edit-btn" onClick={onOpenSettings}>
@@ -212,6 +220,34 @@ export default function MePage({
           onBack={() => setLikedOpen(false)}
           onOpenProfile={onOpenProfile}
         />
+      )}
+
+      {/* 关注/粉丝列表（2026-12-02）：与心动面板同规格的弹层 */}
+      {buddiesOpen && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setBuddiesOpen(false)
+          }}
+        >
+          <div className="me-list-panel" role="dialog" aria-label={t(lang, "tabBuddies")}>
+            <div className="panel-top">
+              <button
+                type="button"
+                className="panel-close"
+                onClick={() => setBuddiesOpen(false)}
+                aria-label={t(lang, "closeBtn")}
+              >
+                ×
+              </button>
+              <h2>{t(lang, "tabBuddies")}</h2>
+              <span className="panel-spacer" aria-hidden="true" />
+            </div>
+            <div className="me-list-body">
+              <BuddiesPage profile={profile} onOpenProfile={onOpenProfile} inPanel />
+            </div>
+          </div>
+        </div>
       )}
     </main>
   )

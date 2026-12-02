@@ -225,6 +225,9 @@ interface Strings {
   // 缘分与人气（阶段 17）：心动、配对、主页访客、深色主题
   likeBtn: string
   likeDone: string
+  crushHint: string
+  crushSentNote: string
+  crushDupNote: string
   matchTitle: string
   matchBody: string // {name}
   enterMatchRoom: string
@@ -583,6 +586,9 @@ const STRINGS: Record<string, Strings> = {
     editProfile: "编辑资料",
     likeBtn: "心动",
     likeDone: "已心动",
+    crushHint: "心动＝悄悄喜欢 TA：TA 会收到提示，并实名进 TA 的「心动你的人」列表；如果 TA 也心动你，会自动配对开一个只有你们两人的 24 小时私聊房。",
+    crushSentNote: "心动已送达",
+    crushDupNote: "已经心动过 TA 啦",
     matchTitle: "相互心动了！",
     matchBody: "你和{name}心动了彼此。开一个只有你们两个人的私密房间，聊 24 小时，到期自动销毁。",
     enterMatchRoom: "进入私聊",
@@ -928,6 +934,9 @@ const STRINGS: Record<string, Strings> = {
     editProfile: "Edit profile",
     likeBtn: "Crush",
     likeDone: "Crushed",
+    crushHint: "A crush tells them you like them: they get a nudge and your name lands in their \"liked by\" list. If they crush you back, you match instantly and a private room just for you two opens for 24 hours.",
+    crushSentNote: "Crush sent",
+    crushDupNote: "You already crushed on them",
     matchTitle: "It's mutual!",
     matchBody: "You and {name} liked each other. A private room just for the two of you is open for 24 hours — then it's deleted automatically.",
     enterMatchRoom: "Open private chat",
@@ -1274,6 +1283,9 @@ const STRINGS: Record<string, Strings> = {
     editProfile: "プロフィールを編集",
     likeBtn: "気になる",
     likeDone: "済み",
+    crushHint: "「気になる」を送ると、相手に通知が届き、あなたの名前が相手のリストに記録されます。相手も返せば自動でマッチし、二人だけの 24 時間のプライベートルームが開きます。",
+    crushSentNote: "送信しました",
+    crushDupNote: "すでに「気になる」済みです",
     matchTitle: "お互い様です！",
     matchBody: "{name}さんと相思相愛になりました。二人だけのプライベートルームを開きましょう。24 時間後に自動的に消えます。",
     enterMatchRoom: "プライベートチャットへ",
@@ -1619,6 +1631,9 @@ const STRINGS: Record<string, Strings> = {
     editProfile: "Editar perfil",
     likeBtn: "Me gusta",
     likeDone: "Enviado",
+    crushHint: "Un «me gusta» le dice que te interesa: recibirá un aviso y tu nombre entrará en su lista. Si también le gustas, hacéis match y se abre una sala privada solo para vosotros durante 24 horas.",
+    crushSentNote: "«Me gusta» enviado",
+    crushDupNote: "Ya le has enviado «me gusta»",
     matchTitle: "¡Es mutuo!",
     matchBody: "Tú y {name} os habéis enviado un «me gusta». Abrimos un sala privada solo para los dos, con chat durante 24 horas; se destruye automáticamente al caducar.",
     enterMatchRoom: "Abrir chat privado",
@@ -1964,6 +1979,9 @@ const STRINGS: Record<string, Strings> = {
     editProfile: "Modifier le profil",
     likeBtn: "Coup de cœur",
     likeDone: "Envoyé",
+    crushHint: "Un coup de cœur lui dit que tu l'apprécies : il reçoit une alerte et ton nom rejoint sa liste. S'il envoie un coup de cœur à son tour, vous matchez et un salon privé s'ouvre pour vous deux pendant 24 heures.",
+    crushSentNote: "Coup de cœur envoyé",
+    crushDupNote: "Tu as déjà un coup de cœur pour cette personne",
     matchTitle: "C'est réciproque !",
     matchBody: "{name} et vous vous avez un coup de cœur mutuel. Un salon privé rien que pour vous deux s'ouvre, disponible 24 heures, puis détruit automatiquement.",
     enterMatchRoom: "Ouvrir la discussion privée",
@@ -2217,11 +2235,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "主页访客与心动", p: [
         "成员打开你的资料卡时会留下一条真实的访客记录（同一人在 10 分钟内只记一次，每个房间最多保留最近 50 条）。名单免费完整展示，我们不会编造或夸大访客。",
-        "你点「心动」后，对方只会收到一条匿名的「有人对你心动了」提示，不显示你是谁；只有当对方也心动你（相互心动）时，双方身份才互相公开，并自动开一个只有你们两个人的私密房间。该房间不公开列出，24 小时到期后消息等全部内容自动销毁。心动与访客记录随房间关闭一并删除。",
+        "你点「心动」后，对方会收到一条「有人对你心动了」的实时提示，你的名字与国旗会实名进入对方的「心动你的人」列表（仅对方可见）；只有当对方也心动你（相互心动）时，双方身份才互相公开，并自动开一个只有你们两个人的私密房间。该房间不公开列出，24 小时到期后消息等全部内容自动销毁。心动与访客记录随房间关闭一并删除。",
       ] },
       { h: "全局资料、照片与通知", p: [
         "你在「设置」里保存资料时，会同步一份全局档案（昵称、国家/地区、头像、简介、技能、照片墙等）到服务器存储，用于在任何设备上展示同样的个人主页。上传的头像与照片会先经 AI 自动审核（当前为 Cloudflare Workers AI 的免费模型），被判定违规的图片不会保存、只保留审核结论；你手动选择的国家/地区会优先于自动探测结果。",
-        "跨房间的通知记录（谁看过你的主页、匿名心动、配对成功）保存在服务器，最多保留最近 50 条；每条只含名字与国旗快照，不存任何头像图片。他人可以在你的主页查看你的公开数字（星币余额、粉丝数、收到的招呼与礼物数量）。",
+        "跨房间的通知记录（谁看过你的主页、谁心动了你、配对成功）保存在服务器，最多保留最近 50 条；每条只含名字与国旗快照，不存任何头像图片。他人可以在你的主页查看你的公开数字（星币余额、粉丝数、收到的招呼与礼物数量）。",
         "使用「换个身份」时，你的全局档案、照片墙、通知记录与私聊房间索引会立即从服务器删除。",
       ] },
       { h: "我们不做的事", p: [
@@ -2248,11 +2266,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Profile visits and crushes", p: [
         "When a member opens your profile card, a genuine visit record is kept (the same person is counted once per 10 minutes, and each room keeps at most the latest 50 entries). The list is shown in full and for free — visits are never fabricated or inflated.",
-        "When you press \"Crush\", the other person only receives an anonymous \"someone has a crush on you\" nudge — never your identity. Only if they crush you back (a mutual match) are both identities revealed, and a private room just for the two of you opens automatically. It is not publicly listed, and after 24 hours all of its content — messages included — is automatically destroyed. Crush and visit records are deleted along with the room when it closes.",
+        "When you press \"Crush\", the other person receives a \"someone has a crush on you\" nudge, and your name and flag are recorded (only for them) in their liked-by list. Only if they crush you back (a mutual match) are both identities revealed, and a private room just for the two of you opens automatically. It is not publicly listed, and after 24 hours all of its content — messages included — is automatically destroyed. Crush and visit records are deleted along with the room when it closes.",
       ] },
       { h: "Global profile, photos and notifications", p: [
         "When you save Settings, a global profile (nickname, country/region, avatar, bio, skills, photo wall, etc.) is synced to server storage so your profile page looks the same everywhere. Uploaded avatars and photos go through automatic AI review first (currently Cloudflare Workers AI free models); images judged inappropriate are never stored — only the review verdict is kept. A country/region you pick manually overrides automatic detection.",
-        "Cross-room notification records (profile visits, anonymous crushes, matches) are kept in server storage, at most the latest 50; each entry holds only a name and flag snapshot — never any avatar image. Others can see your public numbers on your profile (stars balance, fans, and counts of greets and gifts received).",
+        "Cross-room notification records (profile visits, crushes, matches) are kept in server storage, at most the latest 50; each entry holds only a name and flag snapshot — never any avatar image. Others can see your public numbers on your profile (stars balance, fans, and counts of greets and gifts received).",
         "Using \"Change identity\" immediately deletes your global profile, photo wall, notifications and private-chat room index from the server.",
       ] },
       { h: "What we don't do", p: [
@@ -2279,11 +2297,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "プロフィール訪問と「気になる」", p: [
         "メンバーがあなたのプロフィールカードを開くと、実際の訪問記録が残ります（同一人物は 10 分間に 1 回のみ記録、各部屋で直近 50 件まで）。一覧は無料で全文表示され、訪問数を捏造したり水増ししたりすることはありません。",
-        "「気になる」を送ると、相手には「誰かがあなたに気になりました」という匿名の通知だけが届き、あなたの名前は分かりません。相手もあなたに「気になる」を送り返した（相思相愛の）場合のみ、お互いの身元が公開され、二人だけのプライベートルームが自動で開かれます。この部屋は公開リストには載らず、24 時間後にメッセージを含む全内容が自動的に消去されます。「気になる」と訪問記録は部屋の閉鎖と一緒に削除されます。",
+        "「気になる」を送ると、相手には「誰かがあなたに気になりました」という通知が届き、あなたの名前と国旗が相手だけに見えるリストに記録されます。相手もあなたに「気になる」を送り返した（相思相愛の）場合のみ、お互いの身元が公開され、二人だけのプライベートルームが自動で開かれます。この部屋は公開リストには載らず、24 時間後にメッセージを含む全内容が自動的に消去されます。「気になる」と訪問記録は部屋の閉鎖と一緒に削除されます。",
       ] },
       { h: "グローバルプロフィール・写真・通知", p: [
         "設定を保存すると、グローバルプロフィール（ニックネーム・国/地域・アイコン・自己紹介・スキル・フォトウォールなど）がサーバー保存領域に同期され、どの端末でも同じプロフィールページが表示されます。アップロードしたアイコンと写真は先に AI の自動審査（現在は Cloudflare Workers AI の無料モデル）を受け、違反と判定された画像は保存されず審査結果だけが残ります。手動で選んだ国/地域は自動検出より優先されます。",
-        "部屋をまたぐ通知記録（プロフィール訪問・匿名の「気になる」・マッチ）はサーバーに保存され、直近 50 件まで。各記録には名前と国旗のスナップショットのみが含まれ、アイコン画像は保存されません。他の人は、あなたのページで公開数値（スター残高・ファン数・受け取ったあいさつとギフトの件数）を見ることができます。",
+        "部屋をまたぐ通知記録（プロフィール訪問・「気になる」・マッチ）はサーバーに保存され、直近 50 件まで。各記録には名前と国旗のスナップショットのみが含まれ、アイコン画像は保存されません。他の人は、あなたのページで公開数値（スター残高・ファン数・受け取ったあいさつとギフトの件数）を見ることができます。",
         "「身元を変更」を使うと、グローバルプロフィール・フォトウォール・通知・チャットルームの索引がサーバーから即座に削除されます。",
       ] },
       { h: "行わないこと", p: [
@@ -2310,11 +2328,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Visitas al perfil y «me gusta»", p: [
         "Cuando un miembro abre tu tarjeta de perfil, se guarda un registro real de visita (la misma persona solo se cuenta una vez cada 10 minutos, y cada sala conserva como máximo las últimas 50 entradas). La lista se muestra completa y gratis: nunca se inventan ni se inflan visitas.",
-        "Al pulsar «Me gusta», la otra persona solo recibe un aviso anónimo de «alguien te ha enviado un me gusta», sin revelar quién es. Solo si esa persona también te envía uno (interés mutuo) se revelan ambas identidades y se abre automáticamente una sala privada solo para los dos. No aparece en la lista pública y, tras 24 horas, todo su contenido —incluidos los mensajes— se destruye automáticamente. Los registros de «me gusta» y de visitas se eliminan junto con la sala al cerrarse.",
+        "Al pulsar «Me gusta», la otra persona recibe un aviso de «alguien te ha enviado un me gusta», y tu nombre y bandera quedan registrados en su lista (visible solo para ella). Solo si esa persona también te envía uno (interés mutuo) se revelan ambas identidades y se abre automáticamente una sala privada solo para los dos. No aparece en la lista pública y, tras 24 horas, todo su contenido —incluidos los mensajes— se destruye automáticamente. Los registros de «me gusta» y de visitas se eliminan junto con la sala al cerrarse.",
       ] },
       { h: "Perfil global, fotos y notificaciones", p: [
         "Al guardar los ajustes, se sincroniza un perfil global (apodo, país/región, avatar, bio, habilidades, muro de fotos, etc.) al almacenamiento del servidor para que tu página de perfil sea igual en todos los dispositivos. Los avatares y fotos subidos pasan antes por una revisión automática de IA (actualmente los modelos gratuitos de Cloudflare Workers AI); las imágenes consideradas inadecuadas nunca se guardan — solo se conserva el veredicto. El país/región que elijas manualmente tiene prioridad sobre la detección automática.",
-        "Los registros de notificaciones entre salas (visitas al perfil, «me gusta» anónimos, coincidencias) se guardan en el servidor, como máximo las últimas 50; cada entrada solo contiene nombre y bandera, nunca imágenes de avatar. Otras personas pueden ver tus cifras públicas en tu perfil (saldo de estrellas, seguidores y cantidad de saludos y regalos recibidos).",
+        "Los registros de notificaciones entre salas (visitas al perfil, «me gusta», coincidencias) se guardan en el servidor, como máximo las últimas 50; cada entrada solo contiene nombre y bandera, nunca imágenes de avatar. Otras personas pueden ver tus cifras públicas en tu perfil (saldo de estrellas, seguidores y cantidad de saludos y regalos recibidos).",
         "Al usar «Cambiar de identidad», tu perfil global, muro de fotos, notificaciones e índice de salas privadas se eliminan de inmediato del servidor.",
       ] },
       { h: "Lo que no hacemos", p: [
@@ -2341,11 +2359,11 @@ export function privacyDoc(lang: LanguageCode): DocSection[] {
       ] },
       { h: "Visites de profil et coups de cœur", p: [
         "Quand un membre ouvre votre carte de profil, une visite réelle est enregistrée (une même personne n'est comptée qu'une fois par 10 minutes, et chaque salon garde au plus les 50 dernières entrées). La liste est affichée en entier et gratuitement — les visites ne sont jamais inventées ni gonflées.",
-        "Lorsque vous appuyez sur « Coup de cœur », l'autre personne ne reçoit qu'une notification anonyme « quelqu'un a un coup de cœur pour vous », sans jamais révéler votre identité. Ce n'est que si elle a aussi un coup de cœur pour vous (réciprocité) que les deux identités sont dévoilées et qu'un salon privé rien que pour vous deux s'ouvre automatiquement. Il n'apparaît pas dans la liste publique et, après 24 heures, tout son contenu — messages compris — est automatiquement détruit. Les enregistrements de coups de cœur et de visites sont supprimés avec le salon à sa fermeture.",
+        "Lorsque vous appuyez sur « Coup de cœur », l'autre personne reçoit une alerte « quelqu'un a un coup de cœur pour vous », et votre nom et votre drapeau sont enregistrés dans sa liste (visible par elle seule). Ce n'est que si elle a aussi un coup de cœur pour vous (réciprocité) que les deux identités sont dévoilées et qu'un salon privé rien que pour vous deux s'ouvre automatiquement. Il n'apparaît pas dans la liste publique et, après 24 heures, tout son contenu — messages compris — est automatiquement détruit. Les enregistrements de coups de cœur et de visites sont supprimés avec le salon à sa fermeture.",
       ] },
       { h: "Profil global, photos et notifications", p: [
         "Lorsque vous enregistrez vos réglages, un profil global (pseudo, pays/région, avatar, bio, compétences, mur de photos, etc.) est synchronisé vers le stockage du serveur afin que votre page de profil soit identique partout. Les avatars et photos envoyés passent d'abord par une vérification IA automatique (actuellement les modèles gratuits de Cloudflare Workers AI) ; les images jugées inappropriées ne sont jamais stockées — seul le verdict est conservé. Le pays/région que vous choisissez manuellement prime sur la détection automatique.",
-        "Les notifications entre salons (visites de profil, coups de cœur anonymes, correspondances) sont conservées côté serveur, 50 au plus ; chaque entrée ne contient qu'un nom et un drapeau, jamais d'image d'avatar. Les autres membres peuvent voir vos chiffres publics sur votre profil (solde d'étoiles, abonnés, nombres de coucous et de cadeaux reçus).",
+        "Les notifications entre salons (visites de profil, coups de cœur, correspondances) sont conservées côté serveur, 50 au plus ; chaque entrée ne contient qu'un nom et un drapeau, jamais d'image d'avatar. Les autres membres peuvent voir vos chiffres publics sur votre profil (solde d'étoiles, abonnés, nombres de coucous et de cadeaux reçus).",
         "En utilisant « Changer d'identité », votre profil global, mur de photos, notifications et index de salons privés sont immédiatement supprimés du serveur.",
       ] },
       { h: "Ce que nous ne faisons pas", p: [

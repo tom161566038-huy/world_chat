@@ -62,6 +62,7 @@ export default function ProfileHome({
   hideHeader = false,
   viewerName,
   viewerCountry,
+  onCrush,
   onOpenCheckin,
 }: {
   member: RoomMemberProfile
@@ -87,6 +88,11 @@ export default function ProfileHome({
    */
   viewerName?: string
   viewerCountry?: string
+  /**
+   * 心动（2026-12-02）：传入才有心动按钮——只有聊天房间场景（Chat overlay）
+   * 传，因为心动走房间 WS 事件，需要同房语境；大厅主页不传不显示。
+   */
+  onCrush?: (userId: string) => void
   /**
    * 成就 tab 打卡区点击回调（阶段 23）：打卡弹层由调用方自管
    * （MePage 传入，打开它已有的 CheckinCard 弹层），本组件不自管弹层。
@@ -180,7 +186,7 @@ export default function ProfileHome({
   const showActions =
     !isSelf && !!viewer && isValidVisitorId(member.userId) && !member.isAi
   const [rel, setRel] = useState<boolean | null>(null)
-  const [sheet, setSheet] = useState<"gift" | "greet" | null>(null)
+  const [sheet, setSheet] = useState<"gift" | "greet" | "crush" | null>(null)
   const [note, setNote] = useState("")
   const [balance, setBalance] = useState<number | null>(null)
   const [greetText, setGreetText] = useState("")
@@ -749,6 +755,19 @@ export default function ProfileHome({
               >
                 {rel ? t(language, "actionFollowDone") : t(language, "actionFollow")}
               </button>
+              {/* 心动（2026-12-02）：只在房间语境（onCrush 传入）出现，先看规则再确认 */}
+              {onCrush && (
+                <button
+                  type="button"
+                  className="profile-action-btn profile-action-btn--crush"
+                  onClick={() => {
+                    setSheet(sheet === "crush" ? null : "crush")
+                    setNote("")
+                  }}
+                >
+                  ♥ {t(language, "likeBtn")}
+                </button>
+              )}
               <button
                 type="button"
                 className="profile-action-btn"
@@ -834,6 +853,25 @@ export default function ProfileHome({
               {goldStars(t(language, "greetSendBtn", { count: String(GREET_COST) }))}
             </button>
             {note && <p className="profile-action-note">{goldStars(note)}</p>}
+          </div>
+        )}
+        {sheet === "crush" && (
+          <div className="greet-sheet crush-sheet">
+            <h4>♥ {t(language, "likeBtn")}</h4>
+            <p className="greet-sheet-hint">{t(language, "crushHint")}</p>
+            <button
+              type="button"
+              className="greet-sheet-btn"
+              disabled={busy}
+              onClick={() => {
+                onCrush?.(member.userId)
+                setSheet(null)
+                setNote(t(language, "crushSentNote"))
+              }}
+            >
+              {t(language, "likeBtn")}
+            </button>
+            {note && <p className="profile-action-note">{note}</p>}
           </div>
         )}
           </div>

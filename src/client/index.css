@@ -4121,6 +4121,12 @@ svg.gender-sym {
   color: var(--accent);
 }
 
+/* 心动按钮（2026-12-02）：粉色描边文字，与关注的高亮态区分 */
+.profile-action-btn--crush {
+  border-color: #ec4899;
+  color: #ec4899;
+}
+
 /* 送礼按钮里的 ✦ 图标（与「收到的礼物」列表同款），留一点与文字的间距 */
 .profile-action-btn .gift-row-kind {
   margin-right: 4px;
@@ -4451,6 +4457,16 @@ svg.gender-sym {
   margin-top: 4px;
   font-size: 12px;
   color: var(--ink-secondary);
+}
+
+/* 关注/粉丝计数按钮化（2026-12-02）：点开列表面板，视觉与原纯文字一致 */
+.me-social-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .me-edit-btn {
