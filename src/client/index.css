@@ -1196,12 +1196,22 @@ h1 {
 
 .composer input {
   flex: 1;
+  /* 允许被按钮挤压缩窄（2026-12-02）：min-width:0 是 flex 子项可收缩前提，
+     否则输入框顶住、发送键被挤到文字竖排换行 */
+  min-width: 0;
   padding: 10px 12px;
   font-size: 16px;
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
   background: var(--bg);
+}
+
+/* 输入行按钮（2026-12-02）：单行不换行、不被挤压——加入礼物入口后
+   发送键曾被挤到「发/送」竖排 */
+.composer button[type="submit"] {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /*
@@ -4839,21 +4849,22 @@ select {
 
 /* ── 房间内送礼物（2026-12-01）：输入框旁🎁入口 + 选人弹层 + 全房大字横幅 + 烟花 ── */
 
-/* 输入框右侧礼物按钮：与发送并排，中性底色和主发送键区分开 */
+/* 输入框右侧礼物按钮（2026-12-02 再修）：去边框去底色的裸图标按钮，
+   图标放大到 26px 与发送键并排；hover 只做轻放大 */
 .composer-gift {
-  padding: 10px 12px;
-  font-size: 18px;
+  flex-shrink: 0;
+  padding: 6px;
+  font-size: 26px;
   line-height: 1;
-  border: 1px solid var(--line);
+  border: none;
   border-radius: var(--radius-s);
-  background: var(--bg);
+  background: none;
   cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition: transform 0.15s ease;
 }
 
 .composer-gift:hover:not(:disabled) {
-  border-color: var(--accent);
-  transform: scale(1.06);
+  transform: scale(1.12);
 }
 
 .composer-gift:disabled {
