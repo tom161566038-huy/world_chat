@@ -67,7 +67,8 @@
 // v60：房间去语言切换器与国旗（语言统一首页右上角切换）+ @管理员必答 + 送礼致谢；
 // v61：关注/粉丝列表接入我的页（计数可点）+ 主页操作条「心动」按钮（房间语境）
 //      + 条款心动段落改实名口径；
-const CACHE = "worldchat-shell-v61"
+// v62：主页弹层点空白处关闭；
+const CACHE = "worldchat-shell-v62"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

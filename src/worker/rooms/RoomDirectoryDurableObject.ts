@@ -2100,11 +2100,14 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     if (fromId === toId) return errorResponse("self_action", 400)
 
-    // 房间必须存在且未关闭（closesAt 已过即关闭）
+    // 房间必须存在且未关闭（closesAt 已过即关闭）；官方内置房间永远开放，
+    // 不在目录存储里（2026-12-02 修：最近房间是官方房时邀请一直 404 报错）
     const now = Date.now()
-    const room = await this.state.storage.get<Room>(`${ROOM_PREFIX}${slug}`)
-    if (!room || (room.closesAt !== undefined && room.closesAt <= now)) {
-      return errorResponse("not_found", 404)
+    if (!BUILTIN_ROOM_IDS.has(slug)) {
+      const room = await this.state.storage.get<Room>(`${ROOM_PREFIX}${slug}`)
+      if (!room || (room.closesAt !== undefined && room.closesAt <= now)) {
+        return errorResponse("not_found", 404)
+      }
     }
 
     const rateKey = `${INVITE_RATE_PREFIX}${fromId}`

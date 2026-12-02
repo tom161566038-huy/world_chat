@@ -223,6 +223,22 @@ export default function ProfileHome({
     }
   }, [showActions, sheet])
 
+  // 点弹层以外的空白处关闭（2026-12-02）：pointerdown 监听，弹层内和操作条
+  // 按钮上按下不算——按钮保留自己的 toggle 行为
+  const sheetRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!sheet) return
+    function onPointerDown(e: PointerEvent): void {
+      const target = e.target as Node | null
+      if (!target) return
+      if (sheetRef.current?.contains(target)) return
+      if (target instanceof Element && target.closest(".profile-actions")) return
+      setSheet(null)
+    }
+    document.addEventListener("pointerdown", onPointerDown)
+    return () => document.removeEventListener("pointerdown", onPointerDown)
+  }, [sheet])
+
   async function toggleFollow(): Promise<void> {
     if (busy || rel === null || !viewer) return
     setBusy(true)
@@ -805,6 +821,8 @@ export default function ProfileHome({
                 {t(language, "actionGift")}
               </button>
             </div>
+            {/* 三种弹层共用一个「弹层区」容器：点区外空白即关（2026-12-02） */}
+            <div ref={sheetRef}>
             {sheet === "gift" && (
           <div className="gift-sheet">
             <h4>{t(language, "giftTitle")}</h4>
@@ -874,6 +892,7 @@ export default function ProfileHome({
             {note && <p className="profile-action-note">{note}</p>}
           </div>
         )}
+        </div>
           </div>
         )}
 
