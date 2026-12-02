@@ -5295,7 +5295,7 @@ select {
      导航项；配色仍是 WorldChat 自己的浅色 + 玫瑰粉紫，不抄参考站冷色） */
   .tabbar {
     top: 0;
-    bottom: auto;
+    bottom: 0; /* 顶到底撑满全高（kayoujia sidebar：top/left/bottom 全 0） */
     right: auto;
     flex-direction: column;
     width: 232px;

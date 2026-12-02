@@ -915,3 +915,7 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       图标18px+文字、hover 白 7%/选中白 12% 底；内容改左侧对齐
       （margin-left 232px + max-width 760px，不再居中）；主页弹层桌面从
       侧栏右侧展开（left:232px），返回钮/底部操作条按卡宽约束；sw.js v69
+- [x] 三版（用户纠偏：只参考 kayoujia 布局、不参考配色——「咱们原先颜色
+      风格很好」）：侧栏改回浅色底 --bg-elevated + 右描边，品牌名/导航项
+      用回原色板（ink/muted，hover --bg 底，选中 --accent-soft 底 +
+      --accent 字）；sw.js v70
