@@ -22,10 +22,9 @@ import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import InboxPanel from "./InboxPanel"
 import ProfileHome from "./ProfileHome"
 import { fetchUserProfile, getVisitorId, updateRoomTheme, uploadRoomBackground } from "./api"
-import LanguageSwitcher from "./LanguageSwitcher"
 import { roomMeta, sameLanguage, serverErrorMessage, t } from "./i18n"
 import { ROOM_THEME_OPTIONS, ThemePicker } from "./roomThemes"
-import { compressBackground, displayNameOf, flagEmoji, memberOf, profilePayloadOf } from "./profile"
+import { compressBackground, displayNameOf, memberOf, profilePayloadOf } from "./profile"
 import { recordRecentRoom } from "./recentRooms"
 import { navigate, roomLink } from "./router"
 import { copyText } from "./share"
@@ -36,8 +35,6 @@ interface ChatProps {
   room: Room
   profile: Profile
   onLeave: () => void
-  /** 顶部切换语言：上层写回 profile，language prop 变化会触发下方重连。 */
-  onLanguageChange: (language: LanguageCode) => void
   /** 打开设置面板（游客身份阶段）：顶栏随时可进。 */
   onOpenSettings: () => void
 }
@@ -69,7 +66,6 @@ function SenderLine({
   onOpenHome: (userId: string) => void
   onMention: (name: string) => void
 }) {
-  const flag = flagEmoji(member?.countryCode)
   const pressTimer = useRef<number | undefined>(undefined)
   const longPressed = useRef(false)
   function pressStart() {
@@ -117,7 +113,6 @@ function SenderLine({
         {name}
       </button>
       {member?.isAi ? <span className="ai-badge">AI</span> : null}
-      {flag ? <span className="flag">{flag}</span> : null}
     </span>
   )
 }
@@ -277,7 +272,6 @@ export default function Chat({
   room,
   profile,
   onLeave,
-  onLanguageChange,
   onOpenSettings,
 }: ChatProps) {
   const language = profile.language
@@ -866,7 +860,7 @@ export default function Chat({
           {remainingLabel && <span className="closes-chip">{remainingLabel}</span>}
         </span>
         <span className="header-right">
-          <LanguageSwitcher language={language} onChange={onLanguageChange} />
+          {/* 语言切换统一收口在首页右上角（2026-12-02），房间内不再重复 */}
           {/* 全局收件箱铃铛（2026-12-01 改纯入口）：点击进全屏消息页 */}
           <InboxPanel language={language} ping={inboxPing} />
           {/* 背景入口（审阅修订）：所有个人房间（非官方）人人可换，
@@ -972,9 +966,6 @@ export default function Chat({
                 />
                 <span className="room-owner-name">
                   {ownerProfile?.displayName ?? room.createdByName ?? "?"}
-                  {flagEmoji(ownerProfile?.countryCode) && (
-                    <span className="flag"> {flagEmoji(ownerProfile?.countryCode)}</span>
-                  )}
                 </span>
                 <span className="room-owner-tag">{t(language, "roomOwner")}</span>
               </button>

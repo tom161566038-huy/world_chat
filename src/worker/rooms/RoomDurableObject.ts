@@ -232,6 +232,22 @@ const ADMIN_TEMPERATURE = 0.9
 const ADMIN_MAX_TOKENS = 120
 /** 管理员档案缓存键：从目录 DO 拉到的头像 dataURL 拼好资料后存本房，只拉一次。 */
 const ADMIN_PROFILE_PREFIX = "adminprof:"
+
+/** 礼物档位 → 物品名（与客户端 giftItems.ts 三档一致，致谢 prompt 用）。 */
+const GIFT_ITEM_NAMES: Record<number, string> = {
+  5: "🌹小花",
+  20: "🍫巧克力",
+  100: "🚗小汽车",
+}
+
+/** 界面语言 → 英文名（致谢 prompt 指定回复语言用）。 */
+const LANGUAGE_NAMES: Record<string, string> = {
+  zh: "Chinese",
+  en: "English",
+  ja: "Japanese",
+  es: "Spanish",
+  fr: "French",
+}
 /** 待开口标记键：alarm 到点后读它决定开口（值 { personaId }），用完即删。 */
 const ADMIN_PENDING_KEY = "adminpending"
 
@@ -915,6 +931,19 @@ export class RoomDurableObject implements DurableObject {
           toName: targetProfile.displayName,
           amount,
         })
+        // 送给管理员的礼物：立刻生成一句由衷感谢（2026-12-02）。礼物本身
+        // 已经真实入账（目录 DO credit + 收礼记录 + 收件箱通知），这里只
+        // 负责让她开口。
+        if (adminPersona && targetId === adminPersona.userId) {
+          this.state.waitUntil(
+            this.scheduleAdminThanks(
+              adminPersona,
+              session.profile?.displayName ?? session.senderName,
+              amount,
+              session.language,
+            ),
+          )
+        }
         return
       }
       case "profile_update": {
@@ -1193,20 +1222,30 @@ export class RoomDurableObject implements DurableObject {
       const triggerText = trigger.message.sourceText.trim()
       if (!triggerText) return
       // 问句必答，打招呼/新人报到也必答（欢迎新人是管理员的本职，2026-12-02
-      // 用户反馈「有人说有人吗没人理」）；其余掷硬币（冷却占坑前先做，避免白烧窗口）
+      // 用户反馈「有人说有人吗没人理」）；@管理员名字点名更是必答。其余掷硬币。
       const isQuestion = /[?？]\s*$/.test(triggerText)
       const isGreeting =
         /^(有人吗|有人在吗|有人嘛|有人在么|大家好|大家晚上好|大家下午好|大家早上好|你们好|哈喽|哈罗|嗨[!！，,。~～\s]|我(是|来)新(来)?的|新人报道|新人报到|初来乍到|刚来|第一次来)/.test(
           triggerText,
         ) || /\b(hi|hello|hey|good (morning|afternoon|evening)|anyone (here|around)|anybody (here|around))\b/i.test(triggerText)
-      if (!isQuestion && !isGreeting && Math.random() >= ADMIN_REPLY_PROBABILITY) return
+      // @点名：@ 后跟管理员全名或任一名字段（客户端长按插入的就是这个格式）
+      const nameParts = [persona.name, ...persona.name.split(/\s+/)].filter((p) => p.length >= 2)
+      const mentionPattern = new RegExp(
+        `@\\s*(${nameParts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
+        "i",
+      )
+      const isMention = mentionPattern.test(triggerText)
+      if (!isQuestion && !isGreeting && !isMention && Math.random() >= ADMIN_REPLY_PROBABILITY) return
 
-      // 冷却与日帽（同阶段 15：乐观占坑防并发双发，前一日键顺手删）
+      // 冷却与日帽（同阶段 15：乐观占坑防并发双发，前一日键顺手删）。
+      // @点名跳过冷却（点名就该有回应），日帽仍然保留兜底。
       const now = Date.now()
-      const rateKey = ADMIN_RATE_PREFIX + roomId
-      const window = await this.loadWindow(rateKey, now, ADMIN_RATE_WINDOW_MS)
-      if (window.length >= 1) return
-      await this.state.storage.put(rateKey, [...window, now])
+      if (!isMention) {
+        const rateKey = ADMIN_RATE_PREFIX + roomId
+        const window = await this.loadWindow(rateKey, now, ADMIN_RATE_WINDOW_MS)
+        if (window.length >= 1) return
+        await this.state.storage.put(rateKey, [...window, now])
+      }
       const utcDay = (t: number) => new Date(t).toISOString().slice(0, 10)
       const dayKey = `${ADMIN_DAY_PREFIX}${utcDay(now)}:${roomId}`
       const used = (await this.state.storage.get<number>(dayKey)) ?? 0
@@ -1251,11 +1290,59 @@ export class RoomDurableObject implements DurableObject {
         lang: trigger.message.sourceLang,
       })
       await this.state.storage.put(dayKey, used + 1)
-      const delay =
-        ADMIN_REPLY_DELAY_MIN_MS + Math.random() * (ADMIN_REPLY_DELAY_MAX_MS - ADMIN_REPLY_DELAY_MIN_MS)
+      // @点名走「立刻」档（0.6~1.5s，只留打字感）；普通回复保持真人节奏
+      const delay = isMention
+        ? 600 + Math.random() * 900
+        : ADMIN_REPLY_DELAY_MIN_MS + Math.random() * (ADMIN_REPLY_DELAY_MAX_MS - ADMIN_REPLY_DELAY_MIN_MS)
       await this.state.storage.setAlarm(now + delay)
     } catch (error) {
       console.error(`[admin-ai] 官方管理员回复调度失败: ${roomId}`, error)
+    }
+  }
+
+  /**
+   * 收到礼物立刻致谢（2026-12-02）：同一寄存键 + 短 alarm（0.6~1.4s）投递。
+   * 不走冷却与概率（礼物本身已经花钱限流），日帽也不占——致谢只随真实
+   * 送礼触发，次数天然有限。
+   */
+  private async scheduleAdminThanks(
+    persona: RoomAdminWithPrompt,
+    fromName: string,
+    amount: number,
+    lang: LanguageCode,
+  ): Promise<void> {
+    try {
+      if (this.closed || !this.env.AI) return
+      if (this.sessions.size === 0) return
+      const item = GIFT_ITEM_NAMES[amount] ?? `${amount}✦ gift`
+      const langName = LANGUAGE_NAMES[lang] ?? "the same language the sender used"
+      const output = await Promise.race([
+        this.env.AI.run("@cf/zai-org/glm-4.7-flash", {
+          messages: [
+            { role: "system", content: persona.systemPrompt },
+            {
+              role: "user",
+              content: `[${fromName}] just sent you a gift in this room: ${item} (${amount} stars). Reply with a short, warm, HEARTFELT thank-you — 1-2 sentences, mention the gift, address ${fromName} naturally. Reply in ${langName}.`,
+            },
+          ],
+          temperature: ADMIN_TEMPERATURE,
+          max_tokens: ADMIN_MAX_TOKENS,
+          chat_template_kwargs: { enable_thinking: false },
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("AI 致谢超时")), AI_TIMEOUT_MS),
+        ),
+      ])
+      const text = normalizeChatText(extractChatText(output)).slice(0, MAX_TEXT_LENGTH)
+      if (!text || findSpam(text) || this.closed) return
+      await this.state.storage.put(ADMIN_PENDING_KEY, {
+        personaId: persona.userId,
+        text,
+        lang,
+      })
+      await this.state.storage.setAlarm(Date.now() + 600 + Math.random() * 800)
+    } catch (error) {
+      console.error(`[admin-ai] 管理员致谢调度失败: ${persona.name}`, error)
     }
   }
 

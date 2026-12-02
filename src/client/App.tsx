@@ -116,7 +116,6 @@ function RoomRoute({
       key={room.id}
       room={room}
       profile={profile}
-      onLanguageChange={(language) => onProfile({ ...profile, language })}
       onLeave={() => navigate("/rooms")}
       onOpenSettings={onOpenSettings}
     />
