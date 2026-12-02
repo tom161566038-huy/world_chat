@@ -72,7 +72,11 @@ export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
       )}
 
       <div className="feed-list">
-        {posts === null ? null : posts.length === 0 ? (
+        {posts === null ? (
+          // 加载态（2026-12-03 反馈）：首次进动态页不再整片空白
+          // （拉取失败时上方已有错误条，这里不再重复）
+          !loadFailed && <p className="feed-empty">{t(lang, "feedLoading")}</p>
+        ) : posts.length === 0 ? (
           <p className="feed-empty">{t(lang, "feedEmpty")}</p>
         ) : (
           posts.map((post) => (

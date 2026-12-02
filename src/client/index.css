@@ -598,23 +598,38 @@ h1 {
 /* 列表页块级入口按钮：.link 默认 inline 会并排成一行，
    这里改成块级换行，宽度收缩不撑满 */
 
-/* 「创建房间」入口按钮 */
+/* 「创建房间」入口按钮（2026-12-03 反馈：小文字链太隐蔽，改与 .checkin-btn
+   同档的通栏渐变主按钮，费用徽章随按钮底色反白） */
 .link.create-link {
-  display: block;
-  width: fit-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
   margin-top: 24px;
+  padding: 10px 20px;
+  font-size: 15px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--btn-grad);
+  color: #f9f7f2;
+  cursor: pointer;
+  transition: background 0.15s ease;
 }
 
-/* 创建入口旁的星币费用小徽（2026-12-01 建房收费 10✦） */
+.link.create-link:hover {
+  background: var(--btn-grad-hover);
+}
+
+/* 创建入口旁的星币费用小徽（2026-12-01 建房收费 10✦；渐变底上反白） */
 .create-fee-chip {
   display: inline-block;
-  margin-left: 6px;
   padding: 1px 8px;
   font-size: 12px;
-  color: var(--accent, #ab3563);
-  border: 1px solid currentColor;
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 999px;
-  background: var(--bg-elevated);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 /* 表单内的费用说明：小字弱化，让扣费在提交前就看得到 */

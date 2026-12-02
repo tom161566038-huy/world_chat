@@ -795,6 +795,19 @@ export default {
       )
     }
 
+    // 用户动态列表（2026-12-03 真实用户反馈）：他人主页动态 tab 专用——
+    // 之前是拉全站最新 50 条再按作者过滤，帖子掉出前 50 窗口就永远看不到。
+    // UUID 非法显式 400，不落 SPA 兜底回 HTML。
+    if (url.pathname.startsWith("/api/user/") && url.pathname.endsWith("/posts")) {
+      const userPostsMatch = /^\/api\/user\/([0-9a-f-]{36})\/posts$/.exec(url.pathname)
+      if (!userPostsMatch || request.method !== "GET") {
+        return Response.json({ error: "bad_request" }, { status: 400 })
+      }
+      return directoryStub(env).fetch(
+        `https://directory/user-posts?visitorId=${encodeURIComponent(userPostsMatch[1] ?? "")}`,
+      )
+    }
+
     // 头像审核管理（阶段 18）：鉴权与 /admin/stats 对齐，未配置即 404。
     // GET  /admin/avatars             → 审核日志（最近 200 条）
     // GET  /admin/avatars?visitor=UUID → 该用户当前生效头像原图（复检用）

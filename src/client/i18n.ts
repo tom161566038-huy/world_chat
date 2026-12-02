@@ -164,6 +164,7 @@ interface Strings {
   errRoomClosed: string
   inviteHint: string
   loadingRoom: string
+  feedLoading: string
   // 房间主题背景（阶段 16）
   themeLabel: string
   themeDefault: string
@@ -546,6 +547,7 @@ const STRINGS: Record<string, Strings> = {
     errRoomClosed: "房间已关闭",
     inviteHint: "只有你一个人？复制邀请链接，叫朋友进来聊吧。",
     loadingRoom: "正在打开房间…",
+    feedLoading: "动态加载中…",
     themeLabel: "房间背景",
     themeDefault: "默认（无背景）",
     bgChangeBtn: "背景",
@@ -896,6 +898,7 @@ const STRINGS: Record<string, Strings> = {
     errRoomClosed: "Room closed",
     inviteHint: "All alone here? Copy the invite link and bring a friend in.",
     loadingRoom: "Opening the room…",
+    feedLoading: "Loading posts…",
     themeLabel: "Room background",
     themeDefault: "Default (none)",
     bgChangeBtn: "Background",
@@ -1247,6 +1250,7 @@ const STRINGS: Record<string, Strings> = {
     errRoomClosed: "部屋は閉鎖されました",
     inviteHint: "一人だけ？招待リンクをコピーして友達を呼びましょう。",
     loadingRoom: "部屋を開いています…",
+    feedLoading: "読み込み中…",
     themeLabel: "部屋の背景",
     themeDefault: "デフォルト（なし）",
     bgChangeBtn: "背景",
@@ -1597,6 +1601,7 @@ const STRINGS: Record<string, Strings> = {
     errRoomClosed: "Sala cerrada",
     inviteHint: "¿Estás solo? Copia el enlace de invitación y trae a un amigo.",
     loadingRoom: "Abriendo la sala…",
+    feedLoading: "Cargando publicaciones…",
     themeLabel: "Fondo de la sala",
     themeDefault: "Predeterminado (sin fondo)",
     bgChangeBtn: "Fondo",
@@ -1947,6 +1952,7 @@ const STRINGS: Record<string, Strings> = {
     errRoomClosed: "Salon fermé",
     inviteHint: "Tout seul ici ? Copiez le lien d'invitation et amenez un ami.",
     loadingRoom: "Ouverture du salon…",
+    feedLoading: "Chargement des publications…",
     themeLabel: "Fond du salon",
     themeDefault: "Par défaut (aucun)",
     bgChangeBtn: "Fond",

@@ -21,9 +21,9 @@ import type { WalletReason, WalletState } from "../shared/wallet"
 import { isValidVisitorId } from "../shared/profile"
 import {
   deletePost,
-  fetchFeed,
   fetchRelationship,
   fetchUserGifts,
+  fetchUserPosts,
   fetchUserProfile,
   fetchUserPhotos,
   fetchUserStats,
@@ -40,7 +40,7 @@ import FeedCard from "./FeedCard"
 import { startPostEdit } from "./ComposePage"
 import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import GenderSym from "./GenderSym"
-import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows } from "./profile"
+import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows, regionName } from "./profile"
 import { goldStars, StarSym } from "./star"
 import { t } from "./i18n"
 
@@ -140,9 +140,8 @@ export default function ProfileHome({
     fetchUserPhotos(member.userId).then((list) => {
       if (!cancelled) setPhotos(list)
     })
-    fetchFeed(getVisitorId(), language).then((feed) => {
-      if (cancelled) return
-      setPosts(feed ? feed.posts.filter((p) => p.userId === member.userId) : [])
+    fetchUserPosts(member.userId).then((list) => {
+      if (!cancelled) setPosts(list)
     })
     return () => {
       cancelled = true
@@ -461,6 +460,13 @@ export default function ProfileHome({
                     size={16}
                   />
                 )}
+                {/* 国籍（2026-12-03 真实用户反馈）：名字旁已有国旗角标，这里补
+                    国籍名文字，按界面语言本地化（Intl.DisplayNames） */}
+                {merged.countryCode && (
+                  <span className="profile-chip profile-chip--region">
+                    {regionName(language, merged.countryCode)}
+                  </span>
+                )}
                 {/* 语言徽章只给自己看（别人的聊天语言档案里没有，不编造） */}
                 {isSelf && <span className="profile-chip profile-chip--lang">{selfLanguageName}</span>}
               </div>
@@ -598,7 +604,10 @@ export default function ProfileHome({
 
         {tab === "feed" && (
           <div className="profile-feed">
-            {posts === null ? null : posts.length === 0 ? (
+            {posts === null ? (
+              // 加载态（2026-12-03 反馈）：拉取期间不再整片空白，像坏了一样
+              <p className="feed-empty">{t(language, "feedLoading")}</p>
+            ) : posts.length === 0 ? (
               // 动态空态（2026-12-01）分自己/他人：自己鼓励发第一帖，他人提示无动态
               <p className="profile-empty">
                 {t(language, isSelf ? "feedEmpty" : "feedEmptyOther")}

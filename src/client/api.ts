@@ -444,6 +444,19 @@ export async function fetchFeed(visitorId?: string, language?: string): Promise<
   }
 }
 
+/** GET /api/user/{uuid}/posts（2026-12-03）：按作者直查动态（他人主页动态 tab）。
+ * 不经过全站 50 条窗口，帖子掉出全站最新窗口也能看到；失败返回 null。 */
+export async function fetchUserPosts(userId: string): Promise<FeedPost[] | null> {
+  try {
+    const res = await fetch(`/api/user/${encodeURIComponent(userId)}/posts`)
+    if (!res.ok) return null
+    const data = (await res.json()) as FeedResponse
+    return data.posts
+  } catch {
+    return null
+  }
+}
+
 export type PostOutcome =
   | { ok: true; post: FeedPost; rewarded: boolean }
   | { ok: false; code: string }

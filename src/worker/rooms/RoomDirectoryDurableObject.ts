@@ -458,6 +458,9 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     if (request.method === "GET" && url.pathname === "/feed") return this.feedList(request)
     if (request.method === "POST" && url.pathname === "/feed") return this.feedPost(request)
+    if (request.method === "GET" && url.pathname === "/user-posts") {
+      return this.userPosts(url.searchParams.get("visitorId") ?? "")
+    }
     if (request.method === "POST" && url.pathname === "/feed-delete") return this.feedDelete(request)
     if (request.method === "POST" && url.pathname === "/feed-edit") return this.feedEdit(request)
     if (request.method === "GET" && url.pathname === "/gifts") {
@@ -1525,6 +1528,24 @@ export class RoomDirectoryDurableObject implements DurableObject {
       fans: fans.size,
       gifts: gifts.size,
     } satisfies UserStats)
+  }
+
+  /**
+   * GET /user-posts（2026-12-03 真实用户反馈）：按作者直查动态，不再依赖
+   * 「全站最新 50 条」窗口——帖子掉出窗口后他人主页动态 tab 就看不见了。
+   * 全站帖子 ≤MAX_POSTS 条，全扫后按作者过滤（与注销清理同口径，代价可控），
+   * 最新在前最多 30 条；不带翻译（feedList 的渐进翻译缓存按作者维度复用
+   * 不了，先原文展示，FeedCard 自带查看原文兜底）。
+   */
+  private async userPosts(visitorId: string): Promise<Response> {
+    if (!isValidVisitorId(visitorId)) return errorResponse("bad_request", 400)
+    const entries = await this.state.storage.list<FeedPost>({
+      prefix: POST_PREFIX,
+      reverse: true,
+      limit: MAX_POSTS,
+    })
+    const posts = [...entries.values()].filter((post) => post.userId === visitorId).slice(0, 30)
+    return json({ posts } satisfies FeedResponse)
   }
 
   // ── 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）────────────────────
