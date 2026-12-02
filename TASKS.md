@@ -909,3 +909,9 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       左导航与成员栏之间铺开（margin-left 200px / margin-right 260px）
 - [x] Chat.tsx 加 <aside className="chat-side">（occupants 复用，occupantCount
       空值兜底 occupants.length）；sw.js v68
+- [x] 二版（用户审阅反馈「侧栏太小，参考 kayoujia.net」）：扒参考站 CSS 对齐
+      桌面骨架——侧栏 232px 全高深色底（#221e29，ink 微紫同族）+ 奶白字，
+      TabBar 加桌面品牌位 .tabbar-brand（serif 加宽字距），导航项横排
+      图标18px+文字、hover 白 7%/选中白 12% 底；内容改左侧对齐
+      （margin-left 232px + max-width 760px，不再居中）；主页弹层桌面从
+      侧栏右侧展开（left:232px），返回钮/底部操作条按卡宽约束；sw.js v69

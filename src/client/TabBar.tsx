@@ -112,6 +112,10 @@ export default function TabBar({
   const unread = useUnreadCount()
   return (
     <nav className="tabbar" aria-label={t(language, "tabHome")}>
+      {/* PC 左侧栏品牌位（2026-12-03，参考 kayoujia 布局）：手机底栏不显示 */}
+      <span className="tabbar-brand" aria-hidden="true">
+        WorldChat
+      </span>
       {TABS.map(({ tab, icon, key }) => (
         <button
           key={tab}

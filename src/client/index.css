@@ -5274,37 +5274,69 @@ select {
   font-weight: 700;
 }
 
-/* ── 阶段 27：PC 响应式适配（2026-12-03 真实用户反馈） ─────────────
-   手机样式不动；≥900px 底部 TabBar 变左侧竖导航栏、内容居中收窄；
-   ≥1200px 房间页右侧再挂常驻在房成员列表。 */
+/* ── 阶段 27：PC 响应式适配（2026-12-03 真实用户反馈；二版参考
+   kayoujia.net 桌面骨架）─────────────────────────────────────────
+   手机样式不动；≥900px 底部 TabBar 变 232px 全高深色左侧栏（品牌名 +
+   横排导航项，白 12% 选中底），内容左侧对齐收窄；≥1200px 房间页右侧
+   再挂常驻在房成员列表。 */
 
 /* PC 常驻成员侧栏：默认隐藏（手机/中屏没有），宽屏才放开 */
 .chat-side {
   display: none;
 }
 
+/* 品牌位只属于桌面侧栏，手机底栏不显示 */
+.tabbar-brand {
+  display: none;
+}
+
 @media (min-width: 900px) {
-  /* 底栏 → 左侧竖导航栏 */
+  /* 底栏 → 左侧全高深色导航栏（kayoujia 骨架：navy 底 + 奶白字） */
   .tabbar {
     top: 0;
     bottom: auto;
     right: auto;
     flex-direction: column;
-    width: 200px;
-    padding: 16px 10px;
+    width: 232px;
+    padding: 22px 14px 18px;
     border-top: none;
-    border-right: 1px solid var(--line);
-    gap: 4px;
+    background: #221e29; /* 页面主色 ink(#1e1b22) 微紫调同族 */
+    gap: 2px;
+    overflow-y: auto;
+  }
+
+  .tabbar-brand {
+    display: block;
+    padding: 2px 8px 4px;
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #fdf9f0;
+    white-space: nowrap;
   }
 
   .tabbar-btn {
     flex: none;
     flex-direction: row;
     align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
+    gap: 10px;
+    padding: 10px 12px;
     border-radius: 10px;
+    font-size: 14.5px;
+    text-align: left;
+    color: rgba(253, 249, 240, 0.78);
     transform: none;
+  }
+
+  .tabbar-btn:hover {
+    background: rgba(253, 249, 240, 0.07);
+    color: #fdf9f0;
+  }
+
+  .tabbar-btn .tabbar-ic svg {
+    width: 18px;
+    height: 18px;
   }
 
   .tabbar-btn:active,
@@ -5314,26 +5346,35 @@ select {
   }
 
   .tabbar-btn--active {
-    background: var(--accent-soft);
+    background: rgba(253, 249, 240, 0.12);
+    color: #fdf9f0;
+    font-weight: 600;
   }
 
-  /* 主内容让出侧栏宽度，页面收窄居中 */
+  /* 主内容让出侧栏宽度，左侧对齐收窄（kayoujia：margin-left + max-width） */
   .tab-shell {
-    padding-left: 200px;
+    padding-left: 232px;
   }
 
   .tab-shell .setup {
-    max-width: 640px;
-    padding-bottom: 40px;
+    max-width: 760px;
+    margin: 0;
+    padding:
+      calc(32px + env(safe-area-inset-top)) 28px 48px;
   }
 
-  /* 聊天页也放宽一档（聊天页不在 .tab-shell 内，单独让位） */
+  /* 聊天页同样让位（聊天页不在 .tab-shell 内，单独让） */
   .chat {
-    margin-left: 200px;
-    max-width: 720px;
+    margin-left: 232px;
+    max-width: 760px;
   }
 
-  /* 主页弹层：内容收成居中卡片，返回钮/底部操作条跟着卡宽走 */
+  /* 主页弹层：从侧栏右边开始（深色侧栏全站常驻），内容收成居中卡片，
+     返回钮/底部操作条跟着卡宽走 */
+  .profile-home:not(.profile-home--inline) {
+    left: 232px;
+  }
+
   .profile-home:not(.profile-home--inline) .profile-home-inner {
     width: min(640px, 100%);
     border: 1px solid var(--line);
@@ -5344,10 +5385,7 @@ select {
   }
 
   .profile-home:not(.profile-home--inline) .profile-back {
-    left: max(
-      calc(24px + env(safe-area-inset-left)),
-      calc(50% - 320px + 12px)
-    );
+    left: max(24px, calc(50% - 320px + 12px));
   }
 
   .profile-home:not(.profile-home--inline) .profile-dock {
@@ -5389,9 +5427,9 @@ select {
     color: var(--ink-muted);
   }
 
-  /* 右侧挂了成员栏：聊天主栏在左导航(200px)与成员栏(260px)之间铺开 */
+  /* 右侧挂了成员栏：聊天主栏在左导航与成员栏之间铺开 */
   .chat {
-    margin-left: 200px;
+    margin-left: 232px;
     margin-right: 260px;
     max-width: none;
   }
