@@ -4242,6 +4242,12 @@ svg.gender-sym {
   padding: 4px max(20px, env(safe-area-inset-right)) 24px max(20px, env(safe-area-inset-left));
   border-radius: 18px 18px 0 0;
   background: var(--bg-elevated);
+  /* 动态/成就等短内容 tab 也要直通屏幕底（2026-12-02）：面板最小高度 =
+     视口 − setup 顶部预留 − 面板上移量；按 100vh（最大视口）算，地址栏
+     可见时只会更长不会露底 */
+  min-height: calc(
+    100vh - env(safe-area-inset-top) - 32px - clamp(120px, 22vh, 220px)
+  );
 }
 
 /* 我的页下半大容器（2026-12-02 再修）：白面板已上移到 .me-page-body 一层
