@@ -3903,6 +3903,19 @@ svg.gender-sym {
   color: var(--ink-muted);
 }
 
+/* 笔形编辑钮（2026-12-02）：删除左侧，同款行内归零；SVG 基线飘用 flex 压平 */
+.feed-card-edit {
+  flex: none;
+  margin-top: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
 .feed-card-text {
   margin: 8px 0 0;
   font-size: 14px;

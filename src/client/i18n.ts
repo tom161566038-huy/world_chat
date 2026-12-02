@@ -107,6 +107,8 @@ interface Strings {
   feedImagesMore: string
   /** 本帖图片二级页标题。 */
   feedImagesTitle: string
+  /** 个人主页动态段：帖子上的笔形编辑钮。 */
+  feedEditBtn: string
   showTranslation: string
   hideTranslation: string
   translating: string
@@ -316,6 +318,9 @@ interface Strings {
   feedEmptyOther: string
   feedLoadFailed: string
   feedDeleteBtn: string
+  /** 发布页编辑态：标题与右上保存钮。 */
+  composeEditTitle: string
+  composeEditSave: string
   actionFollow: string
   actionFollowDone: string
   actionGreet: string
@@ -466,6 +471,7 @@ const STRINGS: Record<string, Strings> = {
     feedRoomExpired: "您要进入的房间已经过期了",
     feedImagesMore: "更多",
     feedImagesTitle: "帖子图片",
+    feedEditBtn: "编辑",
     showTranslation: "查看译文",
     hideTranslation: "收起译文",
     translating: "翻译中…",
@@ -633,6 +639,8 @@ const STRINGS: Record<string, Strings> = {
     feedEmptyOther: "此用户还没有动态。",
     feedLoadFailed: "动态没拉到。",
     feedDeleteBtn: "删除",
+    composeEditTitle: "编辑动态",
+    composeEditSave: "保存",
     actionFollow: "关注",
     actionFollowDone: "已关注",
     actionGreet: "打招呼",
@@ -807,6 +815,7 @@ const STRINGS: Record<string, Strings> = {
     feedRoomExpired: "The room you're trying to join has expired",
     feedImagesMore: "More",
     feedImagesTitle: "Post photos",
+    feedEditBtn: "Edit",
     showTranslation: "Show translation",
     hideTranslation: "Hide translation",
     translating: "Translating…",
@@ -974,6 +983,8 @@ const STRINGS: Record<string, Strings> = {
     feedEmptyOther: "This user hasn't posted yet.",
     feedLoadFailed: "Couldn't load the feed.",
     feedDeleteBtn: "Delete",
+    composeEditTitle: "Edit post",
+    composeEditSave: "Save",
     actionFollow: "Follow",
     actionFollowDone: "Following",
     actionGreet: "Say hi",
@@ -1149,6 +1160,7 @@ const STRINGS: Record<string, Strings> = {
     feedRoomExpired: "入ろうとしたルームはすでに終了しています",
     feedImagesMore: "もっと",
     feedImagesTitle: "投稿の写真",
+    feedEditBtn: "編集",
     showTranslation: "翻訳を見る",
     hideTranslation: "翻訳を閉じる",
     translating: "翻訳中…",
@@ -1316,6 +1328,8 @@ const STRINGS: Record<string, Strings> = {
     feedEmptyOther: "このユーザーはまだ投稿していません。",
     feedLoadFailed: "フィードを読み込めませんでした。",
     feedDeleteBtn: "削除",
+    composeEditTitle: "投稿を編集",
+    composeEditSave: "保存",
     actionFollow: "フォロー",
     actionFollowDone: "フォロー中",
     actionGreet: "あいさつ",
@@ -1490,6 +1504,7 @@ const STRINGS: Record<string, Strings> = {
     feedRoomExpired: "La sala que intentas entrar ya ha expirado",
     feedImagesMore: "Más",
     feedImagesTitle: "Fotos del post",
+    feedEditBtn: "Editar",
     showTranslation: "Ver traducción",
     hideTranslation: "Ocultar traducción",
     translating: "Traduciendo…",
@@ -1657,6 +1672,8 @@ const STRINGS: Record<string, Strings> = {
     feedEmptyOther: "Este usuario aún no tiene publicaciones.",
     feedLoadFailed: "No se pudo cargar el feed.",
     feedDeleteBtn: "Eliminar",
+    composeEditTitle: "Editar post",
+    composeEditSave: "Guardar",
     actionFollow: "Seguir",
     actionFollowDone: "Siguiendo",
     actionGreet: "Saludar",
@@ -1831,6 +1848,7 @@ const STRINGS: Record<string, Strings> = {
     feedRoomExpired: "Le salon que vous voulez rejoindre a expiré",
     feedImagesMore: "Plus",
     feedImagesTitle: "Photos du post",
+    feedEditBtn: "Modifier",
     showTranslation: "Voir la traduction",
     hideTranslation: "Masquer la traduction",
     translating: "Traduction…",
@@ -1998,6 +2016,8 @@ const STRINGS: Record<string, Strings> = {
     feedEmptyOther: "Cet utilisateur n'a pas encore de publication.",
     feedLoadFailed: "Impossible de charger le fil.",
     feedDeleteBtn: "Supprimer",
+    composeEditTitle: "Modifier le post",
+    composeEditSave: "Enregistrer",
     actionFollow: "S'abonner",
     actionFollowDone: "Abonné",
     actionGreet: "Dire bonjour",

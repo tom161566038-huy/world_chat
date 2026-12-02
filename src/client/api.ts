@@ -507,6 +507,32 @@ export async function deletePost(postId: string): Promise<SimpleActionOutcome> {
   }
 }
 
+export type EditPostOutcome = { ok: true; post: FeedPost } | { ok: false; code: string }
+
+/** POST /api/feed-edit：编辑自己的帖（服务端更新原帖并清译文缓存）。
+ * images：压缩 dataURL 配图（可空 = 清空配图）；roomSlug 空串 = 移除附带房间。 */
+export async function updatePost(
+  postId: string,
+  text: string,
+  images: string[],
+  roomSlug: string,
+): Promise<EditPostOutcome> {
+  try {
+    const res = await fetch("/api/feed-edit", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId: getVisitorId(), postId, text, images, roomSlug }),
+    })
+    const body = (await res.json().catch(() => null)) as
+      | { ok?: boolean; post?: FeedPost; error?: string }
+      | null
+    if (res.ok && body?.ok && body.post) return { ok: true, post: body.post }
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
 export type GiftOutcome = { ok: true } | { ok: false; code: string }
 
 /** POST /api/gift：送礼三档（5/20/100 全额到账，扣款校验在服务端）。 */

@@ -6,6 +6,8 @@
  * 2026-12-02：配图改统一方图——最多露 3 张，超过时第 3 格变「更多」，
  * 打开本帖图片二级页（网格全展示），点任意格进共享 PhotoViewer 大图页；
  * 附带房间改房间卡缩小版（品牌冷渐变白字，点进房/过期 toast）。
+ * 2026-12-02：isSelf 时删除左侧加笔形编辑钮（同样只在个人主页动态段出现），
+ * onEdit 由调用方传（进 ComposePage 编辑态，更新原帖）。
  */
 import { useState } from "react"
 import { createPortal } from "react-dom"
@@ -23,6 +25,7 @@ export default function FeedCard({
   language,
   isSelf = false,
   onDelete,
+  onEdit,
   onOpenProfile,
 }: {
   post: FeedPost
@@ -30,6 +33,8 @@ export default function FeedCard({
   /** 是自己发的帖：显示删除按钮（删除动作由调用方执行；只用于个人主页动态段）。 */
   isSelf?: boolean
   onDelete?: (postId: string) => void
+  /** 是自己发的帖：显示笔形编辑钮（进入发布页编辑态，更新原帖）。 */
+  onEdit?: (post: FeedPost) => void
   /** 作者名可点开主页（动态 tab 用；主页内嵌动态段可不传）。 */
   onOpenProfile?: (post: FeedPost) => void
 }) {
@@ -106,6 +111,20 @@ export default function FeedCard({
         {/* 名字右侧改性别符号（2026-12-01）：国旗已在头像左下角角标，不重复 */}
         <GenderSym gender={post.gender} className="gender-sym feed-card-gender" size={14} />
         <span className="feed-card-time">{time}</span>
+        {isSelf && onEdit && (
+          <button
+            type="button"
+            className="link feed-card-edit"
+            aria-label={t(language, "feedEditBtn")}
+            title={t(language, "feedEditBtn")}
+            onClick={() => onEdit(post)}
+          >
+            {/* 实心笔（与动态 tab 发布钮同款形状，小号） */}
+            <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="currentColor">
+              <path d="M3.4 20.6 4.6 16 15.8 4.8l3.4 3.4L8 19.4zM17 3.6l1.4-1.4c.7-.7 1.9-.7 2.6 0l.8.8c.7.7.7 1.9 0 2.6L20.4 7z" />
+            </svg>
+          </button>
+        )}
         {isSelf && onDelete && (
           <button
             type="button"

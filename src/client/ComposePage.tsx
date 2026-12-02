@@ -6,11 +6,14 @@
  *   生命期内的自建房，选一个附在帖子上，读者点帖子里的房间条直接进房）
  * - 草稿：点 × 时若内容有变化，询问是否保存到草稿本（localStorage）；
  *   下次打开自动恢复文字 + 话题 + 图片；发布成功后清空草稿
+ * - 编辑态（2026-12-02）：我的页动态段点帖子上的笔进入，从原帖回填
+ *   正文/话题/配图/房间，保存走 POST /api/feed-edit 更新原帖（不发新帖、
+ *   不占每日限额）；编辑态不带草稿逻辑，× 直接返回「我的」页
  * 压缩档与照片墙对齐但更紧（最长边 640 起、≤150k），服务端同样只查形状。
  */
-import { useEffect, useMemo, useRef, useState } from "react"
-import type { LanguageCode, MyRoomsEntry, Profile } from "../shared/types"
-import { createPost, fetchMyRooms, getVisitorId } from "./api"
+import { useEffect, useRef, useState } from "react"
+import type { FeedPost, LanguageCode, MyRoomsEntry, Profile } from "../shared/types"
+import { createPost, fetchMyRooms, getVisitorId, updatePost } from "./api"
 import { compressImage, displayNameOf, hasCompletedProfile } from "./profile"
 import { navigate, tabPath } from "./router"
 import { t } from "./i18n"
@@ -46,6 +49,24 @@ function loadDraft(): FeedDraft {
   }
 }
 
+/**
+ * 编辑帖的单帖传递（2026-12-02）：模块级暂存（帖子可能带 4 张 dataURL，
+ * 塞 sessionStorage 会超限），startPostEdit 存入 + 导航，ComposePage
+ * 挂载时 takePostEdit 一次性取走（StrictMode 双渲染安全：只取第一次）。
+ */
+let pendingEditPost: FeedPost | null = null
+
+export function startPostEdit(post: FeedPost): void {
+  pendingEditPost = post
+  navigate("/compose")
+}
+
+function takePostEdit(): FeedPost | null {
+  const post = pendingEditPost
+  pendingEditPost = null
+  return post
+}
+
 export default function ComposePage({
   profile,
 }: {
@@ -53,19 +74,43 @@ export default function ComposePage({
 }) {
   const lang: LanguageCode = profile.language
   const canPost = hasCompletedProfile(profile)
-  const saved = useMemo(loadDraft, [])
-  const savedRef = useRef<FeedDraft>(saved)
-  const [text, setText] = useState(saved.text)
-  const [topic, setTopic] = useState(saved.topic)
-  const [images, setImages] = useState<string[]>(saved.images)
+  // 编辑帖（2026-12-02）：ref 保证 StrictMode 双渲染下只消费一次
+  const editingRef = useRef<FeedPost | null | undefined>(undefined)
+  if (editingRef.current === undefined) editingRef.current = takePostEdit()
+  const editing = editingRef.current
+  const saved = useRef(loadDraft()).current
+  // 编辑态从原帖回填：正文尾部若拼过「\n#话题」拆回来（拆出的长度超过
+  // 话题上限就当没有话题、整段算正文）；配图/房间直接用帖子快照
+  const initial = useRef(
+    editing
+      ? (() => {
+          const idx = editing.text.lastIndexOf("\n#")
+          const maybeTopic = idx >= 0 ? editing.text.slice(idx + 2) : ""
+          const topic = maybeTopic && [...maybeTopic].length <= TOPIC_MAX ? maybeTopic : ""
+          return {
+            text: topic ? editing.text.slice(0, idx) : editing.text,
+            topic,
+            images: (editing.images ?? []).slice(0, IMAGES_MAX),
+          }
+        })()
+      : saved,
+  ).current
+  const savedRef = useRef<FeedDraft>(initial)
+  const [text, setText] = useState(initial.text)
+  const [topic, setTopic] = useState(initial.topic)
+  const [images, setImages] = useState<string[]>(initial.images)
   const [imgBusy, setImgBusy] = useState(false)
   const [imgError, setImgError] = useState(false)
   const [busy, setBusy] = useState(false)
   /** 关闭前草稿询问（内容有变化时弹）。 */
   const [askDraft, setAskDraft] = useState(false)
-  /** 附房间（2026-12-01）：候选=我建的、生命期内自建房；选中一个随帖发布。 */
+  /** 附房间（2026-12-01）：候选=我建的、生命期内自建房；选中一个随帖发布。
+   *  编辑态（2026-12-02）初始选中=原帖附带房间（快照兜底，房间已过期也显示，
+   *  保存时服务端会校验）。 */
   const [myRooms, setMyRooms] = useState<MyRoomsEntry[] | null>(null)
-  const [pickedRoom, setPickedRoom] = useState<MyRoomsEntry | null>(null)
+  const [pickedRoom, setPickedRoom] = useState<MyRoomsEntry | null>(() =>
+    editing?.room ? { ...editing.room } : null,
+  )
   const [roomPickOpen, setRoomPickOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -118,42 +163,48 @@ export default function ComposePage({
     savedRef.current = draft
   }
 
-  /** 发布成功：清草稿回动态列表。 */
+  /** 发布成功：新帖清草稿回动态列表；编辑保存回「我的」页（入口所在）。 */
   async function publish(): Promise<void> {
     if (!canPublish) return
     setBusy(true)
     const body = text.trim()
     const cleanTopic = topic.trim()
     const finalText = cleanTopic ? `${body}\n#${cleanTopic}` : body
-    const result = await createPost(finalText, {
-      name: displayNameOf(profile),
-      ...(profile.countryCode ? { countryCode: profile.countryCode } : {}),
-      ...(profile.gender ? { gender: profile.gender } : {}),
-      ...(profile.avatar && !profile.avatar.startsWith("data:image/")
-        ? { avatar: profile.avatar }
-        : {}),
-      ...(images.length > 0 ? { images } : {}),
-      ...(pickedRoom ? { roomSlug: pickedRoom.slug } : {}),
-    })
+    const result = editing
+      ? await updatePost(editing.id, finalText, images, pickedRoom?.slug ?? "")
+      : await createPost(finalText, {
+          name: displayNameOf(profile),
+          ...(profile.countryCode ? { countryCode: profile.countryCode } : {}),
+          ...(profile.gender ? { gender: profile.gender } : {}),
+          ...(profile.avatar && !profile.avatar.startsWith("data:image/")
+            ? { avatar: profile.avatar }
+            : {}),
+          ...(images.length > 0 ? { images } : {}),
+          ...(pickedRoom ? { roomSlug: pickedRoom.slug } : {}),
+        })
     setBusy(false)
     if (result.ok) {
-      savedRef.current = { text: "", topic: "", images: [] }
-      try {
-        localStorage.removeItem(DRAFT_KEY)
-      } catch {
-        // ignore
+      if (!editing) {
+        savedRef.current = { text: "", topic: "", images: [] }
+        try {
+          localStorage.removeItem(DRAFT_KEY)
+        } catch {
+          // ignore
+        }
+        navigate(tabPath("feed"))
+      } else {
+        navigate(tabPath("me"))
       }
-      navigate(tabPath("feed"))
     } else {
       // 失败留在本页，发布钮恢复；错误码与发帖规则一致（限流/日限/过滤）
       setAskDraft(false)
     }
   }
 
-  /** 点 ×：无变化或有内容但已存档一致 → 直接回；有变化 → 先问草稿。 */
+  /** 点 ×：编辑态直接回（不带草稿）；无变化或已存档一致 → 直接回；有变化 → 先问草稿。 */
   function requestClose(): void {
-    if (!dirty()) {
-      navigate(tabPath("feed"))
+    if (editing || !dirty()) {
+      navigate(editing ? tabPath("me") : tabPath("feed"))
       return
     }
     setAskDraft(true)
@@ -186,14 +237,16 @@ export default function ComposePage({
         >
           ×
         </button>
-        <h2 className="compose-title">{t(lang, "tabFeed")}</h2>
+        <h2 className="compose-title">
+          {t(lang, editing ? "composeEditTitle" : "tabFeed")}
+        </h2>
         <button
           type="button"
           className="compose-publish"
           disabled={!canPublish}
           onClick={() => void publish()}
         >
-          {t(lang, "feedSubmitBtn")}
+          {t(lang, editing ? "composeEditSave" : "feedSubmitBtn")}
         </button>
       </div>
 
@@ -267,9 +320,9 @@ export default function ComposePage({
         />
       </div>
 
-      {/* 附房间（2026-12-01）：只有「我建的、生命期内」房间非空才出入口；
+      {/* 附房间（2026-12-01）：有候选房间或已选中（编辑回填）才出Section；
           选中显示带 × 的房间章，点章上的 × 移除。 */}
-      {myRooms !== null && myRooms.length > 0 && (
+      {(myRooms === null ? false : myRooms.length > 0) || pickedRoom !== null ? (
         <div className="compose-room">
           {pickedRoom ? (
             <span className="compose-room-chip">
@@ -297,7 +350,7 @@ export default function ComposePage({
             </button>
           )}
         </div>
-      )}
+      ) : null}
 
       {/* 选房弹层：列出我生命期内的自建房，点一条即选中并关闭 */}
       {roomPickOpen && (

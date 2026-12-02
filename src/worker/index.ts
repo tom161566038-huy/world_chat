@@ -758,6 +758,7 @@ export default {
       "/api/unfollow": "unfollow",
       "/api/feed": "feed",
       "/api/feed-delete": "feed-delete",
+      "/api/feed-edit": "feed-edit",
       "/api/gift": "gift",
       "/api/greet": "greet",
       "/api/greet/respond": "greet-respond",

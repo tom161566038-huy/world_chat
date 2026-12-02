@@ -459,6 +459,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (request.method === "GET" && url.pathname === "/feed") return this.feedList(request)
     if (request.method === "POST" && url.pathname === "/feed") return this.feedPost(request)
     if (request.method === "POST" && url.pathname === "/feed-delete") return this.feedDelete(request)
+    if (request.method === "POST" && url.pathname === "/feed-edit") return this.feedEdit(request)
     if (request.method === "GET" && url.pathname === "/gifts") {
       return this.gifts(url.searchParams.get("visitorId") ?? "")
     }
@@ -1868,6 +1869,75 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (post.userId !== visitorId) return errorResponse("forbidden", 403)
     await this.state.storage.delete(key)
     return new Response(null, { status: 204 })
+  }
+
+  /**
+   * POST /feed-edit（2026-12-02）：编辑自己的帖（更新原帖，不发新帖）。
+   * 可改正文 / 配图 / 附房间；不占用每日发帖限额、不发奖；`at` 保持原值
+   * （编辑不把帖子顶到最前）。正文改动后按前缀清掉该帖全部译文缓存，
+   * 下次 feedList 按新原文重译。roomSlug 空串 = 移除附带房间。
+   */
+  private async feedEdit(request: Request): Promise<Response> {
+    let body: { visitorId?: string; postId?: string; text?: string; images?: unknown; roomSlug?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const visitorId = (body.visitorId ?? "").trim()
+    const postId = (body.postId ?? "").trim()
+    if (!isValidVisitorId(visitorId) || !/^[0-9]{16}:[0-9a-f-]{36}$/.test(postId)) {
+      return errorResponse("bad_request", 400)
+    }
+    const key = `${POST_PREFIX}${postId}`
+    const post = await this.state.storage.get<FeedPost>(key)
+    if (!post) return errorResponse("not_found", 404)
+    if (post.userId !== visitorId) return errorResponse("forbidden", 403)
+
+    const text = this.cleanField(body.text, POST_MAX_CHARS)
+    if (!text) return errorResponse("bad_request", 400)
+    if (findSpam(text)) return errorResponse("filtered", 400)
+    // 配图：与发帖同款形状校验（可整组清空）
+    const rawImages = Array.isArray(body.images) ? body.images : []
+    const images = rawImages
+      .filter(
+        (img): img is string =>
+          typeof img === "string" && img.startsWith("data:image/") && img.length <= POST_IMAGE_MAX_CHARS,
+      )
+      .slice(0, POST_IMAGE_MAX_COUNT)
+
+    // 附房间：空串/缺省 = 移除；给 slug 则与发帖同款三重校验（存在/生命期内/本人建）
+    let roomRef: FeedRoomRef | undefined
+    const roomSlug = typeof body.roomSlug === "string" ? body.roomSlug.trim() : ""
+    if (roomSlug) {
+      if (!/^[a-z0-9]{3,16}$/.test(roomSlug)) return errorResponse("bad_request", 400)
+      const room = await this.state.storage.get<Room>(`${ROOM_PREFIX}${roomSlug}`)
+      if (!room || (room.closesAt !== undefined && Date.now() >= room.closesAt)) {
+        return errorResponse("not_found", 404)
+      }
+      if ((await this.state.storage.get<string>(`${CREATOR_PREFIX}${roomSlug}`)) !== visitorId) {
+        return errorResponse("forbidden", 403)
+      }
+      roomRef = { slug: roomSlug, title: room.title, closesAt: room.closesAt ?? Date.now() + 86_400_000 }
+    }
+
+    const next: FeedPost = {
+      ...post,
+      text,
+      ...(images.length > 0 ? { images } : {}),
+      ...(roomRef ? { room: roomRef } : {}),
+    }
+    if (images.length === 0) delete next.images
+    if (!roomRef) delete next.room
+    await this.state.storage.put<FeedPost>(key, next)
+
+    // 正文变了，旧译文全部作废（哨兵与各语言缓存一起清）
+    const trKeys = [
+      ...(await this.state.storage.list({ prefix: `${POSTTR_PREFIX}${postId}:` })).keys(),
+    ]
+    if (trKeys.length > 0) await this.state.storage.delete(trKeys)
+
+    return json({ ok: true, post: next })
   }
 
   /** GET /gifts?visitorId=：我收到的礼物（主页礼物段，前 20 条，新的在前）。 */

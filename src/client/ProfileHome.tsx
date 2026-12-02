@@ -37,6 +37,7 @@ import {
 } from "./api"
 import Avatar from "./Avatar"
 import FeedCard from "./FeedCard"
+import { startPostEdit } from "./ComposePage"
 import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import GenderSym from "./GenderSym"
 import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows } from "./profile"
@@ -584,6 +585,7 @@ export default function ProfileHome({
                   language={language}
                   isSelf={post.userId === myId}
                   onDelete={(postId) => void deleteMyPost(postId)}
+                  onEdit={(p) => startPostEdit(p)}
                 />
               ))
             )}
