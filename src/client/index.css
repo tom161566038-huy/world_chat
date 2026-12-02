@@ -4188,56 +4188,66 @@ svg.gender-sym {
 }
 
 .me-hero {
-  /* fixed（2026-12-01）：我的页背景墙钉在视口上，滚的是上面内容 */
+  /* fixed（2026-12-02 对齐他人主页）：背景墙只占顶部一段（同 .profile-hero
+     高度），钉在视口上不随内容滚；不再整屏铺满 */
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: clamp(240px, 40vh, 420px);
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
 }
 
-/* 头像虚化底（2026-12-01）：有头像虚化头像，没有虚化默认色块，
-   不再用聊天房间主题墙；模糊半径大，只留一团同色系的氛围 */
+/* 半透明原图底（2026-12-02 对齐他人主页）：不再虚化，原图 cover 居中裁切
+   + 低透明度，氛围靠下面的渐隐白纱；没传头像时用默认色块打底（色块没有
+   细节，透明度略高一点才看得出氛围） */
 .me-hero-img,
 .me-hero-color {
   position: absolute;
-  inset: -60px;
+  inset: 0;
   display: block;
-  width: calc(100% + 120px);
-  height: calc(100% + 120px);
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  filter: blur(48px) saturate(1.2);
+  object-position: center;
+}
+
+.me-hero-img {
+  opacity: 0.18;
+}
+
+.me-hero-color {
+  opacity: 0.35;
 }
 
 .me-hero-veil {
   position: absolute;
   inset: 0;
-  /* 上透下实：顶区认出头像颜色氛围，底区保卡片对比 */
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bg) 28%, transparent) 0%,
-    color-mix(in srgb, var(--bg) 48%, transparent) 40%,
-    color-mix(in srgb, var(--bg) 82%, transparent) 100%
-  );
+  /* 与他人主页 .profile-hero-tint 同款：向下渐隐到页面底色 */
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0) 35%, var(--bg) 96%);
 }
 
+/* 内容面板（2026-12-02 对齐他人主页）：一整块白卡——上缘圆角、左右通到
+   屏幕边、底部延伸到屏幕最底；从背景墙中段开始（同 .profile-home--hero），
+   上面所有内容（星币行/个人卡/统计卡/三 tab）都收进这一块里 */
 .me-page-body {
   position: relative;
   z-index: 1;
-}
-
-/* 我的页下半大容器（2026-12-01）：动态/照片/成就整体收进来，
-   左右顶到屏幕边（抵消 .setup 侧 padding），自带一层卡底 */
-.me-lower {
   margin:
-    16px calc(-1 * max(20px, env(safe-area-inset-right)))
+    clamp(120px, 22vh, 220px) calc(-1 * max(20px, env(safe-area-inset-right)))
     calc(-1 * (32px + env(safe-area-inset-bottom)))
     calc(-1 * max(20px, env(safe-area-inset-left)));
   padding: 4px max(20px, env(safe-area-inset-right)) 24px max(20px, env(safe-area-inset-left));
-  border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border-radius: 18px 18px 0 0;
+  background: var(--bg-elevated);
+}
+
+/* 我的页下半大容器（2026-12-02 再修）：白面板已上移到 .me-page-body 一层
+   （他人主页同款），这里只留间距、不再自带底色/边框 */
+.me-lower {
+  margin-top: 12px;
 }
 
 .me-topbar {
@@ -4738,7 +4748,8 @@ svg.gender-sym {
 @media (prefers-reduced-motion: reduce) {
   .me-hero-img,
   .me-hero-color {
-    filter: blur(64px);
+    /* 半透明原图不再虚化（2026-12-02），这条随之作废 */
+    filter: none;
   }
 }
 
