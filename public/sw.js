@@ -79,7 +79,9 @@
 // v71：侧栏补 bottom:0 顶到底撑满全高（此前只缩在左上角）；
 // v72：PC 放大一轮——侧栏 248px/品牌24px/导航项16px字+22px图标，内容区
 //      880px 宽留白加大 h1 36px 正文 16px；
-const CACHE = "worldchat-shell-v72"
+// v73：PC 再放大——侧栏 380px（导航项 32px 字 + 44px 图标 + 品牌 36px），
+//      内容区整体 zoom 1.3（欢迎句等小字连排版一起放大）；
+const CACHE = "worldchat-shell-v73"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

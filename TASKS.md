@@ -919,3 +919,8 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       风格很好」）：侧栏改回浅色底 --bg-elevated + 右描边，品牌名/导航项
       用回原色板（ink/muted，hover --bg 底，选中 --accent-soft 底 +
       --accent 字）；sw.js v70
+- [x] 四版（用户反馈「item 大小不对/字体过小/都挤在上部，PC 要明亮大方」）：
+      侧栏 232→248px、品牌 24px 底距拉开、导航项 16px 字 + 22px 图标 +
+      12px 16px 内距 + gap 6px；内容区 760→880px、左右留白 48px、h1 36px、
+      subtitle 17px、正文基准 16px；profile-home/chat/成员栏偏移同步 248px；
+      sw.js v72
