@@ -21,6 +21,7 @@ import {
   createTranslateProvider,
   extractChatText,
   normalizeChatText,
+  runChatModel,
   sameLanguage,
   type TranslateEnv,
 } from "../translate/provider"
@@ -1155,18 +1156,17 @@ export class RoomDurableObject implements DurableObject {
       }
       if (context.length === 0) return
 
-      // AI binding 不吃 AbortSignal，用竞速超时防止远端代理悬死（同 provider）
-      const output = await Promise.race([
-        this.env.AI.run("@cf/zai-org/glm-4.7-flash", {
+      // AI binding 不吃 AbortSignal；glm 超时/挂起自动切 llama 备用（runChatModel）
+      const output = await runChatModel(
+        this.env.AI,
+        {
           messages: [{ role: "system", content: ai.systemPrompt }, ...context],
           temperature: AI_TEMPERATURE,
           max_tokens: AI_MAX_TOKENS,
-          chat_template_kwargs: { enable_thinking: false },
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("AI 回复超时")), AI_TIMEOUT_MS),
-        ),
-      ])
+        },
+        AI_TIMEOUT_MS,
+        "ai-room",
+      )
       // 复用翻译链的响应解析与清洗（剥引号/代码块、识别拒答套话），超长截断
       const text = normalizeChatText(extractChatText(output)).slice(0, MAX_TEXT_LENGTH)
       if (!text) return
@@ -1269,17 +1269,16 @@ export class RoomDurableObject implements DurableObject {
       }
       if (context.length === 0) return
 
-      const output = await Promise.race([
-        this.env.AI.run("@cf/zai-org/glm-4.7-flash", {
+      const output = await runChatModel(
+        this.env.AI,
+        {
           messages: [{ role: "system", content: persona.systemPrompt }, ...context],
           temperature: ADMIN_TEMPERATURE,
           max_tokens: ADMIN_MAX_TOKENS,
-          chat_template_kwargs: { enable_thinking: false },
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("AI 回复超时")), AI_TIMEOUT_MS),
-        ),
-      ])
+        },
+        AI_TIMEOUT_MS,
+        "admin-reply",
+      )
       const text = normalizeChatText(extractChatText(output)).slice(0, MAX_TEXT_LENGTH)
       if (!text || findSpam(text) || this.closed) return
 
@@ -1316,8 +1315,9 @@ export class RoomDurableObject implements DurableObject {
       if (this.sessions.size === 0) return
       const item = GIFT_ITEM_NAMES[amount] ?? `${amount}✦ gift`
       const langName = LANGUAGE_NAMES[lang] ?? "the same language the sender used"
-      const output = await Promise.race([
-        this.env.AI.run("@cf/zai-org/glm-4.7-flash", {
+      const output = await runChatModel(
+        this.env.AI,
+        {
           messages: [
             { role: "system", content: persona.systemPrompt },
             {
@@ -1327,12 +1327,10 @@ export class RoomDurableObject implements DurableObject {
           ],
           temperature: ADMIN_TEMPERATURE,
           max_tokens: ADMIN_MAX_TOKENS,
-          chat_template_kwargs: { enable_thinking: false },
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("AI 致谢超时")), AI_TIMEOUT_MS),
-        ),
-      ])
+        },
+        AI_TIMEOUT_MS,
+        "admin-thanks",
+      )
       const text = normalizeChatText(extractChatText(output)).slice(0, MAX_TEXT_LENGTH)
       if (!text || findSpam(text) || this.closed) return
       await this.state.storage.put(ADMIN_PENDING_KEY, {

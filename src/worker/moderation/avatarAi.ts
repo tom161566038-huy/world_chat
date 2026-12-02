@@ -16,13 +16,10 @@
  * llama-3.2-11b-vision；该模型需在账号上同意一次 Community License）。
  */
 
-import { extractChatText, normalizeChatText, type AiLike } from "../translate/provider"
+import { extractChatText, normalizeChatText, runChatModel, type AiLike } from "../translate/provider"
 
 /** 看图模型：Workers AI 的 llama-3.2-11b-vision-instruct（免费额度内）。 */
 const IMAGE_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct"
-
-/** 判定模型：与翻译同一颗 glm-4.7-flash（免费层）。 */
-const JUDGE_MODEL = "@cf/zai-org/glm-4.7-flash"
 
 /** llama vision 竞速超时：看图比纯文本慢（移动端大图更慢），放宽到 30s。 */
 const IMAGE_TIMEOUT_MS = 30_000
@@ -106,22 +103,22 @@ const JUDGE_SYSTEM = [
 ].join(" ")
 
 /**
- * 第二级：glm 拿描述判 APPROVE / REJECT。
+ * 第二级：glm 拿描述判 APPROVE / REJECT（挂起自动切 llama 备用，runChatModel）。
  * UNCLEAR / 没吐出可识别词 = 失败（抛错），fail-closed 可重试，绝不默认放行。
  */
 async function judgeCaption(ai: AiLike, caption: string): Promise<AvatarVerdict> {
-  const output = await raceTimeout(
-    ai.run(JUDGE_MODEL, {
+  const output = await runChatModel(
+    ai,
+    {
       messages: [
         { role: "system", content: JUDGE_SYSTEM },
         { role: "user", content: caption },
       ],
       temperature: 0,
       max_tokens: 8,
-      chat_template_kwargs: { enable_thinking: false },
-    }),
+    },
     JUDGE_TIMEOUT_MS,
-    "glm 判定",
+    "头像判定",
   )
   const text = normalizeChatText(extractChatText(output)).toUpperCase()
   if (text.includes("REJECT")) return "rejected"

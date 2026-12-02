@@ -48,8 +48,8 @@ export interface TranslateEnv {
 
 const FETCH_TIMEOUT_MS = 10_000
 
-/** glm-4.7-flash 是推理型模型，即使关掉 thinking 也比专用翻译模型慢，超时单独放宽。 */
-const CHAT_TIMEOUT_MS = 15_000
+/** glm/llama 指令模型的单次竞速超时（备用切换后最坏两次，详见 runChatModel）。 */
+const CHAT_TIMEOUT_MS = 10_000
 
 /** 提示词里用英文语言名比裸语言码更稳；没映射到的语言直接用码。 */
 const LANGUAGE_NAMES: Record<string, string> = {
@@ -68,6 +68,66 @@ const LANGUAGE_NAMES: Record<string, string> = {
 
 function languageName(code: string): string {
   return LANGUAGE_NAMES[code.toLowerCase()] ?? code
+}
+
+/**
+ * 聊天指令模型（产品负责人批准的 Workers AI 免费层白名单）：
+ * 主模型 glm-4.7-flash；备用 @cf/meta/llama-3.3-70b-instruct-fp8-fast
+ * （2026-12-02 批准追加；实测 fp8-free 后缀在本账号不存在——5007 No such
+ * model，fp8-fast 可用且 191ms / 1.5 neurons）——glm 端点当天曾整段挂起
+ * （超时无响应，翻译链有 m2m100 兜底尚可自愈，但管理员回复 / AI 场景房 /
+ * 氛围摘要 / 头像审核判定只有这一颗模型，挂了就集体哑火），故统一走这个
+ * 带备用切换的入口。
+ */
+export const CHAT_MODEL_PRIMARY = "@cf/zai-org/glm-4.7-flash"
+export const CHAT_MODEL_FALLBACK = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+/** runChatModel 的统一入参（各调用点自定 temperature / max_tokens）。 */
+export interface ChatModelArgs {
+  messages: Array<{ role: "system" | "user" | "assistant"; content: string }>
+  temperature?: number
+  max_tokens?: number
+}
+
+/** AI binding 不吃 AbortSignal，统一竞速超时防远端代理悬死。 */
+function raceChatTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} 超时`)), ms),
+    ),
+  ])
+}
+
+/**
+ * 聊天指令模型统一入口：先打 glm，超时/报错自动切 llama 备用再试一次
+ * （同一超时预算按次计，不做全局预算——调用方 fail-soft/fail-closed 各有处置）。
+ * 只抛最后一次的错误，失败原因已带模型标签打进日志。
+ */
+export async function runChatModel(
+  ai: AiLike,
+  args: ChatModelArgs,
+  timeoutMs: number,
+  label = "chat",
+): Promise<unknown> {
+  const common = {
+    messages: args.messages,
+    temperature: args.temperature,
+    max_tokens: args.max_tokens,
+  }
+  try {
+    // glm 带 thinking，尝试关掉（后端不认这个键也不影响调用，只是慢一点）
+    return await raceChatTimeout(
+      ai.run(CHAT_MODEL_PRIMARY, { ...common, chat_template_kwargs: { enable_thinking: false } }),
+      timeoutMs,
+      `${label}/glm`,
+    )
+  } catch (error) {
+    console.error(
+      `[ai-model] ${label} 主模型失败，切备用: ${error instanceof Error ? error.message : error}`,
+    )
+    return await raceChatTimeout(ai.run(CHAT_MODEL_FALLBACK, { ...common }), timeoutMs, `${label}/llama`)
+  }
 }
 
 /** 模拟 Chrome 浏览器的 UA，clients5 的 dict-chrome-ex 入口期望浏览器类请求。 */
@@ -128,21 +188,20 @@ export class WorkersAiChatProvider implements TranslateProvider {
     ].join(" ")
     let output: unknown
     try {
-      // AI binding 不吃 AbortSignal，沿用竞速超时，防止远端代理悬死整条链
-      output = await Promise.race([
-        this.ai.run("@cf/zai-org/glm-4.7-flash", {
+      // glm 失败自动切 llama 备用（runChatModel），再往后才是 m2m100
+      output = await runChatModel(
+        this.ai,
+        {
           messages: [
             { role: "system", content: system },
             { role: "user", content: request.text },
           ],
           temperature: 0,
           max_tokens: Math.min(600, request.text.length * 3 + 64),
-          chat_template_kwargs: { enable_thinking: false },
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("WorkersAiChat 超时")), CHAT_TIMEOUT_MS),
-        ),
-      ])
+        },
+        CHAT_TIMEOUT_MS,
+        "translate",
+      )
     } catch (error) {
       throw new Error(`WorkersAiChat 调用失败: ${error instanceof Error ? error.message : error}`)
     }
