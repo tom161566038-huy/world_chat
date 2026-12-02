@@ -1,14 +1,19 @@
 /**
  * 动态帖子行（阶段 23 从 FeedPage 抽出）：动态 tab 与个人主页动态段
- * 共用。isSelf 时显示删除按钮；onOpenProfile 时作者名可点开主页。
- * 2026-12-01：正文按观察者语言显示（服务端 translatedText），带「查看原文」
- * 切换（聊天同款底线）；头部名字右侧改性别符号（国旗已在头像左下角角标）。
+ * 共用。isSelf 时显示删除按钮——只该在个人主页的动态段出现（2026-12-02
+ * 产品拍板：广场保持干净的浏览流，管理自己内容回「我的」页做）；
+ * onOpenProfile 时作者名可点开主页。
+ * 2026-12-02：配图改统一方图——最多露 3 张，超过时第 3 格变「更多」，
+ * 打开本帖图片二级页（网格全展示），点任意格进共享 PhotoViewer 大图页；
+ * 附带房间改房间卡缩小版（品牌冷渐变白字，点进房/过期 toast）。
  */
 import { useState } from "react"
+import { createPortal } from "react-dom"
 import type { FeedPost } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
 import Avatar from "./Avatar"
 import GenderSym from "./GenderSym"
+import PhotoViewer from "./PhotoViewer"
 import { flagEmoji } from "./profile"
 import { navigate } from "./router"
 import { t } from "./i18n"
@@ -22,7 +27,7 @@ export default function FeedCard({
 }: {
   post: FeedPost
   language: LanguageCode
-  /** 是自己发的帖：显示删除按钮（删除动作由调用方执行）。 */
+  /** 是自己发的帖：显示删除按钮（删除动作由调用方执行；只用于个人主页动态段）。 */
   isSelf?: boolean
   onDelete?: (postId: string) => void
   /** 作者名可点开主页（动态 tab 用；主页内嵌动态段可不传）。 */
@@ -38,8 +43,13 @@ export default function FeedCard({
   const [showOriginal, setShowOriginal] = useState(false)
   /** 房间已过期提示（2026-12-01）：点帖子房间条时按快照 closesAt 判断。 */
   const [roomToast, setRoomToast] = useState(false)
+  // 配图（2026-12-02）：大图页下标 + 图片列表二级页开合
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null)
+  const [imgListOpen, setImgListOpen] = useState(false)
   // 上传头像不进帖子快照（脱敏），有标记就走懒加载图片路由（与搭子页同一套）
   const photoUrl = post.hasAvatar ? `/api/user/${post.userId}/avatar` : ""
+  const postImages = post.images ?? []
+  const gridImages = postImages.slice(0, 3)
 
   function openRoom(): void {
     const room = post.room
@@ -119,26 +129,89 @@ export default function FeedCard({
           {showOriginal ? t(language, "hideOriginal") : t(language, "showOriginal")}
         </button>
       )}
-      {/* 配图（2026-12-01 发布页）：一行最多 3 张的方图网格 */}
-      {post.images && post.images.length > 0 && (
-        <div className={`feed-card-imgs feed-card-imgs--${Math.min(post.images.length, 3)}`}>
-          {post.images.map((img, index) => (
-            <img key={index} src={img} alt="" loading="lazy" />
-          ))}
+      {/* 配图（2026-12-02 重做）：统一方块，最多露 3 张——超过时第 3 格盖
+          「更多」，点它进本帖图片二级页；其余格直接进大图页 */}
+      {postImages.length > 0 && (
+        <div className="feed-card-imgs">
+          {gridImages.map((img, index) => {
+            const isMore = index === 2 && postImages.length > 3
+            return (
+              <button
+                type="button"
+                className="feed-card-img-cell"
+                key={`${index}:${img.slice(-16)}`}
+                onClick={() => (isMore ? setImgListOpen(true) : setViewerIndex(index))}
+              >
+                <img src={img} alt="" loading="lazy" />
+                {isMore && (
+                  <span className="feed-card-img-more">{t(language, "feedImagesMore")}</span>
+                )}
+              </button>
+            )
+          })}
         </div>
       )}
-      {/* 附带的房间（2026-12-01）：点房间条直接进房（过期弹 toast 不进）；
-          点作者头像/名字才是主页 */}
+      {/* 附带的房间（2026-12-02 改缩小版房卡）：品牌冷渐变白字一行卡，
+          点房间条直接进房（过期弹 toast 不进）；点作者头像/名字才是主页 */}
       {post.room ? (
         <button type="button" className="feed-card-room" onClick={openRoom}>
-          <span aria-hidden="true">🏠</span>
+          <span className="feed-card-room-icon" aria-hidden="true">
+            🏠
+          </span>
           <span className="feed-card-room-title">{post.room.title}</span>
+          <span className="feed-card-room-chevron" aria-hidden="true">
+            ›
+          </span>
         </button>
       ) : null}
       {roomToast && (
         <span className="greet-toast" role="status">
           {t(language, "feedRoomExpired")}
         </span>
+      )}
+
+      {/* 本帖图片二级页（2026-12-02）：顶部标题 + 左返回 + 全量方图网格；
+          点任意格进共享大图页（PhotoViewer z-index 更高自然盖在上面） */}
+      {imgListOpen &&
+        createPortal(
+          <div className="feed-img-page" role="dialog" aria-label={t(language, "feedImagesTitle")}>
+            <div className="feed-img-page-top">
+              <button
+                type="button"
+                className="feed-img-page-back"
+                onClick={() => {
+                  setImgListOpen(false)
+                  setViewerIndex(null)
+                }}
+                aria-label={t(language, "closeBtn")}
+              >
+                ‹
+              </button>
+              <h2>{t(language, "feedImagesTitle")}</h2>
+            </div>
+            <div className="feed-img-page-grid">
+              {postImages.map((img, index) => (
+                <button
+                  type="button"
+                  className="feed-img-page-cell"
+                  key={`${index}:${img.slice(-16)}`}
+                  onClick={() => setViewerIndex(index)}
+                >
+                  <img src={img} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          </div>,
+          document.body,
+        )}
+      {viewerIndex !== null && (
+        <PhotoViewer
+          items={postImages.map((image) => ({ image }))}
+          index={viewerIndex}
+          language={language}
+          onClose={() => setViewerIndex(null)}
+          onIndex={setViewerIndex}
+        />
       )}
     </article>
   )

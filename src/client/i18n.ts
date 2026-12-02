@@ -103,6 +103,10 @@ interface Strings {
   hideOriginal: string
   /** 动态帖房间条：房间已过期时点进的提示。 */
   feedRoomExpired: string
+  /** 帖子配图网格：超过 3 张时第 3 格盖的「更多」。 */
+  feedImagesMore: string
+  /** 本帖图片二级页标题。 */
+  feedImagesTitle: string
   showTranslation: string
   hideTranslation: string
   translating: string
@@ -460,6 +464,8 @@ const STRINGS: Record<string, Strings> = {
     showOriginal: "查看原文",
     hideOriginal: "收起原文",
     feedRoomExpired: "您要进入的房间已经过期了",
+    feedImagesMore: "更多",
+    feedImagesTitle: "帖子图片",
     showTranslation: "查看译文",
     hideTranslation: "收起译文",
     translating: "翻译中…",
@@ -799,6 +805,8 @@ const STRINGS: Record<string, Strings> = {
     showOriginal: "Show original",
     hideOriginal: "Hide original",
     feedRoomExpired: "The room you're trying to join has expired",
+    feedImagesMore: "More",
+    feedImagesTitle: "Post photos",
     showTranslation: "Show translation",
     hideTranslation: "Hide translation",
     translating: "Translating…",
@@ -1139,6 +1147,8 @@ const STRINGS: Record<string, Strings> = {
     showOriginal: "原文を見る",
     hideOriginal: "原文を閉じる",
     feedRoomExpired: "入ろうとしたルームはすでに終了しています",
+    feedImagesMore: "もっと",
+    feedImagesTitle: "投稿の写真",
     showTranslation: "翻訳を見る",
     hideTranslation: "翻訳を閉じる",
     translating: "翻訳中…",
@@ -1478,6 +1488,8 @@ const STRINGS: Record<string, Strings> = {
     showOriginal: "Ver original",
     hideOriginal: "Ocultar original",
     feedRoomExpired: "La sala que intentas entrar ya ha expirado",
+    feedImagesMore: "Más",
+    feedImagesTitle: "Fotos del post",
     showTranslation: "Ver traducción",
     hideTranslation: "Ocultar traducción",
     translating: "Traduciendo…",
@@ -1817,6 +1829,8 @@ const STRINGS: Record<string, Strings> = {
     showOriginal: "Voir l'original",
     hideOriginal: "Masquer l'original",
     feedRoomExpired: "Le salon que vous voulez rejoindre a expiré",
+    feedImagesMore: "Plus",
+    feedImagesTitle: "Photos du post",
     showTranslation: "Voir la traduction",
     hideTranslation: "Masquer la traduction",
     translating: "Traduction…",

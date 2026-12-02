@@ -3745,33 +3745,45 @@ svg.gender-sym {
   color: var(--ink-muted);
 }
 
-/* 帖子里的房间条（2026-12-01）：点直接进房 */
+/* 帖子里的房间条（2026-12-02 改缩小版房卡）：品牌冷渐变白字一行卡，
+   点直接进房（过期 toast 不进） */
 .feed-card-room {
   margin-top: 10px;
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  border-radius: var(--radius-m);
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
-  color: var(--ink);
+  gap: 10px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 14px;
+  background: var(--grad-cool);
+  color: #fff;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   text-align: left;
 }
 
-.feed-card-room:hover {
-  border-color: var(--accent);
+.feed-card-room-icon {
+  flex: none;
+  font-size: 20px;
+  line-height: 1;
 }
 
 .feed-card-room-title {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.feed-card-room-chevron {
+  flex: none;
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.8;
 }
 
 .compose-topic-hash {
@@ -3904,32 +3916,111 @@ svg.gender-sym {
   color: var(--ink-muted);
 }
 
-/* 帖子配图（2026-12-01 发布页）：一行最多 3 张的方图网格，1 张给大图 */
+/* 帖子配图（2026-12-02 重做）：统一方图三列，最多露 3 张——超过时第 3 格
+   盖「更多」进本帖图片二级页，其余格直接进共享大图页（PhotoViewer） */
 .feed-card-imgs {
   margin-top: 10px;
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 
-.feed-card-imgs img {
+.feed-card-img-cell {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  display: block;
+}
+
+.feed-card-img-cell img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: var(--radius-s);
   display: block;
-  aspect-ratio: 1;
 }
 
-.feed-card-imgs--1 img {
-  aspect-ratio: 4 / 3;
+/* 第 3 格「更多」：黑纱居中白字 */
+.feed-card-img-more {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.feed-card-imgs--2 {
-  grid-template-columns: repeat(2, 1fr);
+/* 本帖图片二级页（2026-12-02）：全屏网格页，z-index 高于普通页面、
+   低于共享大图页 PhotoViewer（z-index 90），大图页自然盖上来 */
+.feed-img-page {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-.feed-card-imgs--3 {
+.feed-img-page-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.feed-img-page-top h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+}
+
+.feed-img-page-back {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.feed-img-page-grid {
+  padding: 12px;
+  display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.feed-img-page-cell {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+}
+
+.feed-img-page-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 /* 他人主页操作条（阶段 19B）：关注 / 打招呼 / 送礼 */

@@ -1,13 +1,15 @@
 /**
  * 动态 tab（阶段 19B；2026-12-01 发布迁出）：帖子流列表 + 右上角笔形入口
  * 进专门发布页 /compose。发帖规则不变（≤280 字，每日限 5、前 3 帖有奖，
- * 判定全在服务端）；自己发的帖可删；点作者开主页。
+ * 判定全在服务端）；点作者开主页。
  * 纯时间序无推荐算法，不造假用户。
+ * 2026-12-02：广场撤掉删除按钮——保持干净的浏览流，管理自己内容回
+ * 「我的」页动态段做（FeedCard 的 isSelf/onDelete 只在那边传）。
  */
 import { useCallback, useEffect, useState } from "react"
 import type { FeedPost } from "../shared/types"
 import type { LanguageCode, Profile } from "../shared/types"
-import { deletePost, fetchFeed, getVisitorId } from "./api"
+import { fetchFeed, getVisitorId } from "./api"
 import FeedCard from "./FeedCard"
 import { hasCompletedProfile } from "./profile"
 import { navigate } from "./router"
@@ -78,13 +80,6 @@ export default function FeedPage({ profile, onOpenProfile }: FeedPageProps) {
               key={post.id}
               post={post}
               language={lang}
-              isSelf={post.userId === myId}
-              onDelete={(postId) => {
-                void (async () => {
-                  const result = await deletePost(postId)
-                  if (result.ok) await load()
-                })()
-              }}
               onOpenProfile={(p) =>
                 onOpenProfile({
                   userId: p.userId,

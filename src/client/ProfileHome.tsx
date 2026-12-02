@@ -10,7 +10,7 @@
  * 按需 HTTP 拉取，join 热路径不带）。
  */
 import { useEffect, useMemo, useRef, useState } from "react"
-import { createPortal } from "react-dom"
+import PhotoViewer from "./PhotoViewer"
 import type { GlobalPhoto, GlobalProfile, GiftRecord } from "../shared/types"
 import type { LanguageCode, RoomMemberProfile } from "../shared/types"
 import type { FeedPost } from "../shared/types"
@@ -846,47 +846,17 @@ export default function ProfileHome({
         )}
       </div>
 
-      {/* 全屏照片查看器（阶段 24）：左上角返回、左右切换、底部一行描述。
-          2026-12-01 改 portal 挂 body：内嵌模式（我的页）容器带 backdrop-filter，
-          会让 position:fixed 相对容器定位——查看器被锁在卡片里，像「在原页面
-          打开」；portal 后成为真正的全屏二级页面。 */}
-      {viewerIndex !== null &&
-        placedPhotos[viewerIndex] &&
-        createPortal(
-          <div className="photo-viewer" role="dialog" aria-label={t(language, "photoWallLabel")}>
-            <button
-              type="button"
-              className="photo-viewer-back"
-              onClick={() => setViewerIndex(null)}
-              aria-label={t(language, "closeBtn")}
-            >
-              ‹
-            </button>
-            <img className="photo-viewer-img" src={placedPhotos[viewerIndex].image} alt="" />
-            {placedPhotos.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  className="photo-viewer-nav photo-viewer-nav--prev"
-                  onClick={() => setViewerIndex((viewerIndex + placedPhotos.length - 1) % placedPhotos.length)}
-                  aria-label={t(language, "photoPrev")}
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  className="photo-viewer-nav photo-viewer-nav--next"
-                  onClick={() => setViewerIndex((viewerIndex + 1) % placedPhotos.length)}
-                  aria-label={t(language, "photoNext")}
-                >
-                  ›
-                </button>
-              </>
-            )}
-            <div className="photo-viewer-caption">{placedPhotos[viewerIndex].caption ?? ""}</div>
-          </div>,
-          document.body,
-        )}
+      {/* 全屏照片查看器（阶段 24；2026-12-02 抽成 PhotoViewer 共享组件）：
+          照片墙与帖子配图打开的是同一个大图页 */}
+      {viewerIndex !== null && (
+        <PhotoViewer
+          items={placedPhotos.map((p) => ({ image: p.image, ...(p.caption ? { caption: p.caption } : {}) }))}
+          index={viewerIndex}
+          language={language}
+          onClose={() => setViewerIndex(null)}
+          onIndex={setViewerIndex}
+        />
+      )}
     </div>
   )
 }
