@@ -14,6 +14,7 @@ import type { WalletState } from "../shared/wallet"
 import {
   fetchBuddies,
   fetchInbox,
+  fetchUserProfile,
   fetchWallet,
   getVisitorId,
 } from "./api"
@@ -45,6 +46,11 @@ export default function MePage({
   const [following, setFollowing] = useState(0)
   const [followers, setFollowers] = useState(0)
   const [likedYou, setLikedYou] = useState(0)
+  /**
+   * 背景墙原图（2026-12-02）：全局档案里的 heroImage（头像上传时一并存的
+   * 1280px 高清版）。本地 Profile 只有压缩小头像，放大铺墙会锯齿。
+   */
+  const [heroImage, setHeroImage] = useState<string | null>(null)
   /** 打卡弹层（连续登录天数卡点开）：打卡成功经 onWallet 回写统计数字。 */
   const [checkinOpen, setCheckinOpen] = useState(false)
   /** 心动你的人列表（心动卡片点开）。 */
@@ -52,8 +58,8 @@ export default function MePage({
 
   useEffect(() => {
     let cancelled = false
-    void Promise.all([fetchWallet(myId), fetchBuddies(myId), fetchInbox(myId)]).then(
-      ([wallet, buddies, inbox]) => {
+    void Promise.all([fetchWallet(myId), fetchBuddies(myId), fetchInbox(myId), fetchUserProfile(myId)]).then(
+      ([wallet, buddies, inbox, global]) => {
         if (cancelled) return
         if (wallet) {
           setBalance(wallet.balance)
@@ -65,6 +71,9 @@ export default function MePage({
         }
         if (inbox) {
           setLikedYou(inbox.entries.filter((e) => e.kind === "liked_you").length)
+        }
+        if (global?.heroImage?.startsWith("data:image/")) {
+          setHeroImage(global.heroImage)
         }
       },
     )
@@ -90,7 +99,9 @@ export default function MePage({
   return (
     <main className="setup me-page">
       <div className="me-hero" aria-hidden="true">
-        {profile.avatar && profile.avatar.startsWith("data:image/") ? (
+        {heroImage ? (
+          <img className="me-hero-img" src={heroImage} alt="" />
+        ) : profile.avatar && profile.avatar.startsWith("data:image/") ? (
           <img className="me-hero-img" src={profile.avatar} alt="" />
         ) : (
           <span

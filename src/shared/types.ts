@@ -81,6 +81,13 @@ export interface GlobalProfile {
   goals?: string
   /** 头像：预设色 "#rrggbb" 或已过审的 dataURL；被拒的图片不落盘。 */
   avatar?: string
+  /**
+   * 背景墙原图（2026-12-02）：头像上传时一并压缩保存的高清版（最长边
+   * ~1280px），主页背景墙用它而不是放大小头像（小图放大有锯齿）。
+   * 与头像同一张照片、同一次审核——只有 avatarStatus = approved 时才落盘，
+   * 被拒/审核不可用绝不落盘（与头像同一隐私承诺）。
+   */
+  heroImage?: string
   avatarStatus: AvatarStatus
   /** 官方 AI 管理员标记（2026-12-01）：只经 /admin/user-ai 写入，主页显示 AI 徽章。 */
   isAi?: boolean

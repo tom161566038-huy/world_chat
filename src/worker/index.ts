@@ -2,6 +2,7 @@ import { BUILTIN_ROOMS, BUILTIN_ROOM_IDS } from "../shared/rooms"
 import {
   IMAGE_DATA_URL_PATTERN,
   MAX_AVATAR_DATAURL_CHARS,
+  MAX_HERO_IMAGE_CHARS,
   isPresetAvatarColor,
   isValidVisitorId,
 } from "../shared/profile"
@@ -123,16 +124,38 @@ async function handleSaveMe(request: Request, env: Env): Promise<Response> {
     return Response.json({ error: "bad_request" }, { status: 400 })
   }
   const rawAvatar = typeof input.avatar === "string" ? input.avatar : ""
+  // 背景墙原图（2026-12-02）：与头像同一张照片的高清版，随头像上传一起走。
+  // 形状不合法直接 400（真客户端不会发出这种请求）；未上传头像的路径一律
+  // 不落新 hero（保留存量），杜绝只刷背景墙绕过头像审核。
+  const rawHero = typeof input.heroImage === "string" ? input.heroImage : ""
+  const heroUsable =
+    rawHero !== "" &&
+    IMAGE_DATA_URL_PATTERN.test(rawHero) &&
+    rawHero.length <= MAX_HERO_IMAGE_CHARS
+  if (rawHero !== "" && !heroUsable) {
+    return Response.json({ error: "bg_invalid" }, { status: 400 })
+  }
+  delete (input as { heroImage?: string }).heroImage
 
   // 头像的四种走向，各自组装真正落盘的 profile（avatar/avatarStatus 只听编排的）
   let toSave: Partial<GlobalProfile>
   let respondedStatus: "approved" | "rejected" | "none" | "busy"
 
-  /** 带上文字字段，头像字段按结论覆盖（avatar 为 null = 不落任何头像）。 */
-  const compose = (status: AvatarStatus, avatar: string | null): Partial<GlobalProfile> => {
+  /**
+   * 带上文字字段，头像字段按结论覆盖（avatar 为 null = 不落任何头像）。
+   * hero 同理：不传 = 不落（背景墙撤掉/清掉）；传字符串 = 落这张
+   * （只传已过审的现图，或头像与本图双双过审的新图）。
+   */
+  const compose = (
+    status: AvatarStatus,
+    avatar: string | null,
+    hero?: string,
+  ): Partial<GlobalProfile> => {
     const next: Partial<GlobalProfile> = { ...input, avatarStatus: status }
     delete next.avatar
     if (avatar !== null) next.avatar = avatar
+    delete next.heroImage
+    if (hero) next.heroImage = hero
     return next
   }
 
@@ -155,7 +178,8 @@ async function handleSaveMe(request: Request, env: Env): Promise<Response> {
         .profile ?? null
       : null
     if (rawAvatar === (current?.avatar ?? "") && current?.avatarStatus === "approved") {
-      toSave = compose("approved", rawAvatar)
+      // 头像与已过审存量相同：复用结论。hero 只在原样重发时保留（不重复审）
+      toSave = compose("approved", rawAvatar, current?.heroImage)
       respondedStatus = "approved"
     } else {
       // 真新图：先消费额度（每ID每日 5 次、全站每日 300 次，美东日界）
@@ -174,29 +198,44 @@ async function handleSaveMe(request: Request, env: Env): Promise<Response> {
           .catch(() => undefined)
       if (!quota.ok) {
         // 额度尽：fail-closed 不落新图，保留现有头像与状态，文字照常保存
-        toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null)
+        toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null, current?.heroImage)
         respondedStatus = "busy"
       } else if (!env.AI) {
         await reportVerdict("error", "no AI binding")
-        toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null)
+        toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null, current?.heroImage)
         respondedStatus = "busy"
       } else {
         try {
           const result = await moderateAvatar(env.AI, rawAvatar)
           await reportVerdict(result.verdict, result.caption)
           if (result.verdict === "approved") {
-            toSave = compose("approved", rawAvatar)
+            // 头像过审：背景墙原图（同一张照片的高清版，2026-12-02）再单独
+            // 过一遍审核——两图各自过审，客户端没法借其中一张夹带未审内容；
+            // hero 审核挂了/被拒只撤墙图，头像结论不受影响
+            let hero: string | undefined = current?.heroImage
+            if (heroUsable && rawHero !== (current?.heroImage ?? "")) {
+              try {
+                const heroResult = await moderateAvatar(env.AI, rawHero)
+                await reportVerdict(heroResult.verdict, `hero: ${heroResult.caption}`)
+                hero = heroResult.verdict === "approved" ? rawHero : current?.heroImage
+              } catch (heroError) {
+                const heroMessage = heroError instanceof Error ? heroError.message : String(heroError)
+                console.error("[moderation] 背景墙原图审核失败（fail-closed）", heroMessage)
+                await reportVerdict("error", `hero: ${heroMessage.slice(0, 280)}`)
+              }
+            }
+            toSave = compose("approved", rawAvatar, hero)
             respondedStatus = "approved"
           } else {
             // 被拒：图片绝不落盘（隐私承诺），保留现有头像与状态
-            toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null)
+            toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null, current?.heroImage)
             respondedStatus = "rejected"
           }
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
           console.error("[moderation] 头像审核失败（fail-closed）", message)
           await reportVerdict("error", message.slice(0, 300))
-          toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null)
+          toSave = compose(current?.avatarStatus ?? "none", current?.avatar ?? null, current?.heroImage)
           respondedStatus = "busy"
         }
       }

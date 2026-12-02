@@ -4528,12 +4528,19 @@ svg.gender-sym {
   -webkit-backdrop-filter: blur(8px);
 }
 
-/* 我的页下半区（2026-12-01 再修）：去掉分层——容器与内部小卡都不再自带
-   底色/边框，整块只留 me-lower 一层背景 */
+/* 我的页下半区（2026-12-02 三修）：嵌入态主页不再自带边框/内缩——外层
+   白面板（.me-page-body）已经统一定宽，这里与上方卡片同宽（去掉内嵌
+   .profile-home-inner 基础样式的 1px 边框和 32/24 内边距） */
 .me-page .profile-home--inline {
   background: none;
-  border-radius: var(--radius-l);
-  padding: 12px 16px 16px;
+  padding: 0;
+}
+
+.me-page .profile-home--inline .profile-home-inner {
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  background: none;
 }
 
 .me-page .profile-home--inline .me-card {

@@ -10,6 +10,7 @@ import {
   IMAGE_DATA_URL_PATTERN,
   MAX_AVATAR_DATAURL_CHARS,
   MAX_GOALS_CHARS,
+  MAX_HERO_IMAGE_CHARS,
   MAX_PHOTOS,
   MAX_PHOTO_CAPTION_CHARS,
   MAX_PHOTO_CHARS,
@@ -1021,6 +1022,16 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     if (profile.avatarStatus === "rejected" && profile.avatar && profile.avatar.startsWith("data:image/")) {
       delete profile.avatar
+    }
+    // 背景墙原图（2026-12-02）：与头像同审，只随 approved 档案落盘；
+    // Worker 编排已保证未审新图传不进来，这里再卡形状/大小/状态三道
+    if (
+      profile.avatarStatus === "approved" &&
+      typeof input.heroImage === "string" &&
+      input.heroImage.length <= MAX_HERO_IMAGE_CHARS &&
+      IMAGE_DATA_URL_PATTERN.test(input.heroImage)
+    ) {
+      profile.heroImage = input.heroImage
     }
     return profile
   }

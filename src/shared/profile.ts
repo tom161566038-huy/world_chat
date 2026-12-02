@@ -20,6 +20,12 @@ export const MAX_PHOTO_CAPTION_CHARS = 60
 /** 上传头像 dataURL 长度上限（≈100KB），与 Room DO 的 MAX_AVATAR_CHARS 对齐。 */
 export const MAX_AVATAR_DATAURL_CHARS = 140_000
 
+/**
+ * 背景墙原图（heroImage，2026-12-02）dataURL 长度上限：与照片墙/房间背景
+ * 同档（客户端 1280px 档压到 ≤300k，服务端预检线 320k）。
+ */
+export const MAX_HERO_IMAGE_CHARS = 320_000
+
 /** dataURL 严格形状：只收 webp/jpeg/png 的纯 base64（与房间背景同一规则）。 */
 export const IMAGE_DATA_URL_PATTERN = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/
 

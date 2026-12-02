@@ -20,6 +20,7 @@ import {
 import {
   COUNTRY_CODES,
   compressAvatar,
+  compressHero,
   compressImage,
   displayNameOf,
   guestName,
@@ -78,6 +79,11 @@ export default function Settings({
   /** 国家/地区（阶段 18）：空串 = 自动探测；选了就永久覆盖探测结果。 */
   const [country, setCountry] = useState(profile.countrySet ? (profile.countryCode ?? "") : "")
   const [avatar, setAvatar] = useState(profile.avatar ?? "")
+  /**
+   * 本次新选的背景墙原图（2026-12-02）：与头像同一张照片的高清版，保存时
+   * 随头像一起送审+落盘；换回预设色/保存被拒时一并作废。
+   */
+  const [heroImage, setHeroImage] = useState<string | null>(null)
   const [avatarError, setAvatarError] = useState(false)
   const [ageError, setAgeError] = useState<"invalid" | "too_young" | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -119,10 +125,15 @@ export default function Settings({
   async function pickAvatarFile(file: File | undefined) {
     if (!file) return
     setAvatarError(false)
-    // 客户端压缩裁切：最长边 ≤192px、约 100KB 以内（免费额度友好）
-    const data = await compressAvatar(file)
-    if (data) setAvatar(data)
-    else setAvatarError(true)
+    // 客户端压缩裁切：头像最长边 ≤192px（约 100KB，免费额度友好）；
+    // 同一张照片再压一份 1280px 高清版做主页背景墙（小头像放大会锯齿）
+    const [data, hero] = await Promise.all([compressAvatar(file), compressHero(file)])
+    if (data) {
+      setAvatar(data)
+      setHeroImage(hero)
+    } else {
+      setAvatarError(true)
+    }
   }
 
   async function pickPhotoFile(slot: number, file: File | undefined) {
@@ -237,6 +248,10 @@ export default function Settings({
       ...(next.skills ? { skills: next.skills } : {}),
       ...(next.goals ? { goals: next.goals } : {}),
       ...(next.avatar ? { avatar: next.avatar } : {}),
+      // 背景墙原图（与头像同审同落）：只在本次真选了新头像时才带
+      ...(next.avatar && next.avatar.startsWith("data:image/") && heroImage
+        ? { heroImage }
+        : {}),
     })
     setSaving(false)
     if (!sync.ok) {
@@ -244,8 +259,9 @@ export default function Settings({
       return
     }
     if (sync.avatarStatus === "rejected" || sync.avatarStatus === "busy") {
-      // 被拒/服务忙：新头像都不落盘，本地回退到旧头像
+      // 被拒/服务忙：新头像都不落盘，本地回退到旧头像（墙图一并作废）
       setAvatar(profile.avatar ?? "")
+      setHeroImage(null)
       onSave({ ...next, avatar: profile.avatar || undefined })
       setOutcome(sync.avatarStatus === "rejected" ? "rejected" : "busy")
       return
@@ -312,7 +328,14 @@ export default function Settings({
                 {avatarUploading && <span className="upload-spin upload-spin--round" aria-hidden="true" />}
               </span>
               {avatar && (
-                <button type="button" className="toggle" onClick={() => setAvatar("")}>
+                <button
+                  type="button"
+                  className="toggle"
+                  onClick={() => {
+                    setAvatar("")
+                    setHeroImage(null)
+                  }}
+                >
                   {t(lang, "avatarReset")}
                 </button>
               )}

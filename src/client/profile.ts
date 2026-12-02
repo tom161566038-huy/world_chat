@@ -298,6 +298,20 @@ export async function compressAvatar(file: File): Promise<string | null> {
 }
 
 /**
+ * 背景墙原图压缩（2026-12-02）：与头像同一张照片的高清版——最长边 1280px
+ * 起、dataURL ≤ 300k（与照片墙/房间背景同档，服务端预检线 320k）。
+ * 主页背景墙用这张而不是放大小头像（小图放大有锯齿）；失败返回 null
+ * （本次上传就没有墙图，头像不受影响）。
+ */
+export async function compressHero(file: File): Promise<string | null> {
+  return compressImage(file, {
+    sizes: [1280, 1024, 800],
+    qualities: [0.8, 0.65, 0.5],
+    maxChars: 300_000,
+  })
+}
+
+/**
  * 房间背景压缩（阶段 16）：最长边 1280px 起、dataURL ≤ 300k
  * （与服务端的 MAX_BG_CHARS 对齐，Worker 预检线 320k）；失败返回 null。
  */

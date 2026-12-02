@@ -57,8 +57,10 @@
 // v50：动态头像修好（上传头像懒加载显示真头像，不再只有首字母色块）；
 // v51：帖子房间条过期点击弹 toast（「您要进入的房间已经过期了」）不再进房；
 // v52：我的页对齐他人主页——背景墙半透明原图不虚化（顶部一段）、内容
-//      收进上圆角直通屏底的白面板
-const CACHE = "worldchat-shell-v52"
+//      收进上圆角直通屏底的白面板；
+// v53：背景墙原图（heroImage 头像上传双压 1280px 高清版，修复小头像放大
+//      锯齿）+ 我的页嵌入主页撤外层边框/内缩与上方卡片对齐
+const CACHE = "worldchat-shell-v53"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

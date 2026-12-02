@@ -304,12 +304,15 @@ export default function ProfileHome({
   // gsym 仅用于「男/女才显示符号」的判定（other/private/未填显示文字）
   const gsym = genderSymbol(merged.gender)
 
-  // hero 虚化背景（2026-12-01 三修）：取头像中间部分虚化（CSS 放大裁切），
-  // 没设头像退回第一张照片；预设色块没有图，不铺
+  // hero 背景墙（2026-12-02）：优先用背景墙原图 heroImage（头像上传时一并
+  // 保存的 1280px 高清版，小头像放大会锯齿）；没有退回头像、再退第一张照片；
+  // 预设色块没有图，不铺
   const wallPhotos = photos ?? []
   const firstPhoto = wallPhotos.find((p): p is GlobalPhoto => p !== null) ?? null
-  const avatarImage = merged.avatar?.startsWith("data:image/") ? merged.avatar : null
-  const heroImage = avatarImage ?? firstPhoto?.image
+  const heroImage =
+    (global?.heroImage?.startsWith("data:image/") ? global.heroImage : null) ??
+    (merged.avatar?.startsWith("data:image/") ? merged.avatar : null) ??
+    firstPhoto?.image
   const photoCount = wallPhotos.filter((p) => p !== null).length
   // 照片墙标题（2026-12-01）：自己=我的照片；他人按性别 他的/她的照片
   const targetGender = global?.gender ?? member.gender
