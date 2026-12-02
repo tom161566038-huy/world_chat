@@ -77,7 +77,9 @@
 // v69：PC 布局参考 kayoujia（232px 全高侧栏+左对齐内容），误用了深色配色；
 // v70：侧栏配色改回 WorldChat 浅色+玫瑰粉紫（只参考布局不参考配色）；
 // v71：侧栏补 bottom:0 顶到底撑满全高（此前只缩在左上角）；
-const CACHE = "worldchat-shell-v71"
+// v72：PC 放大一轮——侧栏 248px/品牌24px/导航项16px字+22px图标，内容区
+//      880px 宽留白加大 h1 36px 正文 16px；
+const CACHE = "worldchat-shell-v72"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]
