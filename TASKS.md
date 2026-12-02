@@ -924,3 +924,8 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       12px 16px 内距 + gap 6px；内容区 760→880px、左右留白 48px、h1 36px、
       subtitle 17px、正文基准 16px；profile-home/chat/成员栏偏移同步 248px；
       sw.js v72
+- [x] 五版（用户反馈「tab 文字太小放大 2 倍含图标；右侧内容小字太多」）：
+      侧栏 248→380px，导航项 16→32px 字、22→44px 图标、品牌 36px、内距
+      20px 24px；内容区整体 zoom 1.3（14-16px 密排连排版宽度一起放大，
+      max-width 写 660px 实际约 858px，欢迎句等小字肉眼可见变大）；偏移
+      同步 380px；sw.js v73

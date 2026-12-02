@@ -5320,7 +5320,7 @@ select {
     white-space: nowrap;
   }
 
-  /* 导航项：PC 上一览便是（用户要求文字/图标整体翻倍） */
+  /* 导航项：PC 上一览便是（用户要求文字放大三倍） */
   .tabbar-btn {
     flex: none;
     flex-direction: row;
@@ -5328,7 +5328,7 @@ select {
     gap: 20px;
     padding: 20px 24px;
     border-radius: 14px;
-    font-size: 32px;
+    font-size: 48px;
     text-align: left;
     color: var(--ink-muted);
     transform: none;
