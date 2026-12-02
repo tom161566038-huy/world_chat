@@ -5273,3 +5273,126 @@ select {
   color: #fff;
   font-weight: 700;
 }
+
+/* ── 阶段 27：PC 响应式适配（2026-12-03 真实用户反馈） ─────────────
+   手机样式不动；≥900px 底部 TabBar 变左侧竖导航栏、内容居中收窄；
+   ≥1200px 房间页右侧再挂常驻在房成员列表。 */
+
+/* PC 常驻成员侧栏：默认隐藏（手机/中屏没有），宽屏才放开 */
+.chat-side {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  /* 底栏 → 左侧竖导航栏 */
+  .tabbar {
+    top: 0;
+    bottom: auto;
+    right: auto;
+    flex-direction: column;
+    width: 200px;
+    padding: 16px 10px;
+    border-top: none;
+    border-right: 1px solid var(--line);
+    gap: 4px;
+  }
+
+  .tabbar-btn {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    transform: none;
+  }
+
+  .tabbar-btn:active,
+  .tabbar-btn--active,
+  .tabbar-btn--active:active {
+    transform: none;
+  }
+
+  .tabbar-btn--active {
+    background: var(--accent-soft);
+  }
+
+  /* 主内容让出侧栏宽度，页面收窄居中 */
+  .tab-shell {
+    padding-left: 200px;
+  }
+
+  .tab-shell .setup {
+    max-width: 640px;
+    padding-bottom: 40px;
+  }
+
+  /* 聊天页也放宽一档（聊天页不在 .tab-shell 内，单独让位） */
+  .chat {
+    margin-left: 200px;
+    max-width: 720px;
+  }
+
+  /* 主页弹层：内容收成居中卡片，返回钮/底部操作条跟着卡宽走 */
+  .profile-home:not(.profile-home--inline) .profile-home-inner {
+    width: min(640px, 100%);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    margin-top: 32px;
+    margin-bottom: 32px;
+    box-shadow: 0 6px 24px rgba(28, 25, 21, 0.08);
+  }
+
+  .profile-home:not(.profile-home--inline) .profile-back {
+    left: max(
+      calc(24px + env(safe-area-inset-left)),
+      calc(50% - 320px + 12px)
+    );
+  }
+
+  .profile-home:not(.profile-home--inline) .profile-dock {
+    left: max(0px, calc(50% - 320px));
+    right: max(0px, calc(50% - 320px));
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    border-radius: 14px 14px 0 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  /* 房间页右侧常驻成员列表（复用 mention-row 行样式） */
+  .chat-side {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 72px;
+    bottom: 96px;
+    right: 20px;
+    width: 220px;
+    padding: 12px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    background: var(--bg-elevated);
+    box-shadow: 0 6px 24px rgba(28, 25, 21, 0.08);
+    z-index: 5;
+  }
+
+  .chat-side .mention-row {
+    flex: none;
+  }
+
+  .chat-side-title {
+    margin: 0 0 6px;
+    padding: 0 10px;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  /* 右侧挂了成员栏：聊天主栏在左导航(200px)与成员栏(260px)之间铺开 */
+  .chat {
+    margin-left: 200px;
+    margin-right: 260px;
+    max-width: none;
+  }
+}

@@ -961,6 +961,26 @@ export default function Chat({
         </span>
       </header>
 
+      {/* PC 常驻成员列表（2026-12-03 响应式，≥1200px 才显示）：右侧竖栏，
+          点人进主页；窄屏仍走顶栏「共 N 人」弹层 */}
+      <aside className="chat-side">
+        <p className="chat-side-title">
+          {t(language, "occupants", { count: String(occupantCount ?? occupants.length) })}
+        </p>
+        {occupants.map((m) => (
+          <button
+            key={m.userId}
+            type="button"
+            className="mention-row"
+            onClick={() => openHome(m.userId)}
+          >
+            <Avatar avatar={m.avatar} seed={m.userId} label={m.displayName} size={24} />
+            <span className="mention-name">{m.displayName}</span>
+            {m.isAi ? <span className="ai-badge">AI</span> : null}
+          </button>
+        ))}
+      </aside>
+
       {roomClosed ? (
         <div className="offline-banner closed-banner" role="alert">
           {t(language, "roomClosedBanner")}

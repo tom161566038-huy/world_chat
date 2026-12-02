@@ -882,3 +882,30 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       （清洗兜底「无名氏」故列表无空名条目）、0 余额 greet 409
       insufficient_balance 回归通过。浏览器手测（筛选/搜索/走马灯滚入）
       待审阅回归。
+
+## 阶段 26：真实用户反馈三连（已完成 2026-12-03，待审阅）
+
+- [x] 动态列表首屏可见：ProfileHome 动态 tab 原来按全站最新 50 条窗口过滤
+      自己的帖子（没发过帖的人窗口里没有 → 列表永远空，发过一条才「出现」）。
+      新增目录 DO `/user-posts`（POST_PREFIX 全量倒序扫，按 userId 过滤取 30）
+      + Worker 路由 GET /api/user/{uuid}/posts（非法 UUID 显式 400，防落 SPA
+      HTML）+ api.ts fetchUserPosts()；ProfileHome 动态 tab 改直查作者。
+      FeedPage 首屏加载态（posts===null 显示「动态加载中…」，不再空白）
+- [x] 他人主页展示国籍：profile-head-chips 在性别符号后加国旗 chip
+      （regionName，与我的页同款）
+- [x] 房间 tab 创建房间入口改通栏主按钮（.link.create-link，var(--btn-grad)
+      渐变、白字、10px 20px），建房费 10✦ 说明改白底描边 chip
+- [x] sw.js v67；build 通过，deploy:test 完成
+
+## 阶段 27：PC 响应式适配（已完成 2026-12-03，待审阅）
+
+- [x] 方案：响应式（用户选定），手机样式零改动，桌面断点叠加：
+      ≥900px——底部 TabBar 变左侧 200px 竖导航栏（按钮横排、active 粉纱底），
+      .tab-shell padding-left 让位、主内容 640px 居中；聊天页 margin-left
+      200px + 放宽到 720px；主页弹层（他人主页/我的）收成居中 640px 圆角
+      卡片，底部操作条/返回钮跟着卡宽约束
+- [x] ≥1200px——房间页右侧常驻在房成员列表 .chat-side（默认 display:none，
+      复用 mention-row 行样式：头像+名字+AI 徽章，点人进主页），聊天主栏在
+      左导航与成员栏之间铺开（margin-left 200px / margin-right 260px）
+- [x] Chat.tsx 加 <aside className="chat-side">（occupants 复用，occupantCount
+      空值兜底 occupants.length）；sw.js v68

@@ -73,7 +73,8 @@
 // v65：@ 选人补上官方管理员（伪成员）；顶栏「共 N 人」可点开在房成员弹层（点人进主页）；
 // v67：动态加载态（首次进动态页/主页动态 tab 不再空白）+ 主页动态按作者直查
 //      （不再受全站最新 50 条窗口限制）+ 主页头部国籍展示 + 创建房间改通栏主按钮；
-const CACHE = "worldchat-shell-v67"
+// v68：PC 响应式（≥900px 左侧竖导航 + 内容居中，≥1200px 房间页右侧常驻成员栏）；
+const CACHE = "worldchat-shell-v68"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]
