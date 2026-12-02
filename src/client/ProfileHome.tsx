@@ -41,7 +41,6 @@ import { startPostEdit } from "./ComposePage"
 import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import GenderSym from "./GenderSym"
 import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows } from "./profile"
-import { loadRecentRooms } from "./recentRooms"
 import { goldStars, StarSym } from "./star"
 import { t } from "./i18n"
 
@@ -63,6 +62,7 @@ export default function ProfileHome({
   viewerName,
   viewerCountry,
   onCrush,
+  inviteSlug,
   onOpenCheckin,
 }: {
   member: RoomMemberProfile
@@ -93,6 +93,12 @@ export default function ProfileHome({
    * 传，因为心动走房间 WS 事件，需要同房语境；大厅主页不传不显示。
    */
   onCrush?: (userId: string) => void
+  /**
+   * 邀请目标房间 slug（2026-12-02 改显式传入）：只在聊天房间场景传当前房间——
+   * 大厅/搭子页开的主页不传就不显示邀请按钮（那里没有「对应哪个房」的语境，
+   * 以前取最近房间会邀进一个对方莫名其妙的房甚至报错）。
+   */
+  inviteSlug?: string
   /**
    * 成就 tab 打卡区点击回调（阶段 23）：打卡弹层由调用方自管
    * （MePage 传入，打开它已有的 CheckinCard 弹层），本组件不自管弹层。
@@ -292,14 +298,12 @@ export default function ProfileHome({
     }
   }
 
-  /** 邀请进房（2026-12-01）：目标 = 我最近去过的房间（进房时写入 recent）。 */
-  const inviteSlug = useMemo(() => loadRecentRooms()[0]?.slug ?? null, [])
-
-  async function doInvite(): Promise<void> {
-    if (busy || !viewer || !inviteSlug) return
+  /** 邀请进房（2026-12-02）：目标房间由调用方显式传入（房间场景=当前房间）。 */
+  async function doInvite(slug: string): Promise<void> {
+    if (busy || !viewer) return
     setBusy(true)
     setNote("")
-    const result = await sendInvite(member.userId, inviteSlug, {
+    const result = await sendInvite(member.userId, slug, {
       name: viewer.name,
       countryCode: viewer.countryCode,
     })
@@ -794,14 +798,14 @@ export default function ProfileHome({
               >
                 {t(language, "actionGreet")}
               </button>
-              {/* 邀请进房（2026-12-01）：进我最近去过的房间；没去过任何房间则藏。
-                  Chat overlay 场景下最近房间就是当前房间（进房时写入 recent）。 */}
+              {/* 邀请进房：只在房间语境出现（inviteSlug 由 Chat 传当前房间），
+                  大厅/搭子页开的主页不显示（2026-12-02） */}
               {inviteSlug && (
                 <button
                   type="button"
                   className="profile-action-btn"
                   disabled={busy}
-                  onClick={() => void doInvite()}
+                  onClick={() => void doInvite(inviteSlug)}
                 >
                   {t(language, "actionInvite")}
                 </button>

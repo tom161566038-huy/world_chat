@@ -1098,6 +1098,7 @@ export default function Chat({
             if (!target || target.isAi || userId === myUserId) return
             socketRef.current?.send(JSON.stringify({ type: "like", targetId: userId } satisfies ClientEvent))
           }}
+          inviteSlug={room.slug}
           onBack={() => setHomeUserId(null)}
           onEditProfile={() => {
             // 打开已有设置面板前先收起主页，保存后仍在房间里
