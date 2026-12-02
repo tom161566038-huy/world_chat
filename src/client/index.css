@@ -3480,6 +3480,12 @@ svg.gender-sym {
   border-color: var(--ink-muted);
 }
 
+/* 按下态（2026-12-02 修复）：全局 button:active 的 scale 会覆盖掉定位用的
+   translateY(-50%)，按钮看起来先向下跳一下再弹开——组合变换保住居中 */
+.setup .feed-pen-btn:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
 /* 动态发布页（2026-12-01）：/compose 二级页；顶栏吸顶 + 三栏规格
    （左关闭 / 中标题 / 右发布，2026-12-01 用户要求统一顶栏） */
 .compose-top {
@@ -3878,6 +3884,9 @@ svg.gender-sym {
 
 .feed-card-delete {
   flex: none;
+  /* .link 自带 margin-top:16px（2026-12-02）：在头像行里把删除键压低一格，
+     时间看起来像被挤上去——与作者名同款归零 */
+  margin-top: 0;
   font-size: 12px;
   color: var(--ink-muted);
 }

@@ -202,7 +202,16 @@ export default function ComposePage({
         value={text}
         maxLength={textRoom}
         placeholder={t(lang, "feedComposerPlaceholder")}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          const value = e.target.value
+          setText(value)
+          // 正文里敲 @（2026-12-02）：调出我的房间列表引用（与下方 🏠 入口
+          // 同一弹层）；@ 本身不进正文，选中后正文保持干净
+          if (value.endsWith("@") && (myRooms?.length ?? 0) > 0) {
+            setText(value.slice(0, -1))
+            setRoomPickOpen(true)
+          }
+        }}
         autoFocus
       />
 

@@ -59,8 +59,11 @@
 // v52：我的页对齐他人主页——背景墙半透明原图不虚化（顶部一段）、内容
 //      收进上圆角直通屏底的白面板；
 // v53：背景墙原图（heroImage 头像上传双压 1280px 高清版，修复小头像放大
-//      锯齿）+ 我的页嵌入主页撤外层边框/内缩与上方卡片对齐
-const CACHE = "worldchat-shell-v55"
+//      锯齿）+ 我的页嵌入主页撤外层边框/内缩与上方卡片对齐；
+// v55：聊天输入行单行化（发送 nowrap/礼物裸图标放大）；
+// v56：API 网络优先（修发帖/删帖后列表不立刻刷新）+ 动态页笔钮按压
+//      不再下沉 + 正文敲 @ 调房间列表 + 帖头时间与删除对齐
+const CACHE = "worldchat-shell-v56"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]
@@ -105,6 +108,21 @@ self.addEventListener("fetch", (event) => {
             .then((hit) => hit ?? caches.match("/"))
             .then((hit) => hit ?? caches.match("/offline")),
         ),
+    )
+    return
+  }
+
+  // API（2026-12-02 修复）：网络优先——之前 /api/* 的 GET 落进下面的静态
+  // 缓存优先分支，动态列表/删除后的重拉一直吃旧缓存（发帖、删帖要再刷
+  // 一轮才看得到）。断网时回退缓存，在线永远拿最新的。
+  if (url.pathname.startsWith("/api/")) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) cachePut(request, response)
+          return response
+        })
+        .catch(() => caches.match(request)),
     )
     return
   }
