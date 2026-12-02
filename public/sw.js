@@ -82,7 +82,9 @@
 // v73：PC 再放大——侧栏 380px（导航项 32px 字 + 44px 图标 + 品牌 36px），
 //      内容区整体 zoom 1.3（欢迎句等小字连排版一起放大）；
 // v74：tab 文字 32→48px（用户要求三倍）；
-const CACHE = "worldchat-shell-v74"
+// v75：真凶修复——.tabbar-label 手机样式写死 11px 盖掉按钮字号，桌面显式
+//      48px；图标 44→32px 收一收；
+const CACHE = "worldchat-shell-v75"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]
