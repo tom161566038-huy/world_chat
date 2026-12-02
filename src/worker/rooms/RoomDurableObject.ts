@@ -8,6 +8,7 @@ import type {
 } from "../../shared/protocol"
 import { isRoomThemeId, type RoomThemeId } from "../../shared/roomThemes"
 import { AI_ROOM_AI, AI_SENDER_PREFIX } from "../../shared/rooms"
+import { OFFICIAL_ROOM_ADMIN, type RoomAdminWithPrompt } from "./adminRoom"
 import type { OccupancyUpdate } from "../../shared/roomDirectory"
 import type {
   ChatMessage,
@@ -212,6 +213,29 @@ const AI_RATE_PREFIX = "airate:"
 const AI_MAX_HISTORY = 10
 
 /**
+ * 官方房间 AI 管理员（2026-12-02）：非 AI 场景房的官方话题房各配一名
+ * 官方 AI 管理员（人设见 ./adminRoom），真人消息触发拟真回复——延迟
+ * 2.5~8 秒开口（模拟打字），问句必答、其余 45% 概率接话，冷却 30 秒
+ * 最多 1 条，RoomDO 本地日帽 40 条/房（Neurons 免费额度兜底，与
+ * vibeq/modg 同思路的额度隔离）。
+ */
+const ADMIN_RATE_WINDOW_MS = 30_000
+const ADMIN_RATE_PREFIX = "adminrate:"
+const ADMIN_DAY_PREFIX = "adminday:"
+const ADMIN_DAILY_MAX = 40
+const ADMIN_MAX_HISTORY = 12
+const ADMIN_REPLY_DELAY_MIN_MS = 2_500
+const ADMIN_REPLY_DELAY_MAX_MS = 8_000
+const ADMIN_REPLY_PROBABILITY = 0.45
+/** 管理员温度/输出档：比场景房伙伴更散一点、更长一点（上限仍 500 截断）。 */
+const ADMIN_TEMPERATURE = 0.9
+const ADMIN_MAX_TOKENS = 120
+/** 管理员档案缓存键：从目录 DO 拉到的头像 dataURL 拼好资料后存本房，只拉一次。 */
+const ADMIN_PROFILE_PREFIX = "adminprof:"
+/** 待开口标记键：alarm 到点后读它决定开口（值 { personaId }），用完即删。 */
+const ADMIN_PENDING_KEY = "adminpending"
+
+/**
  * 主页访客足迹（阶段 17）：键 `visit:{targetId}:{时间戳左补零}:{id}`，
  * 字典序即时间序，倒序取即最新。viewer 信息存访问当时的快照。
  * 只记真实访问：同一访客对同一目标 VISIT_DEDUPE_MS 内不重复记；
@@ -369,12 +393,14 @@ export class RoomDurableObject implements DurableObject {
     return new Response(null, { status: 101, webSocket: client })
   }
 
-  /** Alarm 到点：广播关闭事件、断开所有连接、人数清零上报。 */
+  /** Alarm 到点：内置房=官方管理员开口；自建房=广播关闭事件、断开所有连接、人数清零上报。 */
   async alarm(): Promise<void> {
     if (!this.metaLoaded) await this.ensureRoomMeta(null)
-    // 只看有没有关闭时间：ensureRoomMeta 在到点后也会把 closed 置真，
-    // 但那不代表「已经广播过关闭」，这里仍要广播并断开连接
-    if (this.closesAt === null) return
+    // 内置房没有关闭时间，alarm 只可能是官方管理员的开口定时（2026-12-02）
+    if (this.closesAt === null) {
+      await this.adminReplyOnAlarm()
+      return
+    }
     this.closed = true
     this.broadcast({ type: "room_closed" })
     for (const socket of this.sessions.keys()) {
@@ -664,6 +690,13 @@ export class RoomDurableObject implements DurableObject {
         const aiRoomId = this.state.id.name ?? ""
         if (!message.senderId.startsWith(AI_SENDER_PREFIX) && AI_ROOM_AI.has(aiRoomId)) {
           this.state.waitUntil(this.maybeAiReply(aiRoomId))
+        }
+        // 官方房间 AI 管理员（2026-12-02）：真人消息触发拟真回复。管理员的
+        // senderId 是官方 UUID（不带 ai: 前缀），但走内部路径发送、不经
+        // send 分支，不会自激；这里再排除 AI 前缀双保险。
+        const adminPersona = OFFICIAL_ROOM_ADMIN.get(aiRoomId)
+        if (adminPersona && !message.senderId.startsWith(AI_SENDER_PREFIX)) {
+          this.state.waitUntil(this.scheduleAdminReply(aiRoomId, adminPersona))
         }
         return
       }
@@ -1128,6 +1161,161 @@ export class RoomDurableObject implements DurableObject {
       // 不带消息原文，只记房间与错误
       console.error(`[ai] AI 伙伴回复失败: ${roomId}`, error)
     }
+  }
+
+  /**
+   * 官方房间 AI 管理员拟真回复（2026-12-02）：与 maybeAiReply 同一套骨架
+   * （乐观占坑节流 + 日帽 + AI.run 竞速超时 + normalize/过滤 + 落库广播 +
+   * 翻译链），拆成「send 时生成 / alarm 到点投递」两段。关键约束（实测
+   * 踩坑）：AI 生成必须留在 send 事件的 waitUntil 里——翻译链同上下文
+   * 秒回，而 timer/alarm 上下文里 AI.run 会被挂起到下一次 DO 事件；
+   * 「像真人打字」的 2.5~8 秒延迟只能用 setAlarm 实现（setTimeout 在
+   * waitUntil 里不触发），alarm 里只做本地落库 + 广播 + 翻译派发。
+   * 问句必答、其余 45% 概率接话；冷却 30 秒；日帽 40 条/房。
+   * 任何失败只打日志，绝不影响房间主功能。
+   */
+  private async scheduleAdminReply(roomId: string, persona: RoomAdminWithPrompt): Promise<void> {
+    try {
+      if (this.closed) return
+      if (!this.env.AI) return
+      // 房里没人不回：管理员不对着空气说话，也省免费额度
+      if (this.sessions.size === 0) return
+      const history = await this.recentMessages(ADMIN_MAX_HISTORY)
+      const trigger = history[history.length - 1]
+      // 触发消息就是管理员自己（理论上不可能；防伪装 UUID 的客户端冒充）
+      if (!trigger || trigger.message.senderId === persona.userId) return
+      const triggerText = trigger.message.sourceText.trim()
+      if (!triggerText) return
+      // 问句必答，其余掷硬币（冷却占坑前先做，避免白烧窗口）
+      const isQuestion = /[?？]\s*$/.test(triggerText)
+      if (!isQuestion && Math.random() >= ADMIN_REPLY_PROBABILITY) return
+
+      // 冷却与日帽（同阶段 15：乐观占坑防并发双发，前一日键顺手删）
+      const now = Date.now()
+      const rateKey = ADMIN_RATE_PREFIX + roomId
+      const window = await this.loadWindow(rateKey, now, ADMIN_RATE_WINDOW_MS)
+      if (window.length >= 1) return
+      await this.state.storage.put(rateKey, [...window, now])
+      const utcDay = (t: number) => new Date(t).toISOString().slice(0, 10)
+      const dayKey = `${ADMIN_DAY_PREFIX}${utcDay(now)}:${roomId}`
+      const used = (await this.state.storage.get<number>(dayKey)) ?? 0
+      if (used >= ADMIN_DAILY_MAX) return
+      await this.state.storage.delete(`${ADMIN_DAY_PREFIX}${utcDay(now - 86_400_000)}:${roomId}`)
+
+      // 拼上下文：管理员自己的历史消息当 assistant，其余带 [名字] 前缀当 user
+      const context: Array<{ role: "user" | "assistant"; content: string }> = []
+      for (const { message } of history) {
+        const isSelf = message.senderId === persona.userId
+        const role: "user" | "assistant" = isSelf ? "assistant" : "user"
+        const content = isSelf ? message.sourceText : `[${message.senderName}] ${message.sourceText}`
+        const last = context[context.length - 1]
+        if (last && last.role === role) last.content += `\n${content}`
+        else context.push({ role, content })
+      }
+      // 没有真人消息（只剩管理员自己的存量）不开口；尾部必须是 user
+      if (!context.some((item) => item.role === "user")) return
+      while (context.length > 0 && context[context.length - 1]?.role === "assistant") {
+        context.pop()
+      }
+      if (context.length === 0) return
+
+      const output = await Promise.race([
+        this.env.AI.run("@cf/zai-org/glm-4.7-flash", {
+          messages: [{ role: "system", content: persona.systemPrompt }, ...context],
+          temperature: ADMIN_TEMPERATURE,
+          max_tokens: ADMIN_MAX_TOKENS,
+          chat_template_kwargs: { enable_thinking: false },
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("AI 回复超时")), AI_TIMEOUT_MS),
+        ),
+      ])
+      const text = normalizeChatText(extractChatText(output)).slice(0, MAX_TEXT_LENGTH)
+      if (!text || findSpam(text) || this.closed) return
+
+      // 生成完先寄存，alarm 到点再「开口」；日额计数在生成后累加（Neurons 已花）
+      await this.state.storage.put(ADMIN_PENDING_KEY, {
+        personaId: persona.userId,
+        text,
+        lang: trigger.message.sourceLang,
+      })
+      await this.state.storage.put(dayKey, used + 1)
+      const delay =
+        ADMIN_REPLY_DELAY_MIN_MS + Math.random() * (ADMIN_REPLY_DELAY_MAX_MS - ADMIN_REPLY_DELAY_MIN_MS)
+      await this.state.storage.setAlarm(now + delay)
+    } catch (error) {
+      console.error(`[admin-ai] 官方管理员回复调度失败: ${roomId}`, error)
+    }
+  }
+
+  /** alarm 到点：内置房（无 closesAt）挂着寄存回复才投递。 */
+  private async adminReplyOnAlarm(): Promise<void> {
+    try {
+      const slug = this.state.id.name ?? ""
+      const pending = await this.state.storage.get<{
+        personaId: string
+        text: string
+        lang: string
+      }>(ADMIN_PENDING_KEY)
+      await this.state.storage.delete(ADMIN_PENDING_KEY)
+      if (!pending) return
+      const persona = OFFICIAL_ROOM_ADMIN.get(slug)
+      if (!persona || persona.userId !== pending.personaId || this.closed) return
+      // 延迟期间人可能走光：不对着空气说话（Neurons 已花，认了）
+      if (this.sessions.size === 0) return
+      const seq = await this.nextSeq()
+      const message: ChatMessage = {
+        id: crypto.randomUUID(),
+        roomId: slug,
+        senderId: persona.userId,
+        senderName: persona.name,
+        sourceLang: (pending.lang as ChatMessage["sourceLang"]) ?? "en",
+        sourceText: pending.text,
+        createdAt: Date.now(),
+      }
+      await this.state.storage.put(this.msgKey(seq), message)
+      await this.trimOldMessages()
+      // 管理员资料卡（含真头像）幂等落存储并广播；拉取失败降级为纯名字
+      const profile = await this.adminRoomProfile(persona)
+      await this.saveProfile(profile)
+      this.broadcast({ type: "member_profile", member: profile })
+      this.broadcast({ type: "message", message, seq })
+      this.state.waitUntil(this.fanOutTranslations(message))
+    } catch (error) {
+      console.error("[admin-ai] 官方管理员回复投递失败", error)
+    }
+  }
+
+  /**
+   * 官方管理员的房间资料卡：静态字段（名字/国旗/性别/年龄/爱好）+ 从目录
+   * DO 拉（GET /avatar）审核过的头像 dataURL，拼好存本房（键 adminprof:{uuid}）
+   * 只拉一次；拉不到头像就降级为无头像（前端派生色块），绝不阻塞回复。
+   */
+  private async adminRoomProfile(persona: RoomAdminWithPrompt): Promise<RoomMemberProfile> {
+    const cached = await this.state.storage.get<RoomMemberProfile>(ADMIN_PROFILE_PREFIX + persona.userId)
+    if (cached) return cached
+    const base: RoomMemberProfile = {
+      userId: persona.userId,
+      displayName: persona.name,
+      countryCode: persona.countryCode,
+      gender: "female",
+      age: persona.age,
+      hobbies: persona.hobbies,
+      isAi: true,
+    }
+    try {
+      const stub = this.env.ROOM_DIRECTORY.get(this.env.ROOM_DIRECTORY.idFromName("directory"))
+      const res = await stub.fetch(`https://directory/avatar?visitorId=${encodeURIComponent(persona.userId)}`)
+      const body = res.ok ? ((await res.json()) as { avatar?: string | null }) : null
+      const avatar = body?.avatar
+      if (typeof avatar === "string" && avatar.startsWith("data:image/") && avatar.length <= MAX_AVATAR_CHARS) {
+        base.avatar = avatar
+      }
+    } catch (error) {
+      console.error(`[admin-ai] 管理员头像拉取失败: ${persona.name}`, error)
+    }
+    await this.state.storage.put(ADMIN_PROFILE_PREFIX + persona.userId, base)
+    return base
   }
 
   /**
