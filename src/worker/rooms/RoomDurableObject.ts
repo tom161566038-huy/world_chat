@@ -248,6 +248,8 @@ const LANGUAGE_NAMES: Record<string, string> = {
   ja: "Japanese",
   es: "Spanish",
   fr: "French",
+  ko: "Korean",
+  it: "Italian",
 }
 /** 待开口标记键：alarm 到点后读它决定开口（值 { personaId }），用完即删。 */
 const ADMIN_PENDING_KEY = "adminpending"
@@ -941,7 +943,7 @@ export class RoomDurableObject implements DurableObject {
               adminPersona,
               session.profile?.displayName ?? session.senderName,
               amount,
-              session.language,
+              adminPersona.nativeLang as LanguageCode,
             ),
           )
         }
@@ -1268,6 +1270,11 @@ export class RoomDurableObject implements DurableObject {
         context.pop()
       }
       if (context.length === 0) return
+      // 母语兜底提醒（2026-12-02）：模型容易被对方的语言带跑，在最后一条
+      // 消息尾部再钉一次母语要求（实测仅靠 system prompt 会被中文上下文覆盖）
+      const nativeName = LANGUAGE_NAMES[persona.nativeLang] ?? "English"
+      const lastMsg = context[context.length - 1]
+      if (lastMsg) lastMsg.content += `\n(You are ${persona.name}: reply in ${nativeName} ONLY.)`
 
       const output = await runChatModel(
         this.env.AI,
@@ -1281,12 +1288,14 @@ export class RoomDurableObject implements DurableObject {
       )
       const text = normalizeChatText(extractChatText(output)).slice(0, MAX_TEXT_LENGTH)
       if (!text || findSpam(text) || this.closed) return
+      // 母语开口（2026-12-02）：生成结果强制译回管理员母语再寄存
+      const native = await this.enforceNative(text, persona.nativeLang)
 
       // 生成完先寄存，alarm 到点再「开口」；日额计数在生成后累加（Neurons 已花）
       await this.state.storage.put(ADMIN_PENDING_KEY, {
         personaId: persona.userId,
-        text,
-        lang: trigger.message.sourceLang,
+        text: native,
+        lang: persona.nativeLang,
       })
       await this.state.storage.put(dayKey, used + 1)
       // @点名走「立刻」档（0.6~1.5s，只留打字感）；普通回复保持真人节奏
@@ -1304,6 +1313,25 @@ export class RoomDurableObject implements DurableObject {
    * 不走冷却与概率（礼物本身已经花钱限流），日帽也不占——致谢只随真实
    * 送礼触发，次数天然有限。
    */
+  /**
+   * 母语强制（2026-12-02）：管理员回复生成后，用既有翻译链（Google clients5 →
+   * m2m100）强制译回管理员母语。生成模型会被对方的语言带跑（实测中文上下文
+   * 能把指令模型整个带成中文，system prompt / 尾部提醒 / 指令模型自译都压
+   * 不住），机械翻译链不存在这个问题。失败 fail-soft 返回原文，绝不阻塞回复。
+   */
+  private async enforceNative(text: string, nativeLang: string): Promise<string> {
+    try {
+      const result = await this.provider.translate({
+        text,
+        sourceLang: "auto",
+        targetLang: nativeLang,
+      })
+      return result.text || text
+    } catch {
+      return text
+    }
+  }
+
   private async scheduleAdminThanks(
     persona: RoomAdminWithPrompt,
     fromName: string,
@@ -1333,9 +1361,11 @@ export class RoomDurableObject implements DurableObject {
       )
       const text = normalizeChatText(extractChatText(output)).slice(0, MAX_TEXT_LENGTH)
       if (!text || findSpam(text) || this.closed) return
+      // 母语开口同款兜底：致谢也强制译回母语
+      const native = await this.enforceNative(text, lang)
       await this.state.storage.put(ADMIN_PENDING_KEY, {
         personaId: persona.userId,
-        text,
+        text: native,
         lang,
       })
       await this.state.storage.setAlarm(Date.now() + 600 + Math.random() * 800)
