@@ -69,7 +69,8 @@
 //      + 条款心动段落改实名口径；
 // v62：主页弹层点空白处关闭；
 // v63：邀请按钮只在房间语境显示（大厅主页移除，目标=当前房间显式传入）；
-const CACHE = "worldchat-shell-v63"
+// v64：聊天输入框敲 @ 弹出在房成员选人列表（点选插入 @名字，@ 后打字过滤）；
+const CACHE = "worldchat-shell-v64"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

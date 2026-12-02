@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type {
   ClientEvent,
   MatchRoomInvite,
@@ -303,6 +303,8 @@ export default function Chat({
   const [members, setMembers] = useState<Record<string, RoomMemberProfile>>({})
   /** 最近一次长按 @ 的人（userId）：再开送礼弹层时默认选他，可换（2026-12-02）。 */
   const lastMentionRef = useRef<string | null>(null)
+  /** @ 选人弹层（2026-12-02）：正文敲 @ 弹出在房成员列表，点选插入 @名字。 */
+  const [mentionOpen, setMentionOpen] = useState(false)
   /** 打开的用户主页对应的 userId（应用内视图状态，不新增路由）；null = 关着。 */
   const [homeUserId, setHomeUserId] = useState<string | null>(null)
   /** 最近一次上报给服务端的档案（JSON）：避免 join 后重复发 profile_update。 */
@@ -611,6 +613,7 @@ export default function Chat({
     const event: ClientEvent = { type: "send", roomId: room.id, text, sourceLang: language }
     socketRef.current?.send(JSON.stringify(event))
     setDraft("")
+    setMentionOpen(false)
   }
 
   async function copyInvite() {
@@ -681,7 +684,32 @@ export default function Chat({
   function mentionInsert(userId: string, name: string) {
     lastMentionRef.current = userId
     setDraft((prev) => `${prev}${prev && !prev.endsWith(" ") ? " " : ""}@${name} `)
+    setMentionOpen(false)
   }
+
+  // ── @ 选人弹层（2026-12-02）─────────────────────────────────
+  // 正文敲 @ 弹出在房成员列表（自己除外）；@ 后继续打字按名字过滤。
+  const mentionCandidates = useMemo(() => {
+    const at = draft.lastIndexOf("@")
+    const query = at >= 0 ? draft.slice(at + 1).trim().toLowerCase() : ""
+    return Object.values(members).filter(
+      (m) =>
+        m.userId !== myUserId &&
+        (query === "" || m.displayName.toLowerCase().includes(query)),
+    )
+  }, [members, draft, myUserId])
+
+  // 点输入框/弹层以外的空白处收起 @ 弹层
+  useEffect(() => {
+    if (!mentionOpen) return
+    function onDown(e: PointerEvent): void {
+      const el = e.target as Element | null
+      if (el?.closest(".composer")) return
+      setMentionOpen(false)
+    }
+    document.addEventListener("pointerdown", onDown)
+    return () => document.removeEventListener("pointerdown", onDown)
+  }, [mentionOpen])
 
   /** 送礼可选对象：同房真人 + 本房官方 AI 管理员（房里没真人也能送管理员）。 */
   function giftTargetOf(userId: string | null): string | null {
@@ -1115,9 +1143,34 @@ export default function Chat({
           send()
         }}
       >
+        {/* @ 选人弹层（2026-12-02）：敲 @ 弹出，点选插入 @名字；@ 后打字可过滤 */}
+        {mentionOpen && !roomClosed && (
+          <div className="mention-pop" role="listbox" aria-label="@">
+            {mentionCandidates.length === 0 ? (
+              <p className="mention-empty">{t(language, "mentionEmpty")}</p>
+            ) : (
+              mentionCandidates.map((m) => (
+                <button
+                  key={m.userId}
+                  type="button"
+                  className="mention-row"
+                  onClick={() => mentionInsert(m.userId, m.displayName)}
+                >
+                  <Avatar avatar={m.avatar} seed={m.userId} label={m.displayName} size={24} />
+                  <span className="mention-name">{m.displayName}</span>
+                  {m.isAi ? <span className="ai-badge">AI</span> : null}
+                </button>
+              ))
+            )}
+          </div>
+        )}
         <input
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            const value = e.target.value
+            setDraft(value)
+            setMentionOpen(value.includes("@"))
+          }}
           placeholder={t(language, "inputPlaceholder")}
           maxLength={500}
           disabled={roomClosed}
