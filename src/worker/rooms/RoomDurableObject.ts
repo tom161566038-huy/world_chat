@@ -8,7 +8,7 @@ import type {
 } from "../../shared/protocol"
 import { isRoomThemeId, type RoomThemeId } from "../../shared/roomThemes"
 import { AI_ROOM_AI, AI_SENDER_PREFIX } from "../../shared/rooms"
-import { OFFICIAL_ROOM_ADMIN, type RoomAdminWithPrompt } from "./adminRoom"
+import { OFFICIAL_ROOM_ADMIN, type RoomAdminWithPrompt } from "../../shared/roomAdmins"
 import type { OccupancyUpdate } from "../../shared/roomDirectory"
 import type {
   ChatMessage,
@@ -853,12 +853,18 @@ export class RoomDurableObject implements DurableObject {
           this.sendTo(socket, { type: "error", code: "bad_request", message: "礼物档位不合法" })
           return
         }
-        // 目标必须真实存在且是真人（与心动同一数据源）
+        // 目标必须真实存在且是真人（与心动同一数据源）；例外：本房的官方
+        // AI 管理员可以收礼（2026-12-02 用户反馈——房里只有管理员时列表
+        // 空得没法选人），其余 AI（ai: 前缀伙伴）仍然不收。
+        const adminPersona = OFFICIAL_ROOM_ADMIN.get(this.state.id.name ?? "")
         const targetLive = [...this.sessions.values()].find((s) => s.userId === targetId)
-        const targetProfile =
+        let targetProfile =
           targetLive?.profile ??
           (await this.state.storage.get<StoredProfile>(PROFILE_PREFIX + targetId))
-        if (!targetProfile || targetProfile.isAi) return
+        if (!targetProfile && adminPersona && targetId === adminPersona.userId) {
+          targetProfile = await this.adminRoomProfile(adminPersona)
+        }
+        if (!targetProfile || (targetProfile.isAi && targetId !== adminPersona?.userId)) return
 
         const now = Date.now()
         const rateKey = GIFT_RATE_PREFIX + session.userId
@@ -1186,9 +1192,14 @@ export class RoomDurableObject implements DurableObject {
       if (!trigger || trigger.message.senderId === persona.userId) return
       const triggerText = trigger.message.sourceText.trim()
       if (!triggerText) return
-      // 问句必答，其余掷硬币（冷却占坑前先做，避免白烧窗口）
+      // 问句必答，打招呼/新人报到也必答（欢迎新人是管理员的本职，2026-12-02
+      // 用户反馈「有人说有人吗没人理」）；其余掷硬币（冷却占坑前先做，避免白烧窗口）
       const isQuestion = /[?？]\s*$/.test(triggerText)
-      if (!isQuestion && Math.random() >= ADMIN_REPLY_PROBABILITY) return
+      const isGreeting =
+        /^(有人吗|有人在吗|有人嘛|有人在么|大家好|大家晚上好|大家下午好|大家早上好|你们好|哈喽|哈罗|嗨[!！，,。~～\s]|我(是|来)新(来)?的|新人报道|新人报到|初来乍到|刚来|第一次来)/.test(
+          triggerText,
+        ) || /\b(hi|hello|hey|good (morning|afternoon|evening)|anyone (here|around)|anybody (here|around))\b/i.test(triggerText)
+      if (!isQuestion && !isGreeting && Math.random() >= ADMIN_REPLY_PROBABILITY) return
 
       // 冷却与日帽（同阶段 15：乐观占坑防并发双发，前一日键顺手删）
       const now = Date.now()

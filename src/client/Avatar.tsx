@@ -13,6 +13,8 @@ export default function Avatar({
   label,
   size = 24,
   onClick,
+  onLongPressStart,
+  onLongPressCancel,
   title,
 }: {
   avatar?: string
@@ -22,6 +24,9 @@ export default function Avatar({
   label: string
   size?: number
   onClick?: () => void
+  /** 长按手势（房间 @ 人用）：按下/抬起由调用方计时判定。 */
+  onLongPressStart?: () => void
+  onLongPressCancel?: () => void
   title?: string
 }) {
   const initial = (label.trim()[0] ?? "?").toUpperCase()
@@ -44,9 +49,19 @@ export default function Avatar({
       </span>
     )
 
-  if (!onClick) return inner
+  if (!onClick && !onLongPressStart) return inner
   return (
-    <button type="button" className="avatar-btn" onClick={onClick} title={title} aria-label={title || label}>
+    <button
+      type="button"
+      className="avatar-btn"
+      onClick={onClick}
+      onPointerDown={onLongPressStart ? () => onLongPressStart() : undefined}
+      onPointerUp={onLongPressStart ? () => onLongPressCancel?.() : undefined}
+      onPointerLeave={onLongPressStart ? () => onLongPressCancel?.() : undefined}
+      onContextMenu={onLongPressStart ? (e) => e.preventDefault() : undefined}
+      title={title}
+      aria-label={title || label}
+    >
       {inner}
     </button>
   )

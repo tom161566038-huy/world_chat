@@ -17,9 +17,9 @@ import type {
   RoomMemberProfile,
 } from "../shared/types"
 import Avatar from "./Avatar"
+import { ADMIN_ID_PREFIX } from "../shared/roomAdmins"
 import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import InboxPanel from "./InboxPanel"
-import ProfileCard from "./ProfileCard"
 import ProfileHome from "./ProfileHome"
 import { fetchUserProfile, getVisitorId, updateRoomTheme, uploadRoomBackground } from "./api"
 import LanguageSwitcher from "./LanguageSwitcher"
@@ -53,19 +53,46 @@ type ReportUiState = "hidden" | "form" | "sending" | "done" | "failed" | "rate_l
 /** 举报提交结果：成功 / 被服务端拒绝 / 举报太频繁 / 连接问题或超时。 */
 type ReportResult = "ok" | "bad" | "rate_limited" | "network"
 
-/** 发送者一行：头像 + 名字 + 国旗，点开资料卡（游客身份阶段）。 */
+/** 发送者一行：头像 + 名字 + 国旗。点击看主页；长按 0.45s 插入 @名字（2026-12-02）。 */
+const MENTION_PRESS_MS = 450
+
 function SenderLine({
   name,
   member,
   senderId,
-  onOpenCard,
+  onOpenHome,
+  onMention,
 }: {
   name: string
   member?: RoomMemberProfile
   senderId: string
-  onOpenCard: (userId: string) => void
+  onOpenHome: (userId: string) => void
+  onMention: (name: string) => void
 }) {
   const flag = flagEmoji(member?.countryCode)
+  const pressTimer = useRef<number | undefined>(undefined)
+  const longPressed = useRef(false)
+  function pressStart() {
+    longPressed.current = false
+    pressTimer.current = window.setTimeout(() => {
+      longPressed.current = true
+      onMention(name)
+    }, MENTION_PRESS_MS)
+  }
+  function pressCancel() {
+    if (pressTimer.current !== undefined) {
+      clearTimeout(pressTimer.current)
+      pressTimer.current = undefined
+    }
+  }
+  // 长按松开不再触发点击（点开的 @ 不连带跳主页）
+  function tapOpen() {
+    if (longPressed.current) {
+      longPressed.current = false
+      return
+    }
+    onOpenHome(senderId)
+  }
   return (
     <span className="sender-line">
       <Avatar
@@ -73,10 +100,20 @@ function SenderLine({
         seed={senderId}
         label={name}
         size={20}
-        onClick={() => onOpenCard(senderId)}
+        onClick={tapOpen}
+        onLongPressStart={pressStart}
+        onLongPressCancel={pressCancel}
         title={name}
       />
-      <button type="button" className="sender sender-btn" onClick={() => onOpenCard(senderId)}>
+      <button
+        type="button"
+        className="sender sender-btn"
+        onClick={tapOpen}
+        onPointerDown={pressStart}
+        onPointerUp={pressCancel}
+        onPointerLeave={pressCancel}
+        onContextMenu={(e) => e.preventDefault()}
+      >
         {name}
       </button>
       {member?.isAi ? <span className="ai-badge">AI</span> : null}
@@ -95,7 +132,8 @@ function MessageRow({
   myLanguage,
   member,
   aiMessage,
-  onOpenCard,
+  onOpenHome,
+  onMention,
   onReport,
 }: {
   message: ChatMessage
@@ -108,7 +146,8 @@ function MessageRow({
   aiMessage: boolean
   /** 发送者档案（头像/国旗/资料卡数据源）；旧消息查不到就没有。 */
   member?: RoomMemberProfile
-  onOpenCard: (userId: string) => void
+  onOpenHome: (userId: string) => void
+  onMention: (name: string) => void
   /** 提交举报，返回结果状态；失败时表单保留已填的理由便于重试。 */
   onReport: (reason: string) => Promise<ReportResult>
 }) {
@@ -151,7 +190,8 @@ function MessageRow({
         name={message.senderName}
         member={member}
         senderId={message.senderId}
-        onOpenCard={onOpenCard}
+        onOpenHome={onOpenHome}
+        onMention={onMention}
       />
       {translated ? (
         aiMessage ? (
@@ -267,8 +307,8 @@ export default function Chat({
   const lastSeqRef = useRef(-1)
   /** 房间成员档案（游客身份阶段）：userId -> 档案，头像/国旗/资料卡的数据源。 */
   const [members, setMembers] = useState<Record<string, RoomMemberProfile>>({})
-  /** 点开的资料卡对应的 userId；null = 关着。 */
-  const [cardUserId, setCardUserId] = useState<string | null>(null)
+  /** 最近一次长按 @ 的人（userId）：再开送礼弹层时默认选他，可换（2026-12-02）。 */
+  const lastMentionRef = useRef<string | null>(null)
   /** 打开的用户主页对应的 userId（应用内视图状态，不新增路由）；null = 关着。 */
   const [homeUserId, setHomeUserId] = useState<string | null>(null)
   /** 最近一次上报给服务端的档案（JSON）：避免 join 后重复发 profile_update。 */
@@ -298,13 +338,11 @@ export default function Chat({
   const peopleCacheRef = useRef<Map<string, GlobalProfile | null>>(new Map())
   /**
    * 缘分与人气（阶段 17）：
-   * - likedIds：本会话里已心动过的 userId（服务端回执后加入）
    * - visitToast：「xx 看过你的主页」实时轻提示（几秒后自动消失）
    * - visitors：自己的主页访客名单（打开自己主页时拉一次）
    * - matchInvite：相互心动的弹层（enter 进私聊房）
    * - pendingMatch：离线错过的配对，进房随 joined 补发的横幅
    */
-  const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
   const [visitToast, setVisitToast] = useState<string | null>(null)
   /** 「有人心动了你」匿名实时提示（阶段 17 审阅修订）：几秒后自动消失。 */
   const [likedYouToast, setLikedYouToast] = useState(false)
@@ -454,8 +492,7 @@ export default function Chat({
       } else if (event.type === "profile_visits") {
         setVisitors(event.visits)
       } else if (event.type === "liked") {
-        // 心动回执：确认自己这条已记录；配对弹层走 match 事件
-        setLikedIds((prev) => new Set(prev).add(event.targetId))
+        // 心动回执：配对弹层走 match 事件，这里只兜底配对房创建失败的提示
         if (event.mutual && event.roomFailed) {
           setServerError(t(language, "matchRoomFailed"))
         }
@@ -631,11 +668,12 @@ export default function Chat({
   }
 
   /**
-   * 打开资料卡（阶段 17）：同时上报一次真实主页访问（服务端 10 分钟
-   * 去重 + 限流；AI 与自己不记）。访客足迹由此而来，绝不造假。
+   * 打开用户主页（2026-12-02：消息头像/名字点击直达主页，替代原资料卡）。
+   * 同时上报一次真实主页访问（服务端 10 分钟去重 + 限流；AI 与自己不记）。
+   * 访客足迹由此而来，绝不造假。
    */
-  function openCard(userId: string) {
-    setCardUserId(userId)
+  function openHome(userId: string) {
+    setHomeUserId(userId)
     if (status === "open" && userId !== myUserId && !userId.startsWith(AI_SENDER_PREFIX)) {
       socketRef.current?.send(
         JSON.stringify({ type: "visit", targetId: userId } satisfies ClientEvent),
@@ -643,13 +681,19 @@ export default function Chat({
     }
   }
 
-  /** 心动（阶段 17）：发送后等服务端 liked 回执更新本地状态。 */
-  function sendLike(targetId: string) {
-    if (status !== "open" || roomClosed) return
-    setLikedIds((prev) => new Set(prev).add(targetId))
-    socketRef.current?.send(
-      JSON.stringify({ type: "like", targetId } satisfies ClientEvent),
-    )
+  /** 长按 @某人：名字插到输入框末尾（带尾随空格），并记为送礼默认人选。 */
+  function mentionInsert(userId: string, name: string) {
+    lastMentionRef.current = userId
+    setDraft((prev) => `${prev}${prev && !prev.endsWith(" ") ? " " : ""}@${name} `)
+  }
+
+  /** 送礼可选对象：同房真人 + 本房官方 AI 管理员（房里没真人也能送管理员）。 */
+  function giftTargetOf(userId: string | null): string | null {
+    if (userId === null || userId === myUserId) return null
+    const m = members[userId]
+    if (!m || userId.startsWith(AI_SENDER_PREFIX)) return null
+    if (m.isAi && !userId.startsWith(ADMIN_ID_PREFIX)) return null
+    return userId
   }
 
   /**
@@ -737,7 +781,6 @@ export default function Chat({
   useEffect(() => {
     recordRecentRoom(room.slug, roomTitle)
   }, [room.slug, roomTitle])
-  const cardMember = cardUserId !== null ? memberForCard(cardUserId) : null
   const homeMember = homeUserId !== null ? memberForCard(homeUserId) : null
   const connLabel =
     status === "open"
@@ -902,7 +945,8 @@ export default function Chat({
             myLanguage={language}
             member={members[msg.senderId]}
             aiMessage={room.ai !== undefined && msg.senderId.startsWith(AI_SENDER_PREFIX)}
-            onOpenCard={openCard}
+            onOpenHome={openHome}
+            onMention={(name) => mentionInsert(msg.senderId, name)}
             onReport={(reason) => reportMessage(msg.id, reason)}
           />
         ))}
@@ -945,7 +989,7 @@ export default function Chat({
                   seed={person.userId}
                   label={person.name}
                   size={28}
-                  onClick={() => openCard(person.userId)}
+                  onClick={() => openHome(person.userId)}
                   title={person.name}
                 />
               ))}
@@ -1048,22 +1092,6 @@ export default function Chat({
         </div>
       )}
 
-      {cardMember && (
-        <ProfileCard
-          member={cardMember}
-          language={language}
-          isSelf={cardUserId === myUserId}
-          liked={cardUserId !== null && likedIds.has(cardUserId)}
-          canLike={status === "open" && !roomClosed}
-          onLike={sendLike}
-          onClose={() => setCardUserId(null)}
-          onOpenHome={(userId) => {
-            setCardUserId(null)
-            setHomeUserId(userId)
-          }}
-        />
-      )}
-
       {homeMember && homeUserId !== null && (
         <ProfileHome
           member={homeMember}
@@ -1101,7 +1129,8 @@ export default function Chat({
           aria-label={t(language, "roomGiftTitle")}
           title={t(language, "roomGiftTitle")}
           onClick={() => {
-            setGiftPanel({ target: null })
+            // 刚 @ 过谁就默认送谁（可换，2026-12-02）
+            setGiftPanel({ target: giftTargetOf(lastMentionRef.current) })
             setGiftNote("")
           }}
         >
@@ -1137,12 +1166,7 @@ export default function Chat({
             <h3 className="gift-room-sub">{t(language, "roomGiftPickTarget")}</h3>
             <div className="gift-targets">
               {Object.values(members)
-                .filter(
-                  (m) =>
-                    m.userId !== myUserId &&
-                    !m.isAi &&
-                    !m.userId.startsWith(AI_SENDER_PREFIX),
-                )
+                .filter((m) => giftTargetOf(m.userId) !== null)
                 .map((m) => (
                   <button
                     key={m.userId}
@@ -1154,10 +1178,9 @@ export default function Chat({
                     <span className="gift-target-name">{m.displayName}</span>
                   </button>
                 ))}
-              {Object.values(members).filter(
-                (m) =>
-                  m.userId !== myUserId && !m.isAi && !m.userId.startsWith(AI_SENDER_PREFIX),
-              ).length === 0 && <span className="gift-target-empty">{t(language, "emptyRoom")}</span>}
+              {Object.values(members).filter((m) => giftTargetOf(m.userId) !== null).length === 0 && (
+                <span className="gift-target-empty">{t(language, "emptyRoom")}</span>
+              )}
             </div>
             <div className="gift-sheet-options gift-room-options">
               {GIFT_TIERS.map((item) => (

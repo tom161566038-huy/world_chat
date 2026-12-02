@@ -435,6 +435,17 @@ h1 {
   white-space: nowrap;
 }
 
+/* 房卡左下角 AI 管理员角色标签（2026-12-02）：小渐变胶囊 */
+.room-foot-tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 /* 关闭倒计时：房间名字右侧一枚白玻璃胶囊（渐变卡上白字可读），逐分钟刷新 */
 .room-closes {
   padding: 1px 8px;

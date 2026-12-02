@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react"
 import type { RoomMemberChip } from "../shared/roomDirectory"
+import { OFFICIAL_ROOM_ADMIN } from "../shared/roomAdmins"
 import type { LanguageCode, Room } from "../shared/types"
 import { fetchUserProfile } from "./api"
 import Avatar from "./Avatar"
@@ -80,19 +81,33 @@ export function closesLabel(lang: LanguageCode, closesAt: number, now: number): 
 
 export default function RoomFoot({ language, room, count, members }: RoomFootProps) {
   const ownerId = room.ownerId
-  const owner = useOwnerProfile(ownerId)
+  // 官方房（无房主）：左下角显示本房 AI 管理员（2026-12-02），档案走同一个
+  // 全局档案缓存（fetchUserProfile，含审核过的头像）
+  const admin = ownerId ? undefined : OFFICIAL_ROOM_ADMIN.get(room.slug)
+  const footProfile = useOwnerProfile(ownerId ?? admin?.userId)
+  const owner = ownerId ? footProfile : null
   const ownerName = owner?.displayName ?? room.createdByName ?? ""
   const ownerFlag = owner ? flagEmoji(owner.countryCode) : ""
+  const adminName = admin ? footProfile?.displayName ?? admin.name : ""
 
   return (
-    // 无房主（官方房）：共 N 人靠左、成员头像靠右；有房主：房主 | 居中 | 成员。
-    // 无房主时不渲染空 owner 占位——flex gap 会把「共 N 人」顶出 8px，与上方描述错位
-    <span className={ownerId ? "room-foot" : "room-foot room-foot--no-owner"}>
+    // 无房主（官方房）：管理员卡（或「共 N 人」）靠左、成员头像靠右；有房主：房主 | 居中 | 成员。
+    // 无房主且无管理员时不渲染空占位——flex gap 会把「共 N 人」顶出 8px，与上方描述错位
+    <span className={ownerId || admin ? "room-foot" : "room-foot room-foot--no-owner"}>
       {ownerId ? (
         <span className="room-foot-owner">
           <Avatar avatar={owner?.avatar} seed={ownerId} label={ownerName} size={22} />
           {ownerName ? <span className="room-foot-owner-name">{ownerName}</span> : null}
           {ownerFlag ? <span className="flag">{ownerFlag}</span> : null}
+        </span>
+      ) : admin ? (
+        <span className="room-foot-owner">
+          <Avatar avatar={footProfile?.avatar} seed={admin.userId} label={adminName} size={22} />
+          {adminName ? <span className="room-foot-owner-name">{adminName}</span> : null}
+          {flagEmoji(footProfile?.countryCode || admin.countryCode) ? (
+            <span className="flag">{flagEmoji(footProfile?.countryCode || admin.countryCode)}</span>
+          ) : null}
+          <span className="room-foot-tag">{t(language, "roomAdmin")}</span>
         </span>
       ) : null}
       <span className="room-foot-count">
