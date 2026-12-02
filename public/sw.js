@@ -63,7 +63,8 @@
 // v55：聊天输入行单行化（发送 nowrap/礼物裸图标放大）；
 // v56：API 网络优先（修发帖/删帖后列表不立刻刷新）+ 动态页笔钮按压
 //      不再下沉 + 正文敲 @ 调房间列表 + 帖头时间与删除对齐
-const CACHE = "worldchat-shell-v58"
+// v59：管理员四连修（欢迎新人/房卡露脸/点头像主页长按@/送管理员）+ 人数含管理员
+const CACHE = "worldchat-shell-v59"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

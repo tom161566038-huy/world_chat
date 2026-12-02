@@ -35,19 +35,27 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
   /** 关闭倒计时逐分钟刷新（热门房数据只拉一次，靠 tick 重算文案）。 */
   const now = useNowTick(60_000)
 
-  // 热门房间：单次拉取，不轮询（房间 tab 里才有完整实时列表）
+  // 热门房间：进页面拉一次 + 每次回到前台再拉（2026-12-02 用户要求切进来
+  // 看最新人数）；不轮询（房间 tab 里才有完整实时列表）
   useEffect(() => {
     let cancelled = false
-    fetchRooms().then((data) => {
-      if (cancelled || !data) return
-      setUserRooms(data.rooms)
-      setOccupancy(data.occupancy)
-      setVibes(data.vibes ?? {})
-      setMembers(data.members ?? {})
-      setHotLoaded(true)
-    })
+    const load = () =>
+      fetchRooms().then((data) => {
+        if (cancelled || !data) return
+        setUserRooms(data.rooms)
+        setOccupancy(data.occupancy)
+        setVibes(data.vibes ?? {})
+        setMembers(data.members ?? {})
+        setHotLoaded(true)
+      })
+    void load()
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load()
+    }
+    document.addEventListener("visibilitychange", onVisible)
     return () => {
       cancelled = true
+      document.removeEventListener("visibilitychange", onVisible)
     }
   }, [])
 

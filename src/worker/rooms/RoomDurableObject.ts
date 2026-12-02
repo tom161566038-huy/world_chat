@@ -1750,9 +1750,14 @@ export class RoomDurableObject implements DurableObject {
     }
   }
 
+  /** 在房人数：真人会话数 + 官方管理员 1 人（AI 管理员常驻，2026-12-02 用户口径）。 */
+  private occupantCount(): number {
+    return this.sessions.size + (OFFICIAL_ROOM_ADMIN.has(this.state.id.name ?? "") ? 1 : 0)
+  }
+
   /** 在房人数变化时广播给房内所有人（新加入的连接也会立刻知道自己不是一个人）。 */
   private broadcastPresence(): void {
-    this.broadcast({ type: "presence", count: this.sessions.size })
+    this.broadcast({ type: "presence", count: this.occupantCount() })
   }
 
   /**
@@ -1791,15 +1796,17 @@ export class RoomDurableObject implements DurableObject {
   }
 
   /**
-   * 把当前会话数上报给房间目录，大厅列表据此展示在房人数。
+   * 把当前会话数上报给房间目录，大厅列表据此展示在房人数（官方房含
+   * 管理员那 1 人，所以有管理员的房永远不会是 0 人）。
    * 2026-12-01 起顺带带最多 4 个在房成员的紧凑快照（id/名字/国旗，
    * 不带头像 dataURL——目录只按「谁在房」展示头像色块+国旗），列表
-   * 右下角成员条用；count=0 时目录清空对应快照。
+   * 右下角成员条用；count=0 时目录清空对应快照。管理员不算进快照
+   * （房卡左下角已有管理员卡，不重复）。
    */
   private notifyOccupancy(): void {
     const slug = this.state.id.name
     if (!slug) return
-    const count = this.sessions.size
+    const count = this.occupantCount()
     const members: OccupancyUpdate["members"] = []
     for (const session of this.sessions.values()) {
       if (members.length >= 4) break
