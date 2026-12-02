@@ -5349,10 +5349,9 @@ select {
     height: 32px;
   }
 
-  /* 手机样式把 label 写死 11px，会盖掉按钮的继承字号——桌面显式放大
-     （此前「文字放大三倍」一直被这条 11px 压着，图标才显得突兀地大） */
+  /* 手机样式把 label 写死 11px，会盖掉按钮的继承字号——桌面显式放大 */
   .tabbar-btn .tabbar-label {
-    font-size: 48px;
+    font-size: 24px;
   }
 
   .tabbar-btn:active,
