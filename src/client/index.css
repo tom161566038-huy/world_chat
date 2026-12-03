@@ -2552,20 +2552,27 @@ svg.gender-sym {
   gap: 4px;
 }
 
+/* 照片描述（2026-12-03 用户反馈）：不加方框，直接显示文字；聚焦给浅底线 */
 .photo-caption-input {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 12px;
-  padding: 4px 6px;
+  padding: 4px 0;
+  text-align: center;
+}
+
+.photo-caption-input::placeholder {
+  color: var(--ink-muted);
 }
 
 .photo-caption-input:focus {
   outline: none;
-  border-color: var(--accent);
+  border-bottom-color: var(--accent-soft-deep);
 }
 
 .photo-cell--view {
@@ -2590,15 +2597,43 @@ svg.gender-sym {
   z-index: 90;
   background: rgba(0, 0, 0, 0.92);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding-top: 56px; /* 给左上角返回钮留出空间，高图不被盖 */
   animation: wc-pop-in 0.2s ease;
 }
 
+/* 顶部 1/n 角标（2026-12-03）：居中胶囊 */
+.photo-viewer-index {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .photo-viewer-img {
+  flex: 1;
+  min-height: 0;
   max-width: 100%;
-  max-height: 100%;
   object-fit: contain;
+}
+
+/* 描述紧跟图片下方（2026-12-03 用户反馈）：不再钉在屏幕最底 */
+.photo-viewer-caption {
+  padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
+  max-width: 100%;
+  text-align: center;
+  color: #fff;
+  font-size: 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .photo-viewer-back {
@@ -2619,19 +2654,21 @@ svg.gender-sym {
   justify-content: center;
 }
 
+/* 左右切换（2026-12-03 用户要求与返回钮区分）：去圆底大箭头 */
 .photo-viewer-nav {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
+  width: 48px;
+  height: 72px;
   border: none;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 22px;
+  border-radius: 14px;
+  background: none;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 44px;
   line-height: 1;
   cursor: pointer;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
