@@ -1579,13 +1579,18 @@ h1 {
   margin: 16px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .profile-field {
   display: flex;
   gap: 12px;
   font-size: 14px;
+  /* 2026-12-03 用户反馈：行底浅灰垫色要盖住每一行——之前性别行（彩色
+     符号）看着像漏掉了，现在统一整块浅底圆角，首行也有 */
+  padding: 10px 14px;
+  border-radius: var(--radius-m);
+  background: var(--bg);
 }
 
 .profile-field dt {

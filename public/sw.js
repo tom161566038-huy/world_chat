@@ -94,7 +94,8 @@
 // v80：移动端三修——未设头像自己主页头像底部 1/3 浅色遮罩「上传头像」
 //      （点击进设置）+ 主页内容底部让位加到 160px（之前被操作条盖住拖
 //      不到底）；
-const CACHE = "worldchat-shell-v80"
+// v81：档案行浅灰底统一到每一行（性别行此前看着像漏掉）；
+const CACHE = "worldchat-shell-v81"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]
