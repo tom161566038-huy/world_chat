@@ -89,7 +89,9 @@
 //      内容 760px），撤 zoom——「老人机」评价回收放大路线；
 // v78：桌面隐藏首页 h1（与侧栏品牌重复）+ 国籍从头 chips 挪到档案字段
 //      「所在地」行（性别/年龄之后）；
-const CACHE = "worldchat-shell-v78"
+// v79：侧栏品牌改原 h1 蓝→紫→粉渐变字 + 语言切换器钉侧栏底部（首页顶部
+//      桌面撤掉）；
+const CACHE = "worldchat-shell-v79"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

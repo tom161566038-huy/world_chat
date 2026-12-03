@@ -294,7 +294,11 @@ export default function App() {
         <PushTicker language={uiLang} />
         {/* 消息/发布页是二级页：不带底栏（2026-12-01） */}
         {route.name !== "inbox" && route.name !== "compose" && (
-          <TabBar active={route.name} language={uiLang} />
+          <TabBar
+            active={route.name}
+            language={uiLang}
+            onLanguageChange={(language) => setProfile({ ...profile, language })}
+          />
         )}
         {/* 大厅侧主页 overlay（阶段 19B）：非自己时带操作条（关注/打招呼/送礼） */}
         {profileTarget && (

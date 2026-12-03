@@ -5290,6 +5290,11 @@ select {
   display: none;
 }
 
+/* PC 侧栏底部语言切换：手机底栏不显示（语言在首页顶部） */
+.tabbar-lang {
+  display: none;
+}
+
 @media (min-width: 900px) {
   /* 底栏 → 左侧全高导航栏（kayoujia 布局骨架：顶到底 + 品牌位 + 行式
      导航项；配色仍是 WorldChat 自己的浅色 + 玫瑰粉紫，不抄参考站冷色。
@@ -5317,8 +5322,36 @@ select {
     font-size: 20px;
     font-weight: 600;
     letter-spacing: 0.14em;
-    color: var(--ink);
     white-space: nowrap;
+    /* 原首页 h1 的美术（2026-12-03 用户点名）：蓝→紫→粉横渐变字 */
+    background: linear-gradient(120deg, #2c4a6e, #7a3d85, #d4658a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+
+  /* 语言切换器钉侧栏底部（kayoujia side-foot 位置）：分割线隔开、占满行宽 */
+  .tabbar-lang {
+    display: block;
+    margin-top: auto;
+    padding: 14px 8px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .tabbar-lang .lang-picker {
+    display: flex;
+    width: 100%;
+  }
+
+  .tabbar-lang .lang-switcher {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* 首页顶部语言切换与侧栏重复：桌面隐藏（page-top-actions 只有它在用） */
+  .page-top-actions {
+    display: none;
   }
 
   .tabbar-btn {

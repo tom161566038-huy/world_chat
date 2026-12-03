@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react"
 import type { ReactNode } from "react"
 import type { LanguageCode } from "../shared/types"
 import { fetchInbox, getVisitorId } from "./api"
+import LanguageSwitcher from "./LanguageSwitcher"
 import { t } from "./i18n"
 import type { TabName } from "./router"
 import { navigate, tabPath } from "./router"
@@ -105,9 +106,12 @@ const TABS: Array<{
 export default function TabBar({
   active,
   language,
+  onLanguageChange,
 }: {
   active: TabName
   language: LanguageCode
+  /** PC 侧栏底部语言切换（2026-12-03）：传了才渲染，手机底栏 CSS 隐藏 */
+  onLanguageChange?: (language: LanguageCode) => void
 }) {
   const unread = useUnreadCount()
   return (
@@ -134,6 +138,12 @@ export default function TabBar({
           <span className="tabbar-label">{t(language, key)}</span>
         </button>
       ))}
+      {/* PC 侧栏底部语言切换（kayoujia side-foot 位置）：钉底、分割线隔开 */}
+      {onLanguageChange && (
+        <span className="tabbar-lang">
+          <LanguageSwitcher language={language} onChange={onLanguageChange} />
+        </span>
+      )}
     </nav>
   )
 }
