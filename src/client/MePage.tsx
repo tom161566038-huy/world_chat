@@ -14,16 +14,19 @@ import { CHECKIN_REWARDS } from "../shared/wallet"
 import type { WalletState } from "../shared/wallet"
 import {
   fetchBuddies,
+  fetchUserGifts,
   fetchUserProfile,
   fetchWallet,
   getVisitorId,
   saveMyProfile,
 } from "./api"
+import type { GiftRecord } from "../shared/types"
 import Avatar from "./Avatar"
 import BuddiesPage from "./BuddiesPage"
 import CheckinCard from "./CheckinCard"
 import InboxPanel from "./InboxPanel"
 import ProfileHome from "./ProfileHome"
+import PropsPanel from "./PropsPanel"
 import { compressAvatar, compressHero, defaultAvatarColor, displayNameOf, flagEmoji, memberOf } from "./profile"
 import { goldStars, StarSym } from "./star"
 import { t } from "./i18n"
@@ -58,6 +61,9 @@ export default function MePage({
   const [checkinOpen, setCheckinOpen] = useState(false)
   /** 关注/粉丝列表（2026-12-02：我的页社会计数点开，BuddiesPage 面板模式）。 */
   const [buddiesOpen, setBuddiesOpen] = useState(false)
+  /** 我的礼物 + 道具栏（2026-12-03：统计卡直接开道具栏，不用钻成就 tab）。 */
+  const [gifts, setGifts] = useState<GiftRecord[] | null>(null)
+  const [propsOpen, setPropsOpen] = useState(false)
   /** 头像直传（2026-12-03）：点头像直接开文件选择，选完自动压缩+送审+保存 */
   const avatarFileRef = useRef<HTMLInputElement | null>(null)
   const [avatarUploading, setAvatarUploading] = useState(false)
@@ -93,8 +99,8 @@ export default function MePage({
 
   useEffect(() => {
     let cancelled = false
-    void Promise.all([fetchWallet(myId), fetchBuddies(myId), fetchUserProfile(myId)]).then(
-      ([wallet, buddies, global]) => {
+    void Promise.all([fetchWallet(myId), fetchBuddies(myId), fetchUserProfile(myId), fetchUserGifts(myId)]).then(
+      ([wallet, buddies, global, giftList]) => {
         if (cancelled) return
         if (wallet) {
           setBalance(wallet.balance)
@@ -104,6 +110,7 @@ export default function MePage({
           setFollowing(buddies.following.length)
           setFollowers(buddies.fans.length)
         }
+        if (giftList) setGifts(giftList)
         if (global?.heroImage?.startsWith("data:image/")) {
           setHeroImage(global.heroImage)
         }
@@ -225,7 +232,8 @@ export default function MePage({
           )}
         </section>
 
-        {/* 统计卡（2026-12-03 起只有打卡一张：心动列表被关注/粉丝列表取代） */}
+        {/* 统计卡（2026-12-03）：打卡 + 我的礼物（道具栏入口提级——此前埋在
+            成就 tab 的 pill 里，用户找不到；点卡直接开道具栏卖礼物变现） */}
         <section className="me-stats-row">
           <button
             type="button"
@@ -237,6 +245,15 @@ export default function MePage({
             <span className="me-stat-sub">
               {goldStars(t(lang, "meStreakMore", { days: String(daysToBig), reward: String(bigReward) }))}
             </span>
+          </button>
+          <button
+            type="button"
+            className="me-card me-stat me-stat--btn"
+            onClick={() => setPropsOpen(true)}
+          >
+            <span className="me-stat-num">{gifts?.filter((g) => !g.sold).length ?? 0}</span>
+            <span className="me-stat-label">{t(lang, "meGiftsCard")}</span>
+            <span className="me-stat-sub">{t(lang, "meGiftsHint")}</span>
           </button>
         </section>
 
@@ -269,6 +286,17 @@ export default function MePage({
             <CheckinCard language={lang} onWallet={onWalletSync} onClose={() => setCheckinOpen(false)} />
           </div>
         </div>
+      )}
+
+      {/* 道具栏（2026-12-03）：与成就 tab 同一个共用 PropsPanel，卖出即回写 */}
+      {propsOpen && (
+        <PropsPanel
+          language={lang}
+          gifts={gifts}
+          onGifts={(next) => setGifts(next)}
+          onSold={(total) => setBalance((prev) => (prev ?? 0) + total)}
+          onClose={() => setPropsOpen(false)}
+        />
       )}
 
       {/* 关注/粉丝列表（2026-12-02）：与心动面板同规格的弹层 */}

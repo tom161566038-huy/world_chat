@@ -404,6 +404,9 @@ interface Strings {
   greetDefaultText: string
   discoverGreetHint: string
   // 我的页 HelloTalk 风改版（阶段 22）
+  /** 我的页「我的礼物」统计卡（2026-12-03）：点开即道具栏。 */
+  meGiftsCard: string
+  meGiftsHint: string
   meFollowingCount: string // {count}
   meFollowersCount: string // {count}
   meStatStreak: string
@@ -718,6 +721,8 @@ const STRINGS: Record<string, Strings> = {
     errFollowBlocked: "对方已不允许被关注",
     blockBtn: "不允许关注",
     unblockBtn: "允许关注",
+    meGiftsCard: "我的礼物",
+    meGiftsHint: "点开道具栏，礼物按原价卖出换星币",
     propsOpenBtn: "道具栏",
     propsTitle: "道具栏",
     propsHint: "收到的礼物都在这里，按原价卖出换成星币",
@@ -1088,6 +1093,8 @@ const STRINGS: Record<string, Strings> = {
     errFollowBlocked: "This person doesn't accept new followers",
     blockBtn: "Block follows",
     unblockBtn: "Allow follows",
+    meGiftsCard: "My gifts",
+    meGiftsHint: "Tap to open items — sell gifts at full price",
     propsOpenBtn: "Items",
     propsTitle: "Items",
     propsHint: "All your gifts live here — sell them at full price for stars",
@@ -1459,6 +1466,8 @@ const STRINGS: Record<string, Strings> = {
     errFollowBlocked: "この人はフォローを受け付けていません",
     blockBtn: "フォロー拒否",
     unblockBtn: "フォロー許可",
+    meGiftsCard: "マイギフト",
+    meGiftsHint: "タップでアイテムを開き、定価で売却",
     propsOpenBtn: "アイテム",
     propsTitle: "アイテム",
     propsHint: "受け取ったギフトはここに。定価で売ってスターに換えられます",
@@ -1829,6 +1838,8 @@ const STRINGS: Record<string, Strings> = {
     errFollowBlocked: "Esta persona no acepta nuevos seguidores",
     blockBtn: "Bloquear seguidor",
     unblockBtn: "Permitir seguidor",
+    meGiftsCard: "Mis regalos",
+    meGiftsHint: "Toca para abrir artículos y venderlos a precio completo",
     propsOpenBtn: "Artículos",
     propsTitle: "Artículos",
     propsHint: "Aquí están tus regalos — véndelos a precio completo por estrellas",
@@ -2199,6 +2210,8 @@ const STRINGS: Record<string, Strings> = {
     errFollowBlocked: "Cette personne n'accepte pas de nouveaux abonnés",
     blockBtn: "Interdire le suivi",
     unblockBtn: "Autoriser le suivi",
+    meGiftsCard: "Mes cadeaux",
+    meGiftsHint: "Touchez pour ouvrir l'inventaire et vendre au prix plein",
     propsOpenBtn: "Inventaire",
     propsTitle: "Inventaire",
     propsHint: "Vos cadeaux sont ici — vendez-les au prix plein contre des étoiles",

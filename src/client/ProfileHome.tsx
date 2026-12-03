@@ -30,7 +30,6 @@ import {
   fetchWallet,
   followUser,
   getVisitorId,
-  sellGifts,
   sendGift,
   sendGreet,
   sendInvite,
@@ -41,6 +40,7 @@ import FeedCard from "./FeedCard"
 import { startPostEdit } from "./ComposePage"
 import { GIFT_TIERS, giftItemOf } from "./giftItems"
 import GenderSym from "./GenderSym"
+import PropsPanel from "./PropsPanel"
 import { displayNameOf, flagEmoji, genderSymbol, loadProfile, profileFieldRows, regionName } from "./profile"
 import { goldStars, StarSym } from "./star"
 import { t } from "./i18n"
@@ -312,11 +312,11 @@ export default function ProfileHome({
     setNote(result.ok ? t(language, "inviteSent") : t(language, "errFallback"))
   }
 
-  // ── 道具栏（2026-12-03 礼物道具化）：收到的礼物是实物，按原价卖出变现 ──
+  // ── 道具栏（2026-12-03 礼物道具化）：收到的礼物是实物，按原价卖出变现。
+  // 弹层本体抽成共用 PropsPanel（我的页「我的礼物」卡也开它），这里只留
+  // 开关状态与库存聚合（成就 tab「道具栏」pill 的显隐用）。──
   const [propsOpen, setPropsOpen] = useState(false)
-  const [propsNote, setPropsNote] = useState("")
-  const [selling, setSelling] = useState(false)
-  /** 按档聚合未卖礼物数（道具栏列表用）。 */
+  /** 按档聚合未卖礼物数。 */
   const inventory = useMemo(
     () =>
       GIFT_TIERS.map((item) => ({
@@ -325,24 +325,6 @@ export default function ProfileHome({
       })),
     [gifts],
   )
-
-  async function doSell(amount: number): Promise<void> {
-    if (selling) return
-    setSelling(true)
-    setPropsNote("")
-    const result = await sellGifts(amount)
-    setSelling(false)
-    if (!result.ok) {
-      setPropsNote(t(language, "errFallback"))
-      return
-    }
-    // 就地标已卖出 + 钱包余额同步（流水不伪造——服务端流水下次进页自然拉新）
-    setGifts((prev) =>
-      prev ? prev.map((g) => (g.amount === amount && !g.sold ? { ...g, sold: true } : g)) : prev,
-    )
-    setWallet((prev) => (prev ? { ...prev, balance: prev.balance + result.total } : prev))
-    setPropsNote(t(language, "propsSoldNote", { count: String(result.sold), total: String(result.total) }))
-  }
 
   // 房间档案兜底、全局字段覆盖（后者是保存过的权威值）
   const merged: RoomMemberProfile = global
@@ -770,7 +752,7 @@ export default function ProfileHome({
                     <div className="ach-heading-row">
                       <h3 className="ach-heading">{t(language, "giftsHeading")}</h3>
                       {inventory.some(({ count }) => count > 0) && (
-                        <button type="button" className="props-open-btn" onClick={() => { setPropsOpen(true); setPropsNote("") }}>
+                        <button type="button" className="props-open-btn" onClick={() => setPropsOpen(true)}>
                           {t(language, "propsOpenBtn")}
                         </button>
                       )}
@@ -961,48 +943,13 @@ export default function ProfileHome({
 
       {/* 道具栏弹层（2026-12-03 礼物道具化）：按档列出未卖礼物，原价卖出变现 */}
       {propsOpen && (
-        <div
-          className="overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPropsOpen(false)
-          }}
-        >
-          <div className="me-list-panel" role="dialog" aria-label={t(language, "propsTitle")}>
-            <div className="panel-top">
-              <button
-                type="button"
-                className="panel-close"
-                onClick={() => setPropsOpen(false)}
-                aria-label={t(language, "closeBtn")}
-              >
-                ×
-              </button>
-              <h2>{t(language, "propsTitle")}</h2>
-              <span className="panel-spacer" aria-hidden="true" />
-            </div>
-            <div className="me-list-body props-body">
-              <p className="props-hint">{t(language, "propsHint")}</p>
-              {inventory.map(({ item, count }) => (
-                <div className="props-row" key={item.amount}>
-                  <span className="gift-row-kind" aria-hidden="true">
-                    {item.sym}
-                  </span>
-                  <span className="props-name">{t(language, item.key)}</span>
-                  <span className="props-count">×{count}</span>
-                  <button
-                    type="button"
-                    className="props-sell-btn"
-                    disabled={selling || count === 0}
-                    onClick={() => void doSell(item.amount)}
-                  >
-                    {goldStars(t(language, "propsSellBtn", { total: String(count * item.amount) }))}
-                  </button>
-                </div>
-              ))}
-              {propsNote && <p className="profile-action-note props-note">{goldStars(propsNote)}</p>}
-            </div>
-          </div>
-        </div>
+        <PropsPanel
+          language={language}
+          gifts={gifts}
+          onGifts={(next) => setGifts(next)}
+          onSold={(total) => setWallet((prev) => (prev ? { ...prev, balance: prev.balance + total } : prev))}
+          onClose={() => setPropsOpen(false)}
+        />
       )}
     </div>
   )

@@ -107,7 +107,9 @@
 // v87：社交动作统一（撤房间语境心动；我的页心动列表→关注/粉丝）+
 // 关注双方通知与粉丝感知（发帖/开房/进房）+ 关注黑名单 + 礼物道具化
 // （收礼不再自动到账，道具栏原价卖出）+ 简介行溢出修复；
-const CACHE = "worldchat-shell-v87"
+// v88：道具栏抽共用 PropsPanel + 我的页统计行加「我的礼物」卡（点开即
+//      道具栏，不再钻成就 tab）；
+const CACHE = "worldchat-shell-v88"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]
