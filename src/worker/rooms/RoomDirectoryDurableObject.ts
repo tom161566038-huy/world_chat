@@ -20,7 +20,7 @@ import {
 } from "../../shared/profile"
 import { isRoomThemeId, type RoomThemeId } from "../../shared/roomThemes"
 import type { UserStats } from "../../shared/achievements"
-import { BUILTIN_ROOM_IDS } from "../../shared/rooms"
+import { BUILTIN_ROOMS, BUILTIN_ROOM_IDS } from "../../shared/rooms"
 import type {
   BuddiesResponse,
   DiscoverResponse,
@@ -1783,11 +1783,14 @@ export class RoomDirectoryDurableObject implements DurableObject {
       return errorResponse("bad_request", 400)
     }
     const room = await this.state.storage.get<Room>(`${ROOM_PREFIX}${slug}`)
+    // 官方内置房不在 room: 存储（lobby/travel/food/…），标题从共享表兜底
+    const title =
+      room?.title ?? BUILTIN_ROOMS.find((r) => r.slug === slug)?.title ?? slug
     await this.writeInboxEntry(userId, {
       kind: "mention",
       name: fromName,
       slug,
-      room: room?.title ?? slug,
+      room: title,
     })
     return json({ ok: true }, 201)
   }
