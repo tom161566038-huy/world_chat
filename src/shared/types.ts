@@ -112,7 +112,7 @@ export interface GlobalPhoto {
 export interface InboxEntry {
   /** 键后缀（时间戳:uuid），列表渲染 key 用。 */
   id: string
-  kind: "visit" | "liked_you" | "match" | "gift" | "greet" | "invite" | "closing"
+  kind: "visit" | "liked_you" | "match" | "gift" | "greet" | "invite" | "closing" | "post_removed"
   at: number
   /** 发起者显示名快照；历史匿名 liked_you 条目存空串。 */
   name: string
@@ -132,6 +132,10 @@ export interface InboxEntry {
   answered?: boolean
   /** kind = invite/closing：目标房间 slug（点击直接进房）。 */
   slug?: string
+  /**
+   * kind = post_removed（2026-12-03）：附带该房间的动态已随房间过期删除，
+   * name 存房间标题快照；纯系统通知，无 fromId/slug，不可点。
+   */
 }
 
 // ── 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）────────────────────

@@ -893,8 +893,36 @@ export class RoomDirectoryDurableObject implements DurableObject {
           ]),
         ),
       )
+      // 房间过期连带删帖（2026-12-03）：附带该房间的动态一并移除，
+      // 并给作者落一条系统通知（kind "post_removed"）
+      await this.removePostsOf(expired.map((room) => room.slug))
     }
     return entries.size - expired.length
+  }
+
+  /**
+   * 房间过期删帖（2026-12-03）：帖子带 roomRef 快照，房间失效后帖子的
+   * 进房入口已死——用户拍板这类帖子直接删掉并通知作者。删帖同 feed-delete
+   * 的清理路径（帖键 + 译文缓存键），每帖给作者写一条收件箱系统通知。
+   * 只在 purgeExpired 真删了房间时才调用，常态零开销。
+   */
+  private async removePostsOf(slugs: string[]): Promise<void> {
+    const slugSet = new Set(slugs)
+    const posts = await this.state.storage.list<FeedPost>({ prefix: POST_PREFIX })
+    for (const [key, post] of posts) {
+      if (!post.room || !slugSet.has(post.room.slug)) continue
+      await this.state.storage.delete(key)
+      const trKeys = [
+        ...(await this.state.storage.list({ prefix: `${POSTTR_PREFIX}${key.slice(POST_PREFIX.length)}:` })).keys(),
+      ]
+      if (trKeys.length > 0) await this.state.storage.delete(trKeys)
+      if (isValidVisitorId(post.userId)) {
+        await this.writeInboxEntry(post.userId, {
+          kind: "post_removed",
+          name: post.room.title,
+        })
+      }
+    }
   }
 
   /**

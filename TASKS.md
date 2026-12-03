@@ -939,3 +939,16 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       渲染 .tabbar-lang（LanguageSwitcher 钉侧栏底部 margin-top:auto +
       分割线，kayoujia side-foot 位），App 传入写回 profile；桌面隐藏
       首页 page-top-actions（仅首页在用，内容即语言切换器）；sw.js v79
+
+## 阶段 28：房间过期连带删帖 + 系统通知（2026-12-03）
+
+- [x] 房间类型动态随房删除：目录 DO purgeExpired 真删了房间时调
+      removePostsOf(slug)——扫 POST_PREFIX 帖子，roomRef.slug 命中过期房
+      的删帖键 + 译文缓存键（同 feed-delete 清理路径），每帖给作者
+      writeInboxEntry 落 kind "post_removed"（name=房间标题快照）；只在
+      有房过期时才扫帖，常态零开销。注意闭房前 5 分钟的 closing 提醒照旧
+- [x] InboxEntry kind 联合加 "post_removed"（shared/types.ts，注明
+      纯系统通知无 fromId/slug）；MessagesPage rowAction 默认分支无
+      fromId 即不可点，行内展示 🗑️ 符号（entryIcon 新分支）+
+      inboxPostRemoved 文案
+- [x] i18n inboxPostRemoved ×5（中/英/日/西/法，{room} 占位）；sw.js v86

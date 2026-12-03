@@ -361,6 +361,7 @@ interface Strings {
   inboxGreet: string // {name}
   inboxInvite: string // {name}
   inboxClosing: string // {room}
+  inboxPostRemoved: string // {room}
   errInsufficientBalance: string
   errDailyLimit: string
   greetDupToast: string
@@ -690,6 +691,7 @@ const STRINGS: Record<string, Strings> = {
     inboxGreet: "{name} 向你打招呼",
     inboxInvite: "{name} 邀请你进 TA 的房间",
     inboxClosing: "你的房间「{room}」还有 5 分钟即将关闭",
+    inboxPostRemoved: "你的房间「{room}」已过期，附带该房间的动态已移除",
     errInsufficientBalance: "星币不够，先去首页打卡领星币吧",
     errDailyLimit: "今天的发帖数用完了（每天 5 帖），明天再来",
     greetDupToast: "今天已经打过招呼啦，明天再来吧。",
@@ -1043,6 +1045,7 @@ const STRINGS: Record<string, Strings> = {
     inboxGreet: "{name} said hi to you",
     inboxInvite: "{name} invited you to their room",
     inboxClosing: "Your room \"{room}\" closes in 5 minutes",
+    inboxPostRemoved: "Your room \"{room}\" has expired — posts linked to it were removed",
     errInsufficientBalance: "Not enough ✦ — claim today's check-in stars on the home tab first",
     errDailyLimit: "You've used up today's posts (5 per day) — come back tomorrow",
     greetDupToast: "Already greeted today. Come back tomorrow.",
@@ -1397,6 +1400,7 @@ const STRINGS: Record<string, Strings> = {
     inboxGreet: "{name} からあいさつが届きました",
     inboxInvite: "{name} がルームに招待しました",
     inboxClosing: "あなたのルーム「{room}」は 5 分後に閉まります",
+    inboxPostRemoved: "あなたのルーム「{room}」は期限切れのため、関連する投稿は削除されました",
     errInsufficientBalance: "✦ が足りません。ホームタブのチェックインで受け取ってください",
     errDailyLimit: "今日の投稿枠（5 件）を使い切りました。また明日",
     greetDupToast: "今日はすでに挨拶済みです。また明日。",
@@ -1750,6 +1754,7 @@ const STRINGS: Record<string, Strings> = {
     inboxGreet: "{name} te ha saludado",
     inboxInvite: "{name} te invitó a su sala",
     inboxClosing: "Tu sala \"{room}\" cierra en 5 minutos",
+    inboxPostRemoved: "Tu sala \"{room}\" ha expirado; las publicaciones asociadas fueron eliminadas",
     errInsufficientBalance: "No tienes suficientes ✦; reclama primero las estrellas de hoy en la pestaña de inicio",
     errDailyLimit: "Has agotado las publicaciones de hoy (5 al día); vuelve mañana",
     greetDupToast: "Ya lo saludaste hoy. Vuelve mañana.",
@@ -2103,6 +2108,7 @@ const STRINGS: Record<string, Strings> = {
     inboxGreet: "{name} vous dit bonjour",
     inboxInvite: "{name} vous a invité dans son salon",
     inboxClosing: "Votre salon « {room} » ferme dans 5 minutes",
+    inboxPostRemoved: "Votre salon « {room} » a expiré — les publications liées ont été supprimées",
     errInsufficientBalance: "Pas assez de ✦ — réclamez d'abord les étoiles du jour dans l'onglet Accueil",
     errDailyLimit: "Vous avez épuisé vos publications du jour (5 par jour) — à demain",
     greetDupToast: "Vous avez déjà salué aujourd'hui. Revenez demain.",

@@ -103,7 +103,8 @@
 //      设置页）+ Settings 编辑页头像同款遮罩；
 // v85：照片描述去方框直接显示 + 全屏查看器改版（描述贴图、顶部 1/n、
 //      左右横滑、左右钮改大箭头与返回钮区分）；
-const CACHE = "worldchat-shell-v85"
+// v86：房间过期连带删帖 + 给作者的系统通知（消息页新类型，纯告知不可点）；
+const CACHE = "worldchat-shell-v86"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

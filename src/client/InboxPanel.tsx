@@ -28,7 +28,7 @@ function EnvelopeButton({ language, unread }: { language: LanguageCode; unread: 
   )
 }
 
-/** 通知类型符号：配对 ♥ / 心动 💐 / 访客 👀 / 礼物 ✦ / 打招呼 ♡ / 邀请 🏠 / 关房 ⏳。 */
+/** 通知类型符号：配对 ♥ / 心动 💐 / 访客 👀 / 礼物 ✦ / 打招呼 ♡ / 邀请 🏠 / 关房 ⏳ / 随房删帖 🗑。 */
 export function entryIcon(kind: InboxEntry["kind"]): string {
   if (kind === "match") return "♥"
   if (kind === "liked_you") return "💐"
@@ -36,6 +36,7 @@ export function entryIcon(kind: InboxEntry["kind"]): string {
   if (kind === "greet") return "♡"
   if (kind === "invite") return "🏠"
   if (kind === "closing") return "⏳"
+  if (kind === "post_removed") return "🗑️"
   return "👀"
 }
 
@@ -56,6 +57,8 @@ export function entryText(language: LanguageCode, entry: InboxEntry): ReactNode 
   // 2026-12-01 新增：邀请进房 / 自己的房间即将关闭
   if (entry.kind === "invite") return t(language, "inboxInvite", { name: entry.name })
   if (entry.kind === "closing") return t(language, "inboxClosing", { room: entry.name })
+  // 2026-12-03：房间过期连带删帖的系统通知（纯告知，无点击动作）
+  if (entry.kind === "post_removed") return t(language, "inboxPostRemoved", { room: entry.name })
   return t(language, "inboxMatch", { name: entry.matchWithName || entry.name })
 }
 
