@@ -247,7 +247,10 @@ export default function Settings({
       ...(next.bio ? { bio: next.bio } : {}),
       ...(next.skills ? { skills: next.skills } : {}),
       ...(next.goals ? { goals: next.goals } : {}),
-      ...(next.avatar ? { avatar: next.avatar } : {}),
+      // 头像空值也要显式发 ""：服务端 rawAvatar === "" 分支才清旧头像
+      // （2026-12-03 修复——之前省略字段导致「恢复默认」清不掉，旧预设色
+      // 残留成首字母色块，主页还以为你设过头像不给「上传头像」遮罩）
+      avatar: next.avatar ?? "",
       // 背景墙原图（与头像同审同落）：只在本次真选了新头像时才带
       ...(next.avatar && next.avatar.startsWith("data:image/") && heroImage
         ? { heroImage }

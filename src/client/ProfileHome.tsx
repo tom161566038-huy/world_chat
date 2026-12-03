@@ -452,8 +452,9 @@ export default function ProfileHome({
                 size={88}
               />
               {/* 没设头像时（2026-12-03 移动端反馈）：自己主页头像下 1/3 浅色
-                  遮罩写「上传头像」，点击进设置——很多人不知道头像是能设的 */}
-              {isSelf && !merged.avatar && (
+                  遮罩写「上传头像」，点击进设置——很多人不知道头像是能设的。
+                  判定看真图片（data:image/），预设色/空值/历史残留都算没设 */}
+              {isSelf && !(merged.avatar && merged.avatar.startsWith("data:image/")) && (
                 <button
                   type="button"
                   className="avatar-upload-hint"
