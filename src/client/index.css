@@ -1732,6 +1732,7 @@ h1 {
 /* 头像容器（2026-12-03 移动端反馈）：给「上传头像」遮罩做定位基准 */
 .profile-avatar-wrap {
   position: relative;
+  display: block;
   flex-shrink: 0;
   border-radius: 50%;
   overflow: hidden;

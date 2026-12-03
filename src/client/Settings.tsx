@@ -320,14 +320,27 @@ export default function Settings({
             <div className="avatar-editor-row">
               {/* 上传中（保存触发 AI 审核）：头像本体上盖转圈，防止以为没反应 */}
               <span className="avatar-busy-wrap">
-                <Avatar
-                  avatar={avatar}
-                  seed={getVisitorId()}
-                  label={displayNameOf(profile)}
-                  size={64}
-                  onClick={() => fileRef.current?.click()}
-                  title={t(lang, "avatarUpload")}
-                />
+                <span className="profile-avatar-wrap">
+                  <Avatar
+                    avatar={avatar}
+                    seed={getVisitorId()}
+                    label={displayNameOf(profile)}
+                    size={64}
+                    onClick={() => fileRef.current?.click()}
+                    title={t(lang, "avatarUpload")}
+                  />
+                  {/* 没设头像（无真图片）时：底部 1/3 遮罩「上传头像」，
+                      点击同样直开文件选择（2026-12-03 用户修订） */}
+                  {!(avatar && avatar.startsWith("data:image/")) && (
+                    <button
+                      type="button"
+                      className="avatar-upload-hint"
+                      onClick={() => fileRef.current?.click()}
+                    >
+                      {t(lang, "avatarHintUpload")}
+                    </button>
+                  )}
+                </span>
                 {avatarUploading && <span className="upload-spin upload-spin--round" aria-hidden="true" />}
               </span>
               {avatar && (

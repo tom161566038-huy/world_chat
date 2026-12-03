@@ -99,7 +99,9 @@
 //      之前省略字段导致旧预设色残留）+ 遮罩判定改看真图片；
 // v83：遮罩补到我的页本体头像（MePage 自己渲染 56px 头像，之前只加了
 //      ProfileHome 头部而我的页嵌它时 hideHeader 根本不渲染）；
-const CACHE = "worldchat-shell-v83"
+// v84：我的页点头像/遮罩直接开文件选择，选完自动压缩送审保存（不再绕
+//      设置页）+ Settings 编辑页头像同款遮罩；
+const CACHE = "worldchat-shell-v84"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

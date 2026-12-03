@@ -239,6 +239,7 @@ export default function App() {
         <MePage
           profile={profile}
           onOpenSettings={() => setSettingsOpen(true)}
+          onSaveProfile={setProfile}
           onOpenProfile={(member) =>
             setProfileTarget({ userId: member.userId, displayName: member.displayName, ...(member.countryCode ? { countryCode: member.countryCode } : {}) })
           }

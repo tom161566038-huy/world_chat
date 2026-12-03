@@ -7,7 +7,7 @@
  * 内联主页详情（去重头）保留。换身份是注销级重操作，入口在设置面板
  * 二次确认后执行，本页不再放。无 VIP / 课程 / 真钱模块。
  */
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { LanguageCode, Profile } from "../shared/types"
 import { CHECKIN_REWARDS } from "../shared/wallet"
 import type { WalletState } from "../shared/wallet"
@@ -17,6 +17,7 @@ import {
   fetchUserProfile,
   fetchWallet,
   getVisitorId,
+  saveMyProfile,
 } from "./api"
 import Avatar from "./Avatar"
 import BuddiesPage from "./BuddiesPage"
@@ -24,13 +25,15 @@ import CheckinCard from "./CheckinCard"
 import InboxPanel from "./InboxPanel"
 import LikedYouPanel from "./LikedYouPanel"
 import ProfileHome from "./ProfileHome"
-import { defaultAvatarColor, displayNameOf, flagEmoji, memberOf } from "./profile"
+import { compressAvatar, compressHero, defaultAvatarColor, displayNameOf, flagEmoji, memberOf } from "./profile"
 import { goldStars, StarSym } from "./star"
 import { t } from "./i18n"
 
 interface MePageProps {
   profile: Profile
   onOpenSettings: () => void
+  /** 头像直传成功后写回 App 的 profile 状态（2026-12-03）。 */
+  onSaveProfile: (profile: Profile) => void
   /** 心动列表点行开对方主页（App 层 overlay）。 */
   onOpenProfile: (member: { userId: string; displayName: string; countryCode?: string }) => void
 }
@@ -38,6 +41,7 @@ interface MePageProps {
 export default function MePage({
   profile,
   onOpenSettings,
+  onSaveProfile,
   onOpenProfile,
 }: MePageProps) {
   const lang: LanguageCode = profile.language
@@ -58,6 +62,38 @@ export default function MePage({
   const [likedOpen, setLikedOpen] = useState(false)
   /** 关注/粉丝列表（2026-12-02：我的页社会计数点开，BuddiesPage 面板模式）。 */
   const [buddiesOpen, setBuddiesOpen] = useState(false)
+  /** 头像直传（2026-12-03）：点头像直接开文件选择，选完自动压缩+送审+保存 */
+  const avatarFileRef = useRef<HTMLInputElement | null>(null)
+  const [avatarUploading, setAvatarUploading] = useState(false)
+  /** 直传失败提示（rejected=审核没过 / busy=审核忙 / failed=网络） */
+  const [avatarNote, setAvatarNote] = useState<"rejected" | "busy" | "failed" | null>(null)
+
+  /** 点头像直传：压缩（头像+背景墙双压）→ saveMyProfile 送审保存 → 写回。 */
+  async function pickAvatarFile(file: File | undefined) {
+    if (!file || avatarUploading) return
+    setAvatarNote(null)
+    const [data, hero] = await Promise.all([compressAvatar(file), compressHero(file)])
+    if (!data) {
+      setAvatarNote("failed")
+      return
+    }
+    setAvatarUploading(true)
+    const sync = await saveMyProfile(myId, {
+      displayName: displayNameOf(profile),
+      avatar: data,
+      ...(hero ? { heroImage: hero } : {}),
+    })
+    setAvatarUploading(false)
+    if (!sync.ok) {
+      setAvatarNote("failed")
+      return
+    }
+    if (sync.avatarStatus === "rejected" || sync.avatarStatus === "busy") {
+      setAvatarNote(sync.avatarStatus === "rejected" ? "rejected" : "busy")
+      return
+    }
+    onSaveProfile({ ...profile, avatar: data })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -132,25 +168,38 @@ export default function MePage({
         <section className="me-card me-profile-card">
           <div className="me-profile-row">
             <div className="profile-avatar-wrap">
+              {/* 头像直传（2026-12-03 用户修订）：点头像/遮罩直接开文件选择，
+                  选完自动压缩送审保存，不再绕道设置页 */}
               <Avatar
                 avatar={profile.avatar}
                 seed={myId}
                 label={name}
                 size={56}
-                onClick={onOpenSettings}
-                title={t(lang, "editProfile")}
+                onClick={() => avatarFileRef.current?.click()}
+                title={t(lang, "avatarUpload")}
               />
-              {/* 没设头像（无真图片）时：底部 1/3 遮罩「上传头像」——
-                  与他人主页形态同款；点击进设置 */}
               {!(profile.avatar && profile.avatar.startsWith("data:image/")) && (
                 <button
                   type="button"
                   className="avatar-upload-hint"
-                  onClick={onOpenSettings}
+                  onClick={() => avatarFileRef.current?.click()}
                 >
                   {t(lang, "avatarHintUpload")}
                 </button>
               )}
+              {avatarUploading && (
+                <span className="upload-spin upload-spin--round" aria-hidden="true" />
+              )}
+              <input
+                ref={avatarFileRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  void pickAvatarFile(e.target.files?.[0])
+                  e.target.value = ""
+                }}
+              />
             </div>
             <div className="me-profile-info">
               <div className="me-name">
@@ -171,6 +220,16 @@ export default function MePage({
               {t(lang, "editProfile")}
             </button>
           </div>
+          {/* 头像直传失败提示（成功无感，头像原地换新） */}
+          {avatarNote && (
+            <p className="settings-error">
+              {avatarNote === "rejected"
+                ? t(lang, "avatarRejected")
+                : avatarNote === "busy"
+                  ? t(lang, "avatarModerationBusy")
+                  : t(lang, "profileSyncFailed")}
+            </p>
+          )}
         </section>
 
         <section className="me-stats-row">
