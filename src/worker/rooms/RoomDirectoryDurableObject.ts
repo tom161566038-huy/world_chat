@@ -453,6 +453,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if (request.method === "POST" && url.pathname === "/block") return this.block(request)
     // 粉丝感知（2026-12-03）：Room DO 上报进房事件，fan-out 给粉丝
     if (request.method === "POST" && url.pathname === "/notify-fans") return this.notifyFans(request)
+    if (request.method === "POST" && url.pathname === "/notify-mention") return this.notifyMention(request)
     if (request.method === "GET" && url.pathname === "/buddies") {
       return this.buddies(url.searchParams.get("visitorId") ?? "")
     }
@@ -1283,6 +1284,7 @@ export class RoomDirectoryDurableObject implements DurableObject {
         ? { amount: entry.amount }
         : {}),
       // 礼物/打招呼/心动/邀请/关注系列带发起者 visitorId（点开对方主页用），必须是合法 UUID
+      //（2026-12-04 起 mention 也带：name = @ 你的那个人）
       ...((kind === "gift" ||
         kind === "greet" ||
         kind === "liked_you" ||
@@ -1290,16 +1292,23 @@ export class RoomDirectoryDurableObject implements DurableObject {
         kind === "follow_in" ||
         kind === "follow_out" ||
         kind === "follow_post" ||
-        kind === "follow_join") &&
+        kind === "follow_join" ||
+        kind === "mention") &&
       typeof entry.fromId === "string" &&
       isValidVisitorId(entry.fromId)
         ? { fromId: entry.fromId }
         : {}),
-      // 邀请/关房提醒/粉丝感知进房带目标房间 slug（消息页点击直接进房）
-      ...((kind === "invite" || kind === "closing" || kind === "follow_room" || kind === "follow_join") &&
+      // 邀请/关房提醒/粉丝感知进房/@ 提及带目标房间 slug（消息页点击直接进房）
+      ...((kind === "invite" ||
+        kind === "closing" ||
+        kind === "follow_room" ||
+        kind === "follow_join" ||
+        kind === "mention") &&
       typeof entry.slug === "string" && /^[a-z0-9]{1,64}$/.test(entry.slug)
         ? { slug: entry.slug }
         : {}),
+      // @ 提及带房间标题快照（2026-12-04，文案「xx 在《房》@了你」）
+      ...(kind === "mention" && typeof entry.room === "string" ? { room: this.cleanField(entry.room, 60) ?? "" } : {}),
       ...(kind === "greet"
         ? {
             greetId: typeof entry.greetId === "string" && /^[0-9]{16}:[0-9a-f-]{36}$/.test(entry.greetId)
@@ -1750,6 +1759,36 @@ export class RoomDirectoryDurableObject implements DurableObject {
       return errorResponse("bad_request", 400)
     }
     this.fanOutToFollowers(userId, () => ({ kind: "follow_join", name, fromId: userId, slug }))
+    return json({ ok: true }, 201)
+  }
+
+  /**
+   * POST /notify-mention（2026-12-04）：Room DO 上报「xx 在房间被 @ 了」
+   * （被 @ 的人当前不在房），落 kind mention 收件箱条目（带房间 slug 与
+   * 标题快照，点击回房间）。是否真的被 @ 由 Room DO 判定（名单 = 本房
+   * 留过档案的人），这里只做形状校验 + 落库；writeInboxEntry 自带 merate
+   * 限流防刷屏。房间查不到（过期删掉）就只发 slug，标题留空兜底。
+   */
+  private async notifyMention(request: Request): Promise<Response> {
+    let body: { userId?: string; fromName?: string; slug?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const userId = (body.userId ?? "").trim()
+    const fromName = this.cleanField(body.fromName, 20)
+    const slug = (body.slug ?? "").trim()
+    if (!isValidVisitorId(userId) || !fromName || !/^[a-z0-9]{1,64}$/.test(slug)) {
+      return errorResponse("bad_request", 400)
+    }
+    const room = await this.state.storage.get<Room>(`${ROOM_PREFIX}${slug}`)
+    await this.writeInboxEntry(userId, {
+      kind: "mention",
+      name: fromName,
+      slug,
+      room: room?.title ?? slug,
+    })
     return json({ ok: true }, 201)
   }
 

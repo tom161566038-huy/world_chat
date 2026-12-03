@@ -377,6 +377,8 @@ interface Strings {
   inboxFollowPost: string // {name}
   inboxFollowRoom: string // {name}
   inboxFollowJoin: string // {name}
+  /** 房间 @ 提及通知（2026-12-04）。 */
+  inboxMention: string // {name} {room}
   errFollowBlocked: string
   blockBtn: string
   unblockBtn: string
@@ -733,6 +735,7 @@ const STRINGS: Record<string, Strings> = {
     inboxFollowPost: "你关注的 {name} 发布了新动态",
     inboxFollowRoom: "你关注的 {name} 开了新房间，点击进入",
     inboxFollowJoin: "你关注的 {name} 进入了房间，点击围观",
+    inboxMention: "{name} 在「{room}」@了你",
     errFollowBlocked: "对方已不允许被关注",
     blockBtn: "不允许关注",
     unblockBtn: "允许关注",
@@ -1112,6 +1115,7 @@ const STRINGS: Record<string, Strings> = {
     inboxFollowPost: "{name} (someone you follow) posted a new update",
     inboxFollowRoom: "{name} (someone you follow) opened a new room — tap to join",
     inboxFollowJoin: "{name} (someone you follow) joined a room — tap to watch",
+    inboxMention: "{name} @mentioned you in {room}",
     errFollowBlocked: "This person doesn't accept new followers",
     blockBtn: "Block follows",
     unblockBtn: "Allow follows",
@@ -1492,6 +1496,7 @@ const STRINGS: Record<string, Strings> = {
     inboxFollowPost: "フォロー中の {name} が新しい投稿をしました",
     inboxFollowRoom: "フォロー中の {name} が新しいルームを開きました、タップして参加",
     inboxFollowJoin: "フォロー中の {name} がルームに入りました、タップして見学",
+    inboxMention: "{name} が「{room}」であなたを@しました",
     errFollowBlocked: "この人はフォローを受け付けていません",
     blockBtn: "フォロー拒否",
     unblockBtn: "フォロー許可",
@@ -1871,6 +1876,7 @@ const STRINGS: Record<string, Strings> = {
     inboxFollowPost: "{name} (a quien sigues) publicó una nueva entrada",
     inboxFollowRoom: "{name} (a quien sigues) abrió una sala nueva — toca para entrar",
     inboxFollowJoin: "{name} (a quien sigues) entró en una sala — toca para ver",
+    inboxMention: "{name} te @mencionó en {room}",
     errFollowBlocked: "Esta persona no acepta nuevos seguidores",
     blockBtn: "Bloquear seguidor",
     unblockBtn: "Permitir seguidor",
@@ -2250,6 +2256,7 @@ const STRINGS: Record<string, Strings> = {
     inboxFollowPost: "{name} (que vous suivez) a publié une nouvelle publication",
     inboxFollowRoom: "{name} (que vous suivez) a ouvert un nouveau salon — touchez pour entrer",
     inboxFollowJoin: "{name} (que vous suivez) a rejoint un salon — touchez pour voir",
+    inboxMention: "{name} vous a @mentionné dans {room}",
     errFollowBlocked: "Cette personne n'accepte pas de nouveaux abonnés",
     blockBtn: "Interdire le suivi",
     unblockBtn: "Autoriser le suivi",

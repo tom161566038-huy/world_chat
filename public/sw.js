@@ -112,7 +112,9 @@
 // v89：送礼二次确认（他人主页 + 房间内选人弹层，选档位后确定才扣款）；
 // v90：礼物扩到七档（5/10/20/50/100/200/500✦ 新增棒棒糖/小熊/钻石/王冠）
 //      + 选礼格子 4 列网格化、每档专属色系渐变背景；
-const CACHE = "worldchat-shell-v90"
+// v91：AI 致谢回复改 @发送者开头 + 房间 @ 提及离房通知（消息中心新类型，
+//      点击回房间）；
+const CACHE = "worldchat-shell-v91"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

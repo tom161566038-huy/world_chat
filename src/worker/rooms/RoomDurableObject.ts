@@ -735,6 +735,8 @@ export class RoomDurableObject implements DurableObject {
         if (adminPersona && !message.senderId.startsWith(AI_SENDER_PREFIX)) {
           this.state.waitUntil(this.scheduleAdminReply(aiRoomId, adminPersona))
         }
+        // @ 提及感知（2026-12-04）：被 @ 的人不在房时给他落收件箱通知
+        this.state.waitUntil(this.notifyMentions(message))
         return
       }
       case "leave": {
@@ -1368,7 +1370,7 @@ export class RoomDurableObject implements DurableObject {
             { role: "system", content: persona.systemPrompt },
             {
               role: "user",
-              content: `[${fromName}] just sent you a gift in this room: ${item} (${amount} stars). Reply with a short, warm, HEARTFELT thank-you — 1-2 sentences, mention the gift, address ${fromName} naturally. Reply in ${langName}.`,
+              content: `[${fromName}] just sent you a gift in this room: ${item} (${amount} stars). Reply with a short, warm, HEARTFELT thank-you — 1-2 sentences, mention the gift. You MUST begin your reply with an @ mention of ${fromName} (format: "@${fromName} ..."). Reply in ${langName}.`,
             },
           ],
           temperature: ADMIN_TEMPERATURE,
@@ -1949,6 +1951,45 @@ export class RoomDurableObject implements DurableObject {
           (error) => console.error("[fans] 进房感知上报失败", error),
         ),
     )
+  }
+
+  /**
+   * @ 提及感知（2026-12-04）：消息里 @ 了某人的名字、而此人当前不在房时，
+   * 给他落一条收件箱通知（kind mention，点击回房间）。名单 = 本房留过档案
+   * 的人（profile: 前缀，含历史成员——客户端 @ 选人列表也是从这里出的）。
+   * 在房、AI（含管理员）、发送者自己跳过；目录侧 writeInboxEntry 的 merate
+   * 限流兜底防刷屏。fire-and-forget，失败只打日志。
+   */
+  private async notifyMentions(message: ChatMessage): Promise<void> {
+    const slug = this.state.id.name
+    if (!slug) return
+    if (!VISITOR_ID_PATTERN.test(message.senderId)) return
+    const text = message.sourceText
+    if (!text.includes("@")) return
+    const inRoom = new Set([...this.sessions.values()].map((s) => s.userId))
+    const profiles = await this.state.storage.list<StoredProfile>({
+      prefix: PROFILE_PREFIX,
+      limit: MAX_PROFILES,
+    })
+    const stub = this.env.ROOM_DIRECTORY.get(this.env.ROOM_DIRECTORY.idFromName("directory"))
+    for (const [key, stored] of profiles) {
+      const userId = key.slice(PROFILE_PREFIX.length)
+      // 自己/AI/临时 id 不通知；人在房里就不必通知（本次诉求）
+      if (userId === message.senderId) continue
+      if (!VISITOR_ID_PATTERN.test(userId) || userId.startsWith(AI_SENDER_PREFIX)) continue
+      if (stored.isAi || inRoom.has(userId)) continue
+      const name = (stored.displayName ?? "").trim()
+      // 太短的名字误伤面大（@我/@a），不解析
+      if (name.length < 2) continue
+      if (!text.includes(`@${name}`) && !text.includes(`@ ${name}`)) continue
+      await stub
+        .fetch("https://directory/notify-mention", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ userId, fromName: message.senderName, slug }),
+        })
+        .catch((error) => console.error("[mention] @ 提及上报失败", error))
+    }
   }
 
   /**

@@ -29,6 +29,10 @@ function rowAction(
   if (entry.kind === "follow_room" || entry.kind === "follow_join") {
     return entry.slug ? "room" : null
   }
+  // 房间 @ 提及（2026-12-04）：点击回房间看看谁在找你
+  if (entry.kind === "mention") {
+    return entry.slug ? "room" : null
+  }
   if (entry.kind === "match") return entry.matchSlug ? "room" : "profile"
   // 打招呼/礼物/关注双方/发帖通知带对方 id → 对方主页；无 id 不可点
   return entry.fromId ? "profile" : null

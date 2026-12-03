@@ -44,6 +44,7 @@ export function entryIcon(kind: InboxEntry["kind"]): string {
   if (kind === "follow_post") return "📝"
   if (kind === "follow_room") return "📣"
   if (kind === "follow_join") return "📍"
+  if (kind === "mention") return "@"
   return "👀"
 }
 
@@ -80,6 +81,8 @@ export function entryText(language: LanguageCode, entry: InboxEntry): ReactNode 
   if (entry.kind === "follow_post") return t(language, "inboxFollowPost", { name: entry.name })
   if (entry.kind === "follow_room") return t(language, "inboxFollowRoom", { name: entry.name })
   if (entry.kind === "follow_join") return t(language, "inboxFollowJoin", { name: entry.name })
+  // 2026-12-04 房间 @ 提及：被 @ 时不在房，消息中心补一条（点击回房间）
+  if (entry.kind === "mention") return t(language, "inboxMention", { name: entry.name, room: entry.room ?? "" })
   return t(language, "inboxMatch", { name: entry.matchWithName || entry.name })
 }
 

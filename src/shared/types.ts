@@ -127,6 +127,8 @@ export interface InboxEntry {
     | "follow_post"
     | "follow_room"
     | "follow_join"
+    /** 房间 @ 提及（2026-12-04）：被 @ 时不在房，落一条带房间通知 */
+    | "mention"
   at: number
   /** 发起者显示名快照；历史匿名 liked_you 条目存空串。 */
   name: string
@@ -144,13 +146,17 @@ export interface InboxEntry {
   greetText?: string
   /** kind = greet：对方已回应（原条目就地改写，不另落新条）。 */
   answered?: boolean
-  /** kind = invite/closing/follow_room/follow_join：目标房间 slug（点击直接进房）。 */
+  /** kind = invite/closing/follow_room/follow_join/mention：目标房间 slug（点击直接进房）。 */
   slug?: string
+  /** kind = mention（2026-12-04）：房间标题快照（「xx 在《房》@了你」文案用）。 */
+  room?: string
   /**
    * kind = post_removed（2026-12-03）：附带该房间的动态已随房间过期删除，
    * name 存房间标题快照；纯系统通知，无 fromId/slug，不可点。
    * kind = follow_in/follow_out/follow_post：fromId = 对方/被关注者/发帖人，
    * 点击进对方主页；follow_room/follow_join：slug = 房间，点击直接进房。
+   * kind = mention（2026-12-04）：name = @ 你的那个人，slug = 房间、
+   * room = 房间标题快照，点击回房间。
    */
 }
 
