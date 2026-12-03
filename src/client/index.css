@@ -5367,6 +5367,11 @@ select {
     font-weight: 600;
   }
 
+  /* 首页 h1 与侧栏品牌位重复：桌面隐藏，顶部只留问候语（kayoujia 同款） */
+  .home-brand {
+    display: none;
+  }
+
   /* 主内容让出侧栏宽度：左侧对齐（kayoujia container：margin-left 232px
      + max-width 760px），留白同档；不做整体缩放 */
   .tab-shell {

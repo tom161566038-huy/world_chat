@@ -87,7 +87,9 @@
 // v76：tab 文字 48→24px（48 过巨，回调到舒适档）；
 // v77：PC 尺寸完全对齐 kayoujia 原规格（232px 栏/14.5px 字/18px 图标/
 //      内容 760px），撤 zoom——「老人机」评价回收放大路线；
-const CACHE = "worldchat-shell-v77"
+// v78：桌面隐藏首页 h1（与侧栏品牌重复）+ 国籍从头 chips 挪到档案字段
+//      「所在地」行（性别/年龄之后）；
+const CACHE = "worldchat-shell-v78"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

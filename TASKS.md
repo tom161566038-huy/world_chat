@@ -929,3 +929,7 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       20px 24px；内容区整体 zoom 1.3（14-16px 密排连排版宽度一起放大，
       max-width 写 660px 实际约 858px，欢迎句等小字肉眼可见变大）；偏移
       同步 380px；sw.js v73
+- [x] 六版（用户评 24px 大字版「像老人机」，要求再参考 kayoujia）：撤 zoom、
+      撤放大路线，尺寸完全对齐参考站原规格——侧栏 232px（padding 22px 14px）/
+      品牌 20px / 导航项 14.5px 字 + 18px 图标 + 10px 12px 内距，内容区
+      max-width 760px + 28px 留白不缩放；偏移同步 232px；sw.js v77

@@ -79,7 +79,8 @@ export default function HomePage({ profile, onEnter, onLanguageChange }: HomePag
   return (
     <main className="setup">
       <div className="page-top">
-        <h1>WorldChat</h1>
+        {/* PC 左侧栏已有品牌位，桌面端隐藏首页标题避免重复（2026-12-03） */}
+        <h1 className="home-brand">WorldChat</h1>
         <span className="page-top-actions">
           {/* 收件箱铃铛 2026-12-01 移到搭子页提示行右端（与打招呼花5同一行） */}
           <LanguageSwitcher language={lang} onChange={onLanguageChange} />

@@ -326,6 +326,15 @@ export default function ProfileHome({
     : member
   const flag = flagEmoji(merged.countryCode)
   const rows = profileFieldRows(language, merged)
+  // 所在地（2026-12-03 用户修订）：放下方档案字段区（性别/年龄之后），
+  // 不放头部 chips；名字旁国旗角标保留，这里给本地化国名文字
+  if (merged.countryCode) {
+    const ageIdx = rows.findIndex(([k]) => k === t(language, "ageLabel"))
+    rows.splice(ageIdx >= 0 ? ageIdx + 1 : 0, 0, [
+      t(language, "regionLabel"),
+      regionName(language, merged.countryCode),
+    ])
+  }
   // 性别符号（2026-12-01 三修 SVG 化）：几何符号替代文字 ♂/♀，中线稳定；
   // gsym 仅用于「男/女才显示符号」的判定（other/private/未填显示文字）
   const gsym = genderSymbol(merged.gender)
@@ -459,13 +468,6 @@ export default function ProfileHome({
                     className="gender-sym profile-gender-plain"
                     size={16}
                   />
-                )}
-                {/* 国籍（2026-12-03 真实用户反馈）：名字旁已有国旗角标，这里补
-                    国籍名文字，按界面语言本地化（Intl.DisplayNames） */}
-                {merged.countryCode && (
-                  <span className="profile-chip profile-chip--region">
-                    {regionName(language, merged.countryCode)}
-                  </span>
                 )}
                 {/* 语言徽章只给自己看（别人的聊天语言档案里没有，不编造） */}
                 {isSelf && <span className="profile-chip profile-chip--lang">{selfLanguageName}</span>}

@@ -211,6 +211,7 @@ interface Strings {
   genderPrivate: string
   unsetOption: string
   ageLabel: string
+  regionLabel: string
   agePlaceholder: string
   errAgeInvalid: string
   errAgeTooYoung: string
@@ -577,6 +578,7 @@ const STRINGS: Record<string, Strings> = {
     genderPrivate: "不愿透露",
     unsetOption: "不填",
     ageLabel: "年龄",
+    regionLabel: "所在地",
     agePlaceholder: "13–120，选填",
     errAgeInvalid: "年龄需要是 13–120 的整数",
     errAgeTooYoung: "未满 13 岁不能使用本服务",
@@ -928,6 +930,7 @@ const STRINGS: Record<string, Strings> = {
     genderPrivate: "Prefer not to say",
     unsetOption: "Not set",
     ageLabel: "Age",
+    regionLabel: "Location",
     agePlaceholder: "13–120, optional",
     errAgeInvalid: "Age must be an integer between 13 and 120",
     errAgeTooYoung: "You must be at least 13 to use this service",
@@ -1280,6 +1283,7 @@ const STRINGS: Record<string, Strings> = {
     genderPrivate: "回答しない",
     unsetOption: "未設定",
     ageLabel: "年齢",
+    regionLabel: "所在地",
     agePlaceholder: "13〜120、任意",
     errAgeInvalid: "年齢は 13〜120 の整数で入力してください",
     errAgeTooYoung: "13 歳未満の方はご利用いただけません",
@@ -1631,6 +1635,7 @@ const STRINGS: Record<string, Strings> = {
     genderPrivate: "Prefiero no decirlo",
     unsetOption: "Sin establecer",
     ageLabel: "Edad",
+    regionLabel: "Ubicación",
     agePlaceholder: "13–120, opcional",
     errAgeInvalid: "La edad debe ser un entero entre 13 y 120",
     errAgeTooYoung: "Debes tener al menos 13 años para usar este servicio",
@@ -1982,6 +1987,7 @@ const STRINGS: Record<string, Strings> = {
     genderPrivate: "Je préfère ne pas dire",
     unsetOption: "Non défini",
     ageLabel: "Âge",
+    regionLabel: "Pays",
     agePlaceholder: "13–120, facultatif",
     errAgeInvalid: "L'âge doit être un entier entre 13 et 120",
     errAgeTooYoung: "Il faut avoir au moins 13 ans pour utiliser ce service",
