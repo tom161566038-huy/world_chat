@@ -2,8 +2,8 @@
  * 全屏消息页（2026-12-01，/inbox 路由）：铃铛点击直接进来（不再弹框）。
  * 头部共用二级页规格——中间标题、左侧返回、右侧占位（暂无用藏为空）。
  * 下方消息按类型点击触发不同操作：
- * - 打招呼/心动/访客/礼物 → 打开对方主页（App 层 profileTarget overlay）
- * - 配对私聊 / 邀请进房 / 房间即将关闭 → 直接进入房间
+ * - 打招呼/礼物/关注双方/关注的人发帖 → 打开对方主页（App 层 profileTarget overlay）
+ * - 配对私聊 / 邀请进房 / 房间即将关闭 / 关注的人开房·进房 → 直接进入房间
  * 进入页面即把已读水位推到当前时刻；30 秒轮询保持新鲜。
  */
 import { useCallback, useEffect, useState } from "react"
@@ -25,8 +25,12 @@ function rowAction(
   if (entry.kind === "invite" || entry.kind === "closing") {
     return entry.slug ? "room" : null
   }
+  // 粉丝感知：关注的 xx 开房/进房 → 点击直接进房（2026-12-03）
+  if (entry.kind === "follow_room" || entry.kind === "follow_join") {
+    return entry.slug ? "room" : null
+  }
   if (entry.kind === "match") return entry.matchSlug ? "room" : "profile"
-  // 打招呼/心动/礼物带发起者 id → 对方主页；历史匿名心动无 id 不可点
+  // 打招呼/礼物/关注双方/发帖通知带对方 id → 对方主页；无 id 不可点
   return entry.fromId ? "profile" : null
 }
 

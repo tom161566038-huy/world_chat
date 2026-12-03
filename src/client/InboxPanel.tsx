@@ -10,6 +10,7 @@ import type { ReactNode } from "react"
 import type { InboxEntry } from "../shared/types"
 import type { LanguageCode } from "../shared/types"
 import { navigate } from "./router"
+import { giftItemOf } from "./giftItems"
 import { goldStars } from "./star"
 import { useUnreadCount } from "./TabBar"
 import { t } from "./i18n"
@@ -28,7 +29,8 @@ function EnvelopeButton({ language, unread }: { language: LanguageCode; unread: 
   )
 }
 
-/** 通知类型符号：配对 ♥ / 心动 💐 / 访客 👀 / 礼物 ✦ / 打招呼 ♡ / 邀请 🏠 / 关房 ⏳ / 随房删帖 🗑。 */
+/** 通知类型符号：配对 ♥ / 心动 💐 / 访客 👀 / 礼物 ✦ / 打招呼 ♡ / 邀请 🏠 /
+ *  关房 ⏳ / 随房删帖 🗑 / 关注系（被关注 👥 / 已关注 ➕ / 发帖 📝 / 开房 📣 / 进房 📍）。 */
 export function entryIcon(kind: InboxEntry["kind"]): string {
   if (kind === "match") return "♥"
   if (kind === "liked_you") return "💐"
@@ -37,6 +39,11 @@ export function entryIcon(kind: InboxEntry["kind"]): string {
   if (kind === "invite") return "🏠"
   if (kind === "closing") return "⏳"
   if (kind === "post_removed") return "🗑️"
+  if (kind === "follow_in") return "👥"
+  if (kind === "follow_out") return "➕"
+  if (kind === "follow_post") return "📝"
+  if (kind === "follow_room") return "📣"
+  if (kind === "follow_join") return "📍"
   return "👀"
 }
 
@@ -51,7 +58,15 @@ export function entryText(language: LanguageCode, entry: InboxEntry): ReactNode 
       : t(language, "inboxLikedYou")
   }
   if (entry.kind === "gift") {
-    return goldStars(t(language, "inboxGift", { name: entry.name, count: String(entry.amount ?? 0) }))
+    // 2026-12-03 道具化：能识别的礼物报具体物品名并提示道具栏变现
+    const item = giftItemOf(language, entry.amount ?? 0)
+    return goldStars(
+      t(
+        language,
+        item ? "inboxGiftItem" : "inboxGift",
+        { name: entry.name, ...(item ? { item: item.name } : {}), count: String(entry.amount ?? 0) },
+      ),
+    )
   }
   if (entry.kind === "greet") return t(language, "inboxGreet", { name: entry.name })
   // 2026-12-01 新增：邀请进房 / 自己的房间即将关闭
@@ -59,6 +74,12 @@ export function entryText(language: LanguageCode, entry: InboxEntry): ReactNode 
   if (entry.kind === "closing") return t(language, "inboxClosing", { room: entry.name })
   // 2026-12-03：房间过期连带删帖的系统通知（纯告知，无点击动作）
   if (entry.kind === "post_removed") return t(language, "inboxPostRemoved", { room: entry.name })
+  // 2026-12-03 关注体系：双方通知 + 粉丝感知（发帖/开房/进房）
+  if (entry.kind === "follow_in") return t(language, "inboxFollowIn", { name: entry.name })
+  if (entry.kind === "follow_out") return t(language, "inboxFollowOut", { name: entry.name })
+  if (entry.kind === "follow_post") return t(language, "inboxFollowPost", { name: entry.name })
+  if (entry.kind === "follow_room") return t(language, "inboxFollowRoom", { name: entry.name })
+  if (entry.kind === "follow_join") return t(language, "inboxFollowJoin", { name: entry.name })
   return t(language, "inboxMatch", { name: entry.matchWithName || entry.name })
 }
 

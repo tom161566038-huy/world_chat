@@ -1186,13 +1186,6 @@ export default function Chat({
           language={language}
           isSelf={homeUserId === myUserId}
           visits={homeUserId === myUserId ? visitors : null}
-          onCrush={(userId) => {
-            // 心动（2026-12-02）：房间语境限定——只对同房真人发 WS like；
-            // 单向/重复回执走 liked 事件，相互心动的配对弹层走 match 事件。
-            const target = members[userId]
-            if (!target || target.isAi || userId === myUserId) return
-            socketRef.current?.send(JSON.stringify({ type: "like", targetId: userId } satisfies ClientEvent))
-          }}
           inviteSlug={room.slug}
           onBack={() => setHomeUserId(null)}
           onEditProfile={() => {

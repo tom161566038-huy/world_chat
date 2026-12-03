@@ -952,3 +952,34 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       fromId 即不可点，行内展示 🗑️ 符号（entryIcon 新分支）+
       inboxPostRemoved 文案
 - [x] i18n inboxPostRemoved ×5（中/英/日/西/法，{room} 占位）；sw.js v86
+
+## 阶段 29：社交动作统一 + 关注体系 + 礼物道具化（2026-12-03）
+
+- [x] 简介行溢出修复：长简介把 flex 子项 dd 撑破容器宽度（整行灰底贴屏
+      边）——`.profile-field dd { min-width: 0 }` 允许收缩换行
+- [x] 动作统一为打招呼/关注/送礼三种：ProfileHome 撤房间语境「心动」按钮
+      与 crush sheet（onCrush prop 删除，Chat 调用同步撤）；我的页撤
+      「心动你」统计卡与 LikedYouPanel 弹层（liked_you 只剩历史兼容），
+      关注/粉丝计数卡保留（点开 BuddiesPage 列表）；打招呼只在搭子页+
+      他人主页，关注只在他人主页，送礼只在他人主页+聊天窗口 🎁（现状即满足）
+- [x] 关注双方通知（产品拍板）：follow() 成功后被关注人收 follow_in
+      「xx 关注了你」、关注人收 follow_out「你已关注 xx」；关注人名字
+      用全局档案现值（无名氏兜底）
+- [x] 粉丝感知 fan-out：新帖 follow_post（点击进作者主页）/ 开房
+      follow_room（点击进房，system 私聊房跳过）/ 进房 follow_join
+      （Room DO join 上报 /notify-fans，fanjoin: 键 1 小时去重防重连刷屏，
+      AI 管理员不通知）；目录 DO fanOutToFollowers 用 state.waitUntil
+      包裹不挡主路径，单粉丝限流满只丢该条
+- [x] 关注黑名单：blk:{被关注人}:{粉丝} 键；follow() 命中拒 follow_blocked
+      （403，客户端 errFollowBlocked 文案）；拉黑即解除对方对我的关注
+      （fing/fer 双键齐删）；解除不恢复旧关注；入口=我的页粉丝列表行内
+      「不允许关注/允许关注」切换（buddies fans 行带 blocked 标记）
+- [x] 礼物道具化（守恒改版）：gift() 撤收礼自动到账（gift_recv 停用，
+      仅历史流水兼容）——送礼扣 N✦、收礼人得实物道具；新 /gift-sell 按
+      档把未卖礼物一次全卖、原价合计 credit（reason gift_sell，WalletReason
+      新增），礼物键就地置 sold 不删（「我的礼物」历史保留）；成就 tab
+      我的礼物行加「已卖出」小标 + 道具栏入口弹层（按档聚合未卖数量 +
+      「卖出 +N✦」）；收礼通知改 inboxGiftItem 文案（报物品名+提示卖出）
+- [x] 消息页新类型：follow_in/follow_out/follow_post 不可点→对方主页
+      （fromId），follow_room/follow_join→进房（slug）；图标 👥/➕/📝/📣/📍；
+      writeInboxEntry fromId/slug 白名单同步扩展；i18n ×5 全配齐；sw v87

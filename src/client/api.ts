@@ -414,6 +414,45 @@ export async function unfollowUser(targetId: string): Promise<SimpleActionOutcom
   }
 }
 
+/** POST /api/block（2026-12-03 关注黑名单）：me 对 target 拉黑/解除。
+ *  拉黑即解除对方对我的关注（服务端顺手删边）。 */
+export async function setBlocked(targetId: string, blocked: boolean): Promise<SimpleActionOutcome> {
+  try {
+    const res = await fetch("/api/block", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ me: getVisitorId(), target: targetId, blocked }),
+    })
+    if (res.ok) return { ok: true }
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
+/** POST /api/gift-sell（2026-12-03 道具栏变现）：把名下某档未卖礼物一次全卖，
+ *  按原价合计到账。返回卖出件数与星币总数；null = 网络失败。 */
+export async function sellGifts(
+  amount: number,
+): Promise<{ ok: true; sold: number; total: number } | { ok: false; code: string }> {
+  try {
+    const res = await fetch("/api/gift-sell", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ visitorId: getVisitorId(), amount }),
+    })
+    if (res.ok) {
+      const body = (await res.json()) as { sold?: number; total?: number }
+      return { ok: true, sold: body.sold ?? 0, total: body.total ?? 0 }
+    }
+    const body = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: body?.error ?? "bad_request" }
+  } catch {
+    return { ok: false, code: "network" }
+  }
+}
+
 /** GET /api/rel：我是否关注了 target；null = 拉取失败（操作条按未知处理）。 */
 export async function fetchRelationship(targetId: string): Promise<boolean | null> {
   try {

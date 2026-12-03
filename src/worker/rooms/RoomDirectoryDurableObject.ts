@@ -201,6 +201,9 @@ const FRATE_PREFIX = "frate:"
 const GRATE_PREFIX = "grate:"
 const INVITE_RATE_PREFIX = "invrate:"
 const CLOSENOTE_PREFIX = "closenote:"
+/** 关注黑名单（2026-12-03）：blk:{被关注人}:{粉丝} → 拉黑时间戳。
+ *  被关注人「不允许 xx 关注」落此键；关注路径检查，命中即拒。 */
+const BLOCK_PREFIX = "blk:"
 
 /** 每人收件箱滚动保留条数（新的顶掉旧的）。 */
 const MAX_NOTIFS = 50
@@ -245,7 +248,7 @@ const POST_BONUS_AMOUNT = 2
 /** 打招呼：附话 ≤60 字，发起固定花 5✦（对方回应免费）。 */
 const GREET_MAX_CHARS = 60
 const GREET_COST = 5
-/** 礼物三档（全额到账：花 N✦ 对方收 N✦）。 */
+/** 礼物三档（2026-12-03 道具化：花 N✦ 买，收礼人得实物道具，按原价 N✦ 卖出变现）。 */
 const GIFT_AMOUNTS: readonly number[] = [5, 20, 100]
 /** 关注限流：60 秒最多 30 次；打招呼限流：60 秒最多 6 次（5✦ 之外再加一道）。 */
 const FOLLOW_RATE_MAX = 30
@@ -446,6 +449,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
     // 关注体系 / 动态 / 礼物 / 打招呼（阶段 19B）：只由 Worker 转发
     if (request.method === "POST" && url.pathname === "/follow") return this.follow(request)
     if (request.method === "POST" && url.pathname === "/unfollow") return this.unfollow(request)
+    // 关注黑名单（2026-12-03）：「不允许 xx 关注」/解除
+    if (request.method === "POST" && url.pathname === "/block") return this.block(request)
+    // 粉丝感知（2026-12-03）：Room DO 上报进房事件，fan-out 给粉丝
+    if (request.method === "POST" && url.pathname === "/notify-fans") return this.notifyFans(request)
     if (request.method === "GET" && url.pathname === "/buddies") {
       return this.buddies(url.searchParams.get("visitorId") ?? "")
     }
@@ -467,6 +474,8 @@ export class RoomDirectoryDurableObject implements DurableObject {
       return this.gifts(url.searchParams.get("visitorId") ?? "")
     }
     if (request.method === "POST" && url.pathname === "/gift") return this.gift(request)
+    // 礼物道具栏变现（2026-12-03）：按档原价卖出
+    if (request.method === "POST" && url.pathname === "/gift-sell") return this.giftSell(request)
     if (request.method === "POST" && url.pathname === "/greet") return this.greet(request)
     if (request.method === "POST" && url.pathname === "/invite") return this.invite(request)
     if (request.method === "POST" && url.pathname === "/greet-respond") {
@@ -603,6 +612,16 @@ export class RoomDirectoryDurableObject implements DurableObject {
     await this.state.storage.put(rateKey, history)
     // 关房前 5 分钟提醒房主（2026-12-01）：排 earliest 闹钟
     await this.scheduleCloseAlarm()
+    // 粉丝感知（2026-12-03，非 system 房）：开房给粉丝落通知
+    // （kind follow_room，点击直接进房）
+    if (!system) {
+      this.fanOutToFollowers(creatorId, () => ({
+        kind: "follow_room",
+        name: creatorName,
+        fromId: creatorId,
+        slug,
+      }))
+    }
     return json({ room }, 201)
   }
 
@@ -1263,14 +1282,21 @@ export class RoomDirectoryDurableObject implements DurableObject {
       ...(kind === "gift" && typeof entry.amount === "number" && GIFT_AMOUNTS.includes(entry.amount)
         ? { amount: entry.amount }
         : {}),
-      // 礼物/打招呼/心动/邀请带发起者 visitorId（点开对方主页用），必须是合法 UUID
-      ...((kind === "gift" || kind === "greet" || kind === "liked_you" || kind === "invite") &&
+      // 礼物/打招呼/心动/邀请/关注系列带发起者 visitorId（点开对方主页用），必须是合法 UUID
+      ...((kind === "gift" ||
+        kind === "greet" ||
+        kind === "liked_you" ||
+        kind === "invite" ||
+        kind === "follow_in" ||
+        kind === "follow_out" ||
+        kind === "follow_post" ||
+        kind === "follow_join") &&
       typeof entry.fromId === "string" &&
       isValidVisitorId(entry.fromId)
         ? { fromId: entry.fromId }
         : {}),
-      // 邀请/关房提醒带目标房间 slug（消息页点击直接进房）
-      ...((kind === "invite" || kind === "closing") &&
+      // 邀请/关房提醒/粉丝感知进房带目标房间 slug（消息页点击直接进房）
+      ...((kind === "invite" || kind === "closing" || kind === "follow_room" || kind === "follow_join") &&
       typeof entry.slug === "string" && /^[a-z0-9]{1,64}$/.test(entry.slug)
         ? { slug: entry.slug }
         : {}),
@@ -1612,6 +1638,10 @@ export class RoomDirectoryDurableObject implements DurableObject {
 
     const fingKey = `${FING_PREFIX}${followerId}:${followeeId}`
     if (await this.state.storage.get(fingKey)) return errorResponse("already_following", 409)
+    // 关注黑名单（2026-12-03）：被关注人「不允许 xx 关注」过的一律拒
+    if (await this.state.storage.get(`${BLOCK_PREFIX}${followeeId}:${followerId}`)) {
+      return errorResponse("follow_blocked", 403)
+    }
     const mine = await this.state.storage.list({ prefix: `${FING_PREFIX}${followerId}:` })
     if (mine.size >= MAX_FOLLOWING) return errorResponse("rate_limited", 429)
     // 对方粉丝上限（防把别人灌成 500+ 粉的垃圾 magnet）
@@ -1627,7 +1657,100 @@ export class RoomDirectoryDurableObject implements DurableObject {
       this.state.storage.put<FollowRecord>(fingKey, record),
       this.state.storage.put<FollowRecord>(`${FER_PREFIX}${followeeId}:${followerId}`, record),
     ])
+    // 双方通知（2026-12-03，产品拍板）：被关注人收「xx 关注了你」，
+    // 关注人收「你已关注 xx」确认。名字用全局档案现值（快照兜底）。
+    const followeeProfile = await this.state.storage.get<GlobalProfile>(`${USER_PREFIX}${followeeId}`)
+    await this.writeInboxEntry(followeeId, {
+      kind: "follow_in",
+      name: record.name,
+      fromId: followerId,
+      ...(record.countryCode ? { countryCode: record.countryCode } : {}),
+    })
+    await this.writeInboxEntry(followerId, {
+      kind: "follow_out",
+      name: followeeProfile?.displayName ?? "对方",
+      fromId: followeeId,
+    })
     return new Response(null, { status: 204 })
+  }
+
+  /**
+   * POST /block（2026-12-03 关注黑名单）：me「不允许 target 关注我」。
+   * 拉黑即解除对方对我的关注（fing/fer 双键族一起删）；解除只删 blk 键，
+   * 不恢复旧关注（要重新关注）。
+   */
+  private async block(request: Request): Promise<Response> {
+    let body: { me?: string; target?: string; blocked?: boolean }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const me = (body.me ?? "").trim()
+    const target = (body.target ?? "").trim()
+    if (!isValidVisitorId(me) || !isValidVisitorId(target)) return errorResponse("bad_request", 400)
+    if (me === target) return errorResponse("self_action", 400)
+    const key = `${BLOCK_PREFIX}${me}:${target}`
+    if (body.blocked === false) {
+      await this.state.storage.delete(key)
+      return json({ ok: true })
+    }
+    await this.state.storage.put(key, Date.now())
+    const fingKey = `${FING_PREFIX}${target}:${me}`
+    if (await this.state.storage.get(fingKey)) {
+      await Promise.all([
+        this.state.storage.delete(fingKey),
+        this.state.storage.delete(`${FER_PREFIX}${me}:${target}`),
+      ])
+    }
+    return json({ ok: true }, 201)
+  }
+
+  /**
+   * 粉丝感知 fan-out（2026-12-03）：给 userId 的全部粉丝落一条收件箱通知。
+   * 用 waitUntil 包着调用（帖子/建房/进房主路径不等它）；单个粉丝限流满
+   * 只丢该条通知，不影响其余粉丝。
+   */
+  private fanOutToFollowers(
+    userId: string,
+    entry: () => Partial<InboxEntry> & { kind: InboxEntry["kind"] },
+  ): void {
+    const prefix = `${FER_PREFIX}${userId}:`
+    this.state.waitUntil(
+      this.state.storage
+        .list({ prefix, limit: MAX_FANS })
+        .then((fans) =>
+          Promise.all(
+            [...fans.keys()].map((key) => {
+              const fanId = key.slice(prefix.length)
+              if (!isValidVisitorId(fanId)) return Promise.resolve()
+              return this.writeInboxEntry(fanId, entry())
+            }),
+          ),
+        )
+        .catch((error) => console.error("[fans] 粉丝感知通知失败", error)),
+    )
+  }
+
+  /**
+   * POST /notify-fans（2026-12-03）：Room DO fire-and-forget 上报「xx 进房了」，
+   * fan-out 给粉丝（kind follow_join，点击直接进房）。
+   */
+  private async notifyFans(request: Request): Promise<Response> {
+    let body: { userId?: string; name?: string; slug?: string }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const userId = (body.userId ?? "").trim()
+    const name = this.cleanField(body.name, 20)
+    const slug = (body.slug ?? "").trim()
+    if (!isValidVisitorId(userId) || !name || !/^[a-z0-9]{1,64}$/.test(slug)) {
+      return errorResponse("bad_request", 400)
+    }
+    this.fanOutToFollowers(userId, () => ({ kind: "follow_join", name, fromId: userId, slug }))
+    return json({ ok: true }, 201)
   }
 
   /** POST /unfollow：双向删键；本来就没关注 → not_following。 */
@@ -1652,7 +1775,8 @@ export class RoomDirectoryDurableObject implements DurableObject {
     return new Response(null, { status: 204 })
   }
 
-  /** GET /buddies：我关注的人 + 关注我的人（各前 50，新的在前）。 */
+  /** GET /buddies：我关注的人 + 关注我的人（各前 50，新的在前）。
+   *  fans 行带 blocked 标记（2026-12-03 关注黑名单），粉丝列表行内可解除。 */
   private async buddies(me: string): Promise<Response> {
     if (!isValidVisitorId(me)) return errorResponse("bad_request", 400)
     const toEntries = async (prefix: string): Promise<FollowEntry[]> => {
@@ -1668,10 +1792,17 @@ export class RoomDirectoryDurableObject implements DurableObject {
         at: record.at,
       }))
     }
-    const response: BuddiesResponse = {
-      following: await toEntries(`${FING_PREFIX}${me}:`),
-      fans: await toEntries(`${FER_PREFIX}${me}:`),
+    const following = await toEntries(`${FING_PREFIX}${me}:`)
+    const fans = await toEntries(`${FER_PREFIX}${me}:`)
+    // 拉黑名单一次读齐（前缀 = 我名下的 blk 键，量 = 拉黑人数）
+    const blocks = await this.state.storage.list({ prefix: `${BLOCK_PREFIX}${me}:` })
+    if (blocks.size > 0) {
+      const blockedSet = new Set([...blocks.keys()].map((key) => key.slice(`${BLOCK_PREFIX}${me}:`.length)))
+      for (const fan of fans) {
+        if (blockedSet.has(fan.userId)) fan.blocked = true
+      }
     }
+    const response: BuddiesResponse = { following, fans }
     return json(response)
   }
 
@@ -1896,6 +2027,13 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
 
     if (rewarded) await this.credit(visitorId, POST_BONUS_AMOUNT, "post_bonus", now)
+    // 粉丝感知（2026-12-03）：新帖给粉丝落通知（kind follow_post，点击进作者主页）
+    this.fanOutToFollowers(visitorId, () => ({
+      kind: "follow_post",
+      name: post.name,
+      fromId: visitorId,
+      ...(post.countryCode ? { countryCode: post.countryCode } : {}),
+    }))
     return json({ ok: true, post, rewarded }, 201)
   }
 
@@ -2001,9 +2139,11 @@ export class RoomDirectoryDurableObject implements DurableObject {
   }
 
   /**
-   * POST /gift：送礼三档 5/20/100，全额到账（花 N✦ 对方收 N✦）。
-   * debit 失败 = insufficient_balance 且零副作用；成功后落 gift 键
-   * （按收礼人滚动 50 条）+ 收件箱 gift 通知。全在 DO 单线程内完成。
+   * POST /gift：送礼三档 5/20/100。2026-12-03 道具化改版：只扣送礼人
+   * N✦，收礼人得实物道具（gift 键，不再自动到账）——按原价卖出才变现
+   * （/gift-sell），送礼扣款 = 卖礼所得，星币全程守恒。debit 失败 =
+   * insufficient_balance 且零副作用；成功后落 gift 键（按收礼人滚动
+   * 50 条）+ 收件箱 gift 通知。全在 DO 单线程内完成。
    */
   private async gift(request: Request): Promise<Response> {
     let body: { fromId?: string; toId?: string; amount?: number; fromName?: string }
@@ -2026,7 +2166,6 @@ export class RoomDirectoryDurableObject implements DurableObject {
     if ((await this.debit(fromId, amount, "gift_send", now)) === null) {
       return errorResponse("insufficient_balance", 409)
     }
-    await this.credit(toId, amount, "gift_recv", now)
     const record: GiftRecord = {
       id: crypto.randomUUID(),
       fromId,
@@ -2045,6 +2184,44 @@ export class RoomDirectoryDurableObject implements DurableObject {
     }
     await this.writeInboxEntry(toId, { kind: "gift", name: fromName, fromId, amount })
     return json({ ok: true }, 201)
+  }
+
+  /**
+   * POST /gift-sell（2026-12-03 道具栏变现）：把收礼人名下某档未卖的礼物
+   * 一次全卖，按原价合计 credit（reason gift_sell）。礼物键就地置 sold，
+   * 不删键——「我的礼物」历史列表还要展示（卖出的标已卖出）。
+   */
+  private async giftSell(request: Request): Promise<Response> {
+    let body: { visitorId?: string; amount?: number }
+    try {
+      body = JSON.parse(await request.text()) as typeof body
+    } catch {
+      return errorResponse("bad_request", 400)
+    }
+    const me = (body.visitorId ?? "").trim()
+    const amount = body.amount
+    if (!isValidVisitorId(me)) return errorResponse("bad_request", 400)
+    if (typeof amount !== "number" || !GIFT_AMOUNTS.includes(amount)) {
+      return errorResponse("bad_request", 400)
+    }
+    const entries = await this.state.storage.list<GiftRecord>({ prefix: `${GIFT_PREFIX}${me}:` })
+    const sellKeys: string[] = []
+    let total = 0
+    for (const [key, record] of entries) {
+      if (record.amount === amount && !record.sold) {
+        sellKeys.push(key)
+        total += amount
+      }
+    }
+    if (sellKeys.length === 0) return errorResponse("not_found", 404)
+    await Promise.all(
+      sellKeys.map((key) => {
+        const record = entries.get(key) as GiftRecord
+        return this.state.storage.put<GiftRecord>(key, { ...record, sold: true })
+      }),
+    )
+    await this.credit(me, total, "gift_sell", Date.now())
+    return json({ ok: true, sold: sellKeys.length, total }, 201)
   }
 
   /**

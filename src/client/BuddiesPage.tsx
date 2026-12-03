@@ -1,13 +1,14 @@
 /**
  * 搭子 tab（阶段 19B）：关注体系两段列表——我关注的人 + 关注我的人。
  * 单向关注无需同意；名字/国旗为关注当时的快照（事后改昵称不改旧记录）；
- * 点行开对方主页；「我关注的人」段可即时取关。数据 GET /api/buddies
- * 按需拉取，失败给重试文案，不造假用户。
+ * 点行开对方主页；「我关注的人」段可即时取关；「关注我的人」段可拉黑
+ * （2026-12-03 关注黑名单：「不允许 xx 关注」，解除用同一按钮）。
+ * 数据 GET /api/buddies 按需拉取，失败给重试文案，不造假用户。
  */
 import { useCallback, useEffect, useState } from "react"
 import type { FollowEntry } from "../shared/types"
 import type { LanguageCode, Profile } from "../shared/types"
-import { fetchBuddies, getVisitorId, unfollowUser } from "./api"
+import { fetchBuddies, getVisitorId, setBlocked, unfollowUser } from "./api"
 import Avatar from "./Avatar"
 import { flagEmoji } from "./profile"
 import { t } from "./i18n"
@@ -36,13 +37,18 @@ function BuddyRow({
   language,
   entry,
   showUnfollow,
+  showBlock,
   onUnfollowed,
+  onBlockChanged,
   onOpenProfile,
 }: {
   language: LanguageCode
   entry: FollowEntry
   showUnfollow: boolean
+  /** 粉丝段专属：行内「不允许关注/允许关注」切换（2026-12-03）。 */
+  showBlock: boolean
   onUnfollowed: (userId: string) => void
+  onBlockChanged: (userId: string, blocked: boolean) => void
   onOpenProfile: BuddiesPageProps["onOpenProfile"]
 }) {
   const [busy, setBusy] = useState(false)
@@ -65,6 +71,22 @@ function BuddyRow({
         {flag ? <span className="flag">{flag}</span> : null}
         <span className="buddies-time">{timeLabel(language, entry.at)}</span>
       </button>
+      {showBlock && (
+        <button
+          type="button"
+          className={"buddies-unfollow" + (entry.blocked ? " buddies-unfollow--undo" : "")}
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true)
+            const next = !entry.blocked
+            const result = await setBlocked(entry.userId, next)
+            setBusy(false)
+            if (result.ok) onBlockChanged(entry.userId, next)
+          }}
+        >
+          {entry.blocked ? t(language, "unblockBtn") : t(language, "blockBtn")}
+        </button>
+      )}
       {showUnfollow && (
         <button
           type="button"
@@ -122,11 +144,13 @@ export default function BuddiesPage({ profile, onOpenProfile, inPanel = false }:
               language={lang}
               entry={entry}
               showUnfollow
+              showBlock={false}
               onUnfollowed={(userId) =>
                 setData((prev) =>
                   prev ? { ...prev, following: prev.following.filter((e) => e.userId !== userId) } : prev,
                 )
               }
+              onBlockChanged={() => {}}
               onOpenProfile={onOpenProfile}
             />
           ))
@@ -143,7 +167,24 @@ export default function BuddiesPage({ profile, onOpenProfile, inPanel = false }:
               language={lang}
               entry={entry}
               showUnfollow={false}
+              showBlock
               onUnfollowed={() => {}}
+              onBlockChanged={(userId, blocked) =>
+                setData((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        fans: prev.fans.map((e) =>
+                          e.userId === userId
+                            ? blocked
+                              ? { ...e, blocked: true }
+                              : { ...e, blocked: undefined }
+                            : e,
+                        ),
+                      }
+                    : prev,
+                )
+              }
               onOpenProfile={onOpenProfile}
             />
           ))

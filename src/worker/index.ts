@@ -756,10 +756,12 @@ export default {
     const directoryProxy: Record<string, string> = {
       "/api/follow": "follow",
       "/api/unfollow": "unfollow",
+      "/api/block": "block",
       "/api/feed": "feed",
       "/api/feed-delete": "feed-delete",
       "/api/feed-edit": "feed-edit",
       "/api/gift": "gift",
+      "/api/gift-sell": "gift-sell",
       "/api/greet": "greet",
       "/api/greet/respond": "greet-respond",
       "/api/invite": "invite",

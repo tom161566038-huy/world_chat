@@ -5566,3 +5566,106 @@ select {
     max-width: none;
   }
 }
+
+/* ── 阶段 29（2026-12-03）：社交动作统一 + 礼物道具化 ─────────────── */
+
+/* 简介行溢出修复：长简介（无空格长文）把 flex 子项 dd 撑破容器宽度，
+   整行灰底溢出到屏幕边——其他行文字短看不出来。dd 允许收缩即可换行 */
+.profile-field dd {
+  min-width: 0;
+}
+
+/* 粉丝列表拉黑切换钮：解除态（已拉黑）用弱化描边样式区分 */
+.buddies-unfollow--undo {
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+  background: transparent;
+}
+
+/* 成就段标题行：标题 + 右侧道具栏入口 */
+.ach-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.ach-heading-row .ach-heading {
+  margin-top: 0;
+}
+
+.props-open-btn {
+  border: 1px solid var(--accent-soft-deep);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* 礼物行「已卖出」小标 */
+.gift-sold-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink-muted);
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+/* 道具栏弹层内容 */
+.props-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.props-hint {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.props-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-m);
+  background: var(--bg);
+}
+
+.props-name {
+  flex: 1;
+  font-size: 14px;
+}
+
+.props-count {
+  font-size: 14px;
+  color: var(--ink-muted);
+  min-width: 32px;
+  text-align: right;
+}
+
+.props-sell-btn {
+  border: none;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.props-sell-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.props-note {
+  margin: 4px 0 0;
+}

@@ -117,3 +117,5 @@ export type RoomApiErrorCode =
   | "greet_answered"
   /** 2026-12-01：同一天已经给这个人打过招呼了（打招呼只是通知，一天一次） */
   | "greet_duplicated"
+  /** 2026-12-03：对方把你拉黑（不允许关注），关注被拒 */
+  | "follow_blocked"

@@ -2,10 +2,11 @@
  * 我的 tab（阶段 22，2026-12-01 修订）：虚化头像底（有头像虚化头像，
  * 没有虚化默认色块——不再用聊天房间主题墙）+ 顶栏星币/设置 + 名字卡
  * （圆头像恢复展示：没设过头像用 seed 稳定色块打底，点开设置面板）
- * + 统计卡两枚：连续登录天数（点开打卡弹层，附「还需 N 天获得 50✦」）/
- * 心动你（点开实名列表，2026-12-01 起心动不再匿名）；动态入口、
- * 内联主页详情（去重头）保留。换身份是注销级重操作，入口在设置面板
- * 二次确认后执行，本页不再放。无 VIP / 课程 / 真钱模块。
+ * + 连续登录天数卡（点开打卡弹层，附「还需 N 天获得 50✦」）；关注/粉丝
+ * 计数可点开列表（2026-12-03 起取代心动列表——社交动作统一为
+ * 打招呼/关注/送礼三种）；动态入口、内联主页详情（去重头）保留。
+ * 换身份是注销级重操作，入口在设置面板二次确认后执行，本页不再放。
+ * 无 VIP / 课程 / 真钱模块。
  */
 import { useEffect, useRef, useState } from "react"
 import type { LanguageCode, Profile } from "../shared/types"
@@ -13,7 +14,6 @@ import { CHECKIN_REWARDS } from "../shared/wallet"
 import type { WalletState } from "../shared/wallet"
 import {
   fetchBuddies,
-  fetchInbox,
   fetchUserProfile,
   fetchWallet,
   getVisitorId,
@@ -23,7 +23,6 @@ import Avatar from "./Avatar"
 import BuddiesPage from "./BuddiesPage"
 import CheckinCard from "./CheckinCard"
 import InboxPanel from "./InboxPanel"
-import LikedYouPanel from "./LikedYouPanel"
 import ProfileHome from "./ProfileHome"
 import { compressAvatar, compressHero, defaultAvatarColor, displayNameOf, flagEmoji, memberOf } from "./profile"
 import { goldStars, StarSym } from "./star"
@@ -50,7 +49,6 @@ export default function MePage({
   const [streak, setStreak] = useState(0)
   const [following, setFollowing] = useState(0)
   const [followers, setFollowers] = useState(0)
-  const [likedYou, setLikedYou] = useState(0)
   /**
    * 背景墙原图（2026-12-02）：全局档案里的 heroImage（头像上传时一并存的
    * 1280px 高清版）。本地 Profile 只有压缩小头像，放大铺墙会锯齿。
@@ -58,8 +56,6 @@ export default function MePage({
   const [heroImage, setHeroImage] = useState<string | null>(null)
   /** 打卡弹层（连续登录天数卡点开）：打卡成功经 onWallet 回写统计数字。 */
   const [checkinOpen, setCheckinOpen] = useState(false)
-  /** 心动你的人列表（心动卡片点开）。 */
-  const [likedOpen, setLikedOpen] = useState(false)
   /** 关注/粉丝列表（2026-12-02：我的页社会计数点开，BuddiesPage 面板模式）。 */
   const [buddiesOpen, setBuddiesOpen] = useState(false)
   /** 头像直传（2026-12-03）：点头像直接开文件选择，选完自动压缩+送审+保存 */
@@ -97,8 +93,8 @@ export default function MePage({
 
   useEffect(() => {
     let cancelled = false
-    void Promise.all([fetchWallet(myId), fetchBuddies(myId), fetchInbox(myId), fetchUserProfile(myId)]).then(
-      ([wallet, buddies, inbox, global]) => {
+    void Promise.all([fetchWallet(myId), fetchBuddies(myId), fetchUserProfile(myId)]).then(
+      ([wallet, buddies, global]) => {
         if (cancelled) return
         if (wallet) {
           setBalance(wallet.balance)
@@ -107,9 +103,6 @@ export default function MePage({
         if (buddies) {
           setFollowing(buddies.following.length)
           setFollowers(buddies.fans.length)
-        }
-        if (inbox) {
-          setLikedYou(inbox.entries.filter((e) => e.kind === "liked_you").length)
         }
         if (global?.heroImage?.startsWith("data:image/")) {
           setHeroImage(global.heroImage)
@@ -232,6 +225,7 @@ export default function MePage({
           )}
         </section>
 
+        {/* 统计卡（2026-12-03 起只有打卡一张：心动列表被关注/粉丝列表取代） */}
         <section className="me-stats-row">
           <button
             type="button"
@@ -243,15 +237,6 @@ export default function MePage({
             <span className="me-stat-sub">
               {goldStars(t(lang, "meStreakMore", { days: String(daysToBig), reward: String(bigReward) }))}
             </span>
-          </button>
-          <button
-            type="button"
-            className="me-card me-stat me-stat--btn"
-            onClick={() => setLikedOpen(true)}
-          >
-            <span className="me-stat-num">{likedYou}</span>
-            <span className="me-stat-label">{t(lang, "meStatLikedYou")}</span>
-            <span className="me-stat-sub">{t(lang, "meLikedYouHint")}</span>
           </button>
         </section>
 
@@ -284,14 +269,6 @@ export default function MePage({
             <CheckinCard language={lang} onWallet={onWalletSync} onClose={() => setCheckinOpen(false)} />
           </div>
         </div>
-      )}
-
-      {likedOpen && (
-        <LikedYouPanel
-          language={lang}
-          onBack={() => setLikedOpen(false)}
-          onOpenProfile={onOpenProfile}
-        />
       )}
 
       {/* 关注/粉丝列表（2026-12-02）：与心动面板同规格的弹层 */}

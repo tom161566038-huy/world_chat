@@ -358,10 +358,27 @@ interface Strings {
   greetSendBtn: string // {count}
   greetSent: string
   inboxGift: string // {name} {count}
+  inboxGiftItem: string // {name} {item} {count}
   inboxGreet: string // {name}
   inboxInvite: string // {name}
   inboxClosing: string // {room}
   inboxPostRemoved: string // {room}
+  // 关注体系（2026-12-03）：双方通知 + 粉丝感知 + 黑名单 + 道具栏
+  inboxFollowIn: string // {name}
+  inboxFollowOut: string // {name}
+  inboxFollowPost: string // {name}
+  inboxFollowRoom: string // {name}
+  inboxFollowJoin: string // {name}
+  errFollowBlocked: string
+  blockBtn: string
+  unblockBtn: string
+  propsOpenBtn: string
+  propsTitle: string
+  propsHint: string
+  propsSellBtn: string // {total}
+  propsSoldNote: string // {count} {total}
+  giftSoldTag: string
+  walletGiftSell: string
   errInsufficientBalance: string
   errDailyLimit: string
   greetDupToast: string
@@ -688,10 +705,26 @@ const STRINGS: Record<string, Strings> = {
     greetSendBtn: "发送（花 {count} ✦）",
     greetSent: "已送达对方的收件箱，等 TA 回应吧",
     inboxGift: "{name} 送了你 {count} ✦",
+    inboxGiftItem: "{name} 送了你 {item}，可在道具栏卖出换 {count}✦",
     inboxGreet: "{name} 向你打招呼",
     inboxInvite: "{name} 邀请你进 TA 的房间",
     inboxClosing: "你的房间「{room}」还有 5 分钟即将关闭",
     inboxPostRemoved: "你的房间「{room}」已过期，附带该房间的动态已移除",
+    inboxFollowIn: "{name} 关注了你",
+    inboxFollowOut: "你已关注 {name}",
+    inboxFollowPost: "你关注的 {name} 发布了新动态",
+    inboxFollowRoom: "你关注的 {name} 开了新房间，点击进入",
+    inboxFollowJoin: "你关注的 {name} 进入了房间，点击围观",
+    errFollowBlocked: "对方已不允许被关注",
+    blockBtn: "不允许关注",
+    unblockBtn: "允许关注",
+    propsOpenBtn: "道具栏",
+    propsTitle: "道具栏",
+    propsHint: "收到的礼物都在这里，按原价卖出换成星币",
+    propsSellBtn: "卖出 +{total}✦",
+    propsSoldNote: "已卖出 {count} 件，到账 {total}✦",
+    giftSoldTag: "已卖出",
+    walletGiftSell: "卖出礼物",
     errInsufficientBalance: "星币不够，先去首页打卡领星币吧",
     errDailyLimit: "今天的发帖数用完了（每天 5 帖），明天再来",
     greetDupToast: "今天已经打过招呼啦，明天再来吧。",
@@ -1042,10 +1075,26 @@ const STRINGS: Record<string, Strings> = {
     greetSendBtn: "Send ({count} ✦)",
     greetSent: "Delivered to their inbox — wait for their reply",
     inboxGift: "{name} sent you {count} ✦",
+    inboxGiftItem: "{name} sent you {item} — sell it in Items for {count}✦",
     inboxGreet: "{name} said hi to you",
     inboxInvite: "{name} invited you to their room",
     inboxClosing: "Your room \"{room}\" closes in 5 minutes",
     inboxPostRemoved: "Your room \"{room}\" has expired — posts linked to it were removed",
+    inboxFollowIn: "{name} followed you",
+    inboxFollowOut: "You followed {name}",
+    inboxFollowPost: "{name} (someone you follow) posted a new update",
+    inboxFollowRoom: "{name} (someone you follow) opened a new room — tap to join",
+    inboxFollowJoin: "{name} (someone you follow) joined a room — tap to watch",
+    errFollowBlocked: "This person doesn't accept new followers",
+    blockBtn: "Block follows",
+    unblockBtn: "Allow follows",
+    propsOpenBtn: "Items",
+    propsTitle: "Items",
+    propsHint: "All your gifts live here — sell them at full price for stars",
+    propsSellBtn: "Sell +{total}✦",
+    propsSoldNote: "Sold {count} item(s), +{total}✦",
+    giftSoldTag: "Sold",
+    walletGiftSell: "Gift sold",
     errInsufficientBalance: "Not enough ✦ — claim today's check-in stars on the home tab first",
     errDailyLimit: "You've used up today's posts (5 per day) — come back tomorrow",
     greetDupToast: "Already greeted today. Come back tomorrow.",
@@ -1397,10 +1446,26 @@ const STRINGS: Record<string, Strings> = {
     greetSendBtn: "送信（{count} ✦）",
     greetSent: "相手の受信箱に届きました。返信を待ちましょう",
     inboxGift: "{name} から {count} ✦ 届きました",
+    inboxGiftItem: "{name} から {item} が届きました。アイテムで売ると {count}✦ になります",
     inboxGreet: "{name} からあいさつが届きました",
     inboxInvite: "{name} がルームに招待しました",
     inboxClosing: "あなたのルーム「{room}」は 5 分後に閉まります",
     inboxPostRemoved: "あなたのルーム「{room}」は期限切れのため、関連する投稿は削除されました",
+    inboxFollowIn: "{name} があなたをフォローしました",
+    inboxFollowOut: "{name} をフォローしました",
+    inboxFollowPost: "フォロー中の {name} が新しい投稿をしました",
+    inboxFollowRoom: "フォロー中の {name} が新しいルームを開きました、タップして参加",
+    inboxFollowJoin: "フォロー中の {name} がルームに入りました、タップして見学",
+    errFollowBlocked: "この人はフォローを受け付けていません",
+    blockBtn: "フォロー拒否",
+    unblockBtn: "フォロー許可",
+    propsOpenBtn: "アイテム",
+    propsTitle: "アイテム",
+    propsHint: "受け取ったギフトはここに。定価で売ってスターに換えられます",
+    propsSellBtn: "売る +{total}✦",
+    propsSoldNote: "{count} 点売却、{total}✦ 入金",
+    giftSoldTag: "売却済み",
+    walletGiftSell: "ギフト売却",
     errInsufficientBalance: "✦ が足りません。ホームタブのチェックインで受け取ってください",
     errDailyLimit: "今日の投稿枠（5 件）を使い切りました。また明日",
     greetDupToast: "今日はすでに挨拶済みです。また明日。",
@@ -1751,10 +1816,26 @@ const STRINGS: Record<string, Strings> = {
     greetSendBtn: "Enviar ({count} ✦)",
     greetSent: "Entregado en su bandeja: espera su respuesta",
     inboxGift: "{name} te envió {count} ✦",
+    inboxGiftItem: "{name} te envió {item} — véndelo en Artículos por {count}✦",
     inboxGreet: "{name} te ha saludado",
     inboxInvite: "{name} te invitó a su sala",
     inboxClosing: "Tu sala \"{room}\" cierra en 5 minutos",
     inboxPostRemoved: "Tu sala \"{room}\" ha expirado; las publicaciones asociadas fueron eliminadas",
+    inboxFollowIn: "{name} te ha seguido",
+    inboxFollowOut: "Has seguido a {name}",
+    inboxFollowPost: "{name} (a quien sigues) publicó una nueva entrada",
+    inboxFollowRoom: "{name} (a quien sigues) abrió una sala nueva — toca para entrar",
+    inboxFollowJoin: "{name} (a quien sigues) entró en una sala — toca para ver",
+    errFollowBlocked: "Esta persona no acepta nuevos seguidores",
+    blockBtn: "Bloquear seguidor",
+    unblockBtn: "Permitir seguidor",
+    propsOpenBtn: "Artículos",
+    propsTitle: "Artículos",
+    propsHint: "Aquí están tus regalos — véndelos a precio completo por estrellas",
+    propsSellBtn: "Vender +{total}✦",
+    propsSoldNote: "Vendidos {count}, +{total}✦",
+    giftSoldTag: "Vendido",
+    walletGiftSell: "Regalo vendido",
     errInsufficientBalance: "No tienes suficientes ✦; reclama primero las estrellas de hoy en la pestaña de inicio",
     errDailyLimit: "Has agotado las publicaciones de hoy (5 al día); vuelve mañana",
     greetDupToast: "Ya lo saludaste hoy. Vuelve mañana.",
@@ -2105,10 +2186,26 @@ const STRINGS: Record<string, Strings> = {
     greetSendBtn: "Envoyer ({count} ✦)",
     greetSent: "Livré dans sa boîte de réception — attendez sa réponse",
     inboxGift: "{name} vous a offert {count} ✦",
+    inboxGiftItem: "{name} vous a offert {item} — vendez-le dans l’inventaire pour {count}✦",
     inboxGreet: "{name} vous dit bonjour",
     inboxInvite: "{name} vous a invité dans son salon",
     inboxClosing: "Votre salon « {room} » ferme dans 5 minutes",
     inboxPostRemoved: "Votre salon « {room} » a expiré — les publications liées ont été supprimées",
+    inboxFollowIn: "{name} vous suit",
+    inboxFollowOut: "Vous suivez {name}",
+    inboxFollowPost: "{name} (que vous suivez) a publié une nouvelle publication",
+    inboxFollowRoom: "{name} (que vous suivez) a ouvert un nouveau salon — touchez pour entrer",
+    inboxFollowJoin: "{name} (que vous suivez) a rejoint un salon — touchez pour voir",
+    errFollowBlocked: "Cette personne n'accepte pas de nouveaux abonnés",
+    blockBtn: "Interdire le suivi",
+    unblockBtn: "Autoriser le suivi",
+    propsOpenBtn: "Inventaire",
+    propsTitle: "Inventaire",
+    propsHint: "Vos cadeaux sont ici — vendez-les au prix plein contre des étoiles",
+    propsSellBtn: "Vendre +{total}✦",
+    propsSoldNote: "{count} vendu(s), +{total}✦",
+    giftSoldTag: "Vendu",
+    walletGiftSell: "Cadeau vendu",
     errInsufficientBalance: "Pas assez de ✦ — réclamez d'abord les étoiles du jour dans l'onglet Accueil",
     errDailyLimit: "Vous avez épuisé vos publications du jour (5 par jour) — à demain",
     greetDupToast: "Vous avez déjà salué aujourd'hui. Revenez demain.",

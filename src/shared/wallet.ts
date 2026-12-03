@@ -45,7 +45,9 @@ export function nextStreak(
 /**
  * 流水原因（阶段 19A 打卡入账；阶段 19B 扩消费与发帖奖励）：
  * post_bonus = 发帖每日前 3 帖的 +2✦；gift_send/greet_send = 送礼/打招呼
- * 扣款；gift_recv = 对方全额到账；room_create = 创建房间扣费（2026-12-01）。
+ * 扣款；gift_recv = 对方全额到账（2026-12-03 起停用，仅历史流水兼容——
+ * 礼物改道具化，卖出变现走 gift_sell）；room_create = 创建房间扣费
+ * （2026-12-01）。
  */
 export type WalletReason =
   | "checkin"
@@ -54,6 +56,7 @@ export type WalletReason =
   | "gift_recv"
   | "greet_send"
   | "room_create"
+  | "gift_sell"
 
 /** 创建限时房间费用（2026-12-01 定价）：余额不足拒建；system 私聊房不收费。 */
 export const CREATE_ROOM_FEE = 10

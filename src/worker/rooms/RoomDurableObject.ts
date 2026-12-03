@@ -206,6 +206,13 @@ const BG_RATE_MAX = 6
 const BG_RATE_WINDOW_MS = 60_000
 const BG_RATE_PREFIX = "bgrate:"
 
+/**
+ * 进房感知去重（2026-12-03 粉丝感知）：`fanjoin:{userId}` 存上次通知时刻，
+ * 同一人同房间 1 小时内只通知粉丝一次——刷新页面/断线重连的 join 不再刷屏。
+ */
+const FAN_JOIN_DEDUPE_MS = 60 * 60 * 1000
+const FAN_JOIN_PREFIX = "fanjoin:"
+
 /** 每房间 AI 回复节流窗口：窗口内最多 1 条（键 `airate:`，复用 loadWindow）。 */
 const AI_RATE_WINDOW_MS = 15_000
 const AI_RATE_PREFIX = "airate:"
@@ -639,6 +646,17 @@ export class RoomDurableObject implements DurableObject {
         // 在房人数变化：广播 presence 并上报目录（阶段 9）
         this.broadcastPresence()
         this.notifyOccupancy()
+        // 粉丝感知（2026-12-03）：进房 fan-out 给粉丝（目录 DO /notify-fans）。
+        // 1 小时去重防重连刷屏；AI 管理员/临时 id 不通知。
+        if (!profile?.isAi && VISITOR_ID_PATTERN.test(session.userId)) {
+          const dedupeKey = `${FAN_JOIN_PREFIX}${session.userId}`
+          const nowMs = Date.now()
+          const last = (await this.state.storage.get<number>(dedupeKey)) ?? 0
+          if (nowMs - last >= FAN_JOIN_DEDUPE_MS) {
+            await this.state.storage.put(dedupeKey, nowMs)
+            this.notifyFansJoined(session.userId, session.senderName)
+          }
+        }
         return
       }
       case "send": {
@@ -1906,6 +1924,29 @@ export class RoomDurableObject implements DurableObject {
         .then(
           () => undefined,
           (error) => console.error("[inbox] 收件箱事件上报失败", error),
+        ),
+    )
+  }
+
+  /**
+   * 进房感知（2026-12-03 粉丝感知）：fire-and-forget 告诉目录 DO「xx 进房了」，
+   * 目录 fan-out 给粉丝落收件箱通知（kind follow_join，点击直接进房）。
+   * 调用方已做 1 小时去重；这里失败只打日志，绝不影响加入主路径。
+   */
+  private notifyFansJoined(userId: string, name: string): void {
+    const slug = this.state.id.name
+    if (!slug) return
+    const stub = this.env.ROOM_DIRECTORY.get(this.env.ROOM_DIRECTORY.idFromName("directory"))
+    this.state.waitUntil(
+      stub
+        .fetch("https://directory/notify-fans", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ userId, name, slug }),
+        })
+        .then(
+          () => undefined,
+          (error) => console.error("[fans] 进房感知上报失败", error),
         ),
     )
   }

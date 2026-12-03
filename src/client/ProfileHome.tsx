@@ -30,6 +30,7 @@ import {
   fetchWallet,
   followUser,
   getVisitorId,
+  sellGifts,
   sendGift,
   sendGreet,
   sendInvite,
@@ -61,7 +62,6 @@ export default function ProfileHome({
   hideHeader = false,
   viewerName,
   viewerCountry,
-  onCrush,
   inviteSlug,
   onOpenCheckin,
 }: {
@@ -88,11 +88,6 @@ export default function ProfileHome({
    */
   viewerName?: string
   viewerCountry?: string
-  /**
-   * 心动（2026-12-02）：传入才有心动按钮——只有聊天房间场景（Chat overlay）
-   * 传，因为心动走房间 WS 事件，需要同房语境；大厅主页不传不显示。
-   */
-  onCrush?: (userId: string) => void
   /**
    * 邀请目标房间 slug（2026-12-02 改显式传入）：只在聊天房间场景传当前房间——
    * 大厅/搭子页开的主页不传就不显示邀请按钮（那里没有「对应哪个房」的语境，
@@ -191,7 +186,7 @@ export default function ProfileHome({
   const showActions =
     !isSelf && !!viewer && isValidVisitorId(member.userId) && !member.isAi
   const [rel, setRel] = useState<boolean | null>(null)
-  const [sheet, setSheet] = useState<"gift" | "greet" | "crush" | null>(null)
+  const [sheet, setSheet] = useState<"gift" | "greet" | null>(null)
   const [note, setNote] = useState("")
   const [balance, setBalance] = useState<number | null>(null)
   const [greetText, setGreetText] = useState("")
@@ -253,7 +248,14 @@ export default function ProfileHome({
       : await followUser(member.userId, viewer.name, viewer.countryCode)
     setBusy(false)
     if (result.ok) setRel(!rel)
-    else setNote(result.code === "already_following" ? t(language, "errAlreadyFollowing") : t(language, "errFallback"))
+    else
+      setNote(
+        result.code === "already_following"
+          ? t(language, "errAlreadyFollowing")
+          : result.code === "follow_blocked"
+            ? t(language, "errFollowBlocked")
+            : t(language, "errFallback"),
+      )
   }
 
   async function doGift(amount: number): Promise<void> {
@@ -308,6 +310,38 @@ export default function ProfileHome({
     })
     setBusy(false)
     setNote(result.ok ? t(language, "inviteSent") : t(language, "errFallback"))
+  }
+
+  // ── 道具栏（2026-12-03 礼物道具化）：收到的礼物是实物，按原价卖出变现 ──
+  const [propsOpen, setPropsOpen] = useState(false)
+  const [propsNote, setPropsNote] = useState("")
+  const [selling, setSelling] = useState(false)
+  /** 按档聚合未卖礼物数（道具栏列表用）。 */
+  const inventory = useMemo(
+    () =>
+      GIFT_TIERS.map((item) => ({
+        item,
+        count: gifts?.filter((g) => g.amount === item.amount && !g.sold).length ?? 0,
+      })),
+    [gifts],
+  )
+
+  async function doSell(amount: number): Promise<void> {
+    if (selling) return
+    setSelling(true)
+    setPropsNote("")
+    const result = await sellGifts(amount)
+    setSelling(false)
+    if (!result.ok) {
+      setPropsNote(t(language, "errFallback"))
+      return
+    }
+    // 就地标已卖出 + 钱包余额同步（流水不伪造——服务端流水下次进页自然拉新）
+    setGifts((prev) =>
+      prev ? prev.map((g) => (g.amount === amount && !g.sold ? { ...g, sold: true } : g)) : prev,
+    )
+    setWallet((prev) => (prev ? { ...prev, balance: prev.balance + result.total } : prev))
+    setPropsNote(t(language, "propsSoldNote", { count: String(result.sold), total: String(result.total) }))
   }
 
   // 房间档案兜底、全局字段覆盖（后者是保存过的权威值）
@@ -400,6 +434,8 @@ export default function ProfileHome({
         return t(language, "walletGreetSend")
       case "room_create":
         return t(language, "walletRoomCreate")
+      case "gift_sell":
+        return t(language, "walletGiftSell")
     }
   }
 
@@ -727,10 +763,18 @@ export default function ProfileHome({
                   </div>
                 )}
 
-                {/* 收到的礼物（阶段 19B 段落移入成就 tab） */}
+                {/* 收到的礼物（阶段 19B 段落移入成就 tab）；2026-12-03 起礼物是
+                    实物道具——行内标已卖出，道具栏入口卖出变现 */}
                 {gifts !== null && gifts.length > 0 && (
                   <>
-                    <h3 className="ach-heading">{t(language, "giftsHeading")}</h3>
+                    <div className="ach-heading-row">
+                      <h3 className="ach-heading">{t(language, "giftsHeading")}</h3>
+                      {inventory.some(({ count }) => count > 0) && (
+                        <button type="button" className="props-open-btn" onClick={() => { setPropsOpen(true); setPropsNote("") }}>
+                          {t(language, "propsOpenBtn")}
+                        </button>
+                      )}
+                    </div>
                     {gifts.map((gift) => {
                       const item = giftItemOf(language, gift.amount)
                       return (
@@ -748,6 +792,7 @@ export default function ProfileHome({
                                   }),
                                 )
                               : goldStars(t(language, "giftFrom", { name: gift.fromName, count: String(gift.amount) }))}
+                            {gift.sold && <span className="gift-sold-tag">{t(language, "giftSoldTag")}</span>}
                           </span>
                         <span className="gift-row-time">
                           {new Date(gift.at).toLocaleString(language, {
@@ -800,19 +845,6 @@ export default function ProfileHome({
               >
                 {rel ? t(language, "actionFollowDone") : t(language, "actionFollow")}
               </button>
-              {/* 心动（2026-12-02）：只在房间语境（onCrush 传入）出现，先看规则再确认 */}
-              {onCrush && (
-                <button
-                  type="button"
-                  className="profile-action-btn profile-action-btn--crush"
-                  onClick={() => {
-                    setSheet(sheet === "crush" ? null : "crush")
-                    setNote("")
-                  }}
-                >
-                  ♥ {t(language, "likeBtn")}
-                </button>
-              )}
               <button
                 type="button"
                 className="profile-action-btn"
@@ -902,25 +934,6 @@ export default function ProfileHome({
             {note && <p className="profile-action-note">{goldStars(note)}</p>}
           </div>
         )}
-        {sheet === "crush" && (
-          <div className="greet-sheet crush-sheet">
-            <h4>♥ {t(language, "likeBtn")}</h4>
-            <p className="greet-sheet-hint">{t(language, "crushHint")}</p>
-            <button
-              type="button"
-              className="greet-sheet-btn"
-              disabled={busy}
-              onClick={() => {
-                onCrush?.(member.userId)
-                setSheet(null)
-                setNote(t(language, "crushSentNote"))
-              }}
-            >
-              {t(language, "likeBtn")}
-            </button>
-            {note && <p className="profile-action-note">{note}</p>}
-          </div>
-        )}
         </div>
           </div>
         )}
@@ -944,6 +957,52 @@ export default function ProfileHome({
           onClose={() => setViewerIndex(null)}
           onIndex={setViewerIndex}
         />
+      )}
+
+      {/* 道具栏弹层（2026-12-03 礼物道具化）：按档列出未卖礼物，原价卖出变现 */}
+      {propsOpen && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPropsOpen(false)
+          }}
+        >
+          <div className="me-list-panel" role="dialog" aria-label={t(language, "propsTitle")}>
+            <div className="panel-top">
+              <button
+                type="button"
+                className="panel-close"
+                onClick={() => setPropsOpen(false)}
+                aria-label={t(language, "closeBtn")}
+              >
+                ×
+              </button>
+              <h2>{t(language, "propsTitle")}</h2>
+              <span className="panel-spacer" aria-hidden="true" />
+            </div>
+            <div className="me-list-body props-body">
+              <p className="props-hint">{t(language, "propsHint")}</p>
+              {inventory.map(({ item, count }) => (
+                <div className="props-row" key={item.amount}>
+                  <span className="gift-row-kind" aria-hidden="true">
+                    {item.sym}
+                  </span>
+                  <span className="props-name">{t(language, item.key)}</span>
+                  <span className="props-count">×{count}</span>
+                  <button
+                    type="button"
+                    className="props-sell-btn"
+                    disabled={selling || count === 0}
+                    onClick={() => void doSell(item.amount)}
+                  >
+                    {goldStars(t(language, "propsSellBtn", { total: String(count * item.amount) }))}
+                  </button>
+                </div>
+              ))}
+              {propsNote && <p className="profile-action-note props-note">{goldStars(propsNote)}</p>}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

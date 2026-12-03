@@ -112,7 +112,21 @@ export interface GlobalPhoto {
 export interface InboxEntry {
   /** 键后缀（时间戳:uuid），列表渲染 key 用。 */
   id: string
-  kind: "visit" | "liked_you" | "match" | "gift" | "greet" | "invite" | "closing" | "post_removed"
+  kind:
+    | "visit"
+    | "liked_you"
+    | "match"
+    | "gift"
+    | "greet"
+    | "invite"
+    | "closing"
+    | "post_removed"
+    /** 关注体系（2026-12-03 统一三种社交动作）：关注双方通知 + 粉丝感知 */
+    | "follow_in"
+    | "follow_out"
+    | "follow_post"
+    | "follow_room"
+    | "follow_join"
   at: number
   /** 发起者显示名快照；历史匿名 liked_you 条目存空串。 */
   name: string
@@ -130,11 +144,13 @@ export interface InboxEntry {
   greetText?: string
   /** kind = greet：对方已回应（原条目就地改写，不另落新条）。 */
   answered?: boolean
-  /** kind = invite/closing：目标房间 slug（点击直接进房）。 */
+  /** kind = invite/closing/follow_room/follow_join：目标房间 slug（点击直接进房）。 */
   slug?: string
   /**
    * kind = post_removed（2026-12-03）：附带该房间的动态已随房间过期删除，
    * name 存房间标题快照；纯系统通知，无 fromId/slug，不可点。
+   * kind = follow_in/follow_out/follow_post：fromId = 对方/被关注者/发帖人，
+   * 点击进对方主页；follow_room/follow_join：slug = 房间，点击直接进房。
    */
 }
 
@@ -156,6 +172,8 @@ export interface FollowEntry {
   name: string
   countryCode?: string
   at: number
+  /** 仅 fans 带（2026-12-03）：此人被我拉黑（不允许关注），行内可解除。 */
+  blocked?: boolean
 }
 
 /** GET /api/buddies 的响应：我关注的人 + 关注我的人（各前 50，新的在前）。 */
@@ -232,7 +250,11 @@ export interface FeedResponse {
   posts: FeedPost[]
 }
 
-/** 礼物记录（gift:{toId}:{ts}:{uuid}）：全额到账，amount ∈ {5,20,100}。 */
+/**
+ * 礼物记录（gift:{toId}:{ts}:{uuid}）：amount ∈ {5,20,100}。
+ * 2026-12-03 道具化改版：收礼不再自动到账——礼物是实物，躺在收礼人的
+ * 道具栏里，按原价卖出才变现（守恒：送礼扣 N✦ = 卖礼得 N✦）。
+ */
 export interface GiftRecord {
   id: string
   fromId: string
@@ -240,6 +262,8 @@ export interface GiftRecord {
   fromName: string
   amount: number
   at: number
+  /** 已卖出（道具栏变现过）；旧数据缺省 = 未卖。 */
+  sold?: boolean
 }
 
 /** 打招呼记录（greet:{toId}:{ts}:{uuid}）：回应时覆盖写同键置 answered。 */
