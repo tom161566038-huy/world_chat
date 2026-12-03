@@ -4330,30 +4330,41 @@ svg.gender-sym {
   color: var(--ink-secondary);
 }
 
+/* 礼物格子区（2026-12-04 七档改版）：4 列网格，格子带各自色系渐变背景 */
 .gift-sheet-options {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
-.gift-sheet-btn {
-  flex: 1;
-  padding: 10px 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  background: var(--bg);
+.gift-cell {
+  border: none;
+  border-radius: var(--radius-m);
+  padding: 12px 0 9px;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
+  transition: transform 0.12s ease;
 }
 
-/* 物品三件套（2026-12-01）：符号大一号、物品名、标价 */
+.gift-cell:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.gift-cell:disabled {
+  opacity: 0.45;
+  cursor: default;
+  filter: grayscale(0.4);
+}
+
+/* 物品符号（2026-12-01 三件套 → 七件套）：符号大一号、物品名、标价 */
 .gift-sheet-item {
-  font-size: 22px;
+  font-size: 26px;
   line-height: 1;
 }
 
@@ -4368,19 +4379,14 @@ svg.gender-sym {
   color: var(--ink-muted);
 }
 
-.gift-sheet-btn:hover:not(:disabled) .gift-sheet-price {
-  color: var(--accent);
-}
-
-.gift-sheet-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.gift-sheet-btn:disabled {
-  color: var(--ink-muted);
-  cursor: default;
-}
+/* 七色格子背景（2026-12-04）：每档礼物专属色系，价格越高越贵气 */
+.gift-cell--rose   { background: linear-gradient(150deg, #ffe9ef, #ffd3e0); }
+.gift-cell--mint   { background: linear-gradient(150deg, #e4f7ee, #cceee0); }
+.gift-cell--amber  { background: linear-gradient(150deg, #fff2dd, #ffe2bf); }
+.gift-cell--sky    { background: linear-gradient(150deg, #e4f1fd, #cfe4fb); }
+.gift-cell--violet { background: linear-gradient(150deg, #ede8fd, #dcd2fa); }
+.gift-cell--pink   { background: linear-gradient(150deg, #fce7f6, #f6d2ec); }
+.gift-cell--gold   { background: linear-gradient(150deg, #fff5d6, #ffe9a8); }
 
 .greet-sheet-input {
   width: 100%;

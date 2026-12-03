@@ -1303,7 +1303,7 @@ export default function Chat({
                 <button
                   key={item.amount}
                   type="button"
-                  className="gift-sheet-btn"
+                  className={`gift-cell gift-cell--${item.tone}`}
                   disabled={giftPanel.target === null}
                   onClick={() => setGiftPanel({ target: giftPanel.target, pending: item.amount })}
                 >

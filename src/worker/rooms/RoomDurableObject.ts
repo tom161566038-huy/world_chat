@@ -294,7 +294,7 @@ const LIKE_RATE_PREFIX = "likerate:"
  * 横幅给全房——付款与广播在服务端闭环，客户端无法伪造横幅。
  * 金额档位与目录 DO 的 GIFT_AMOUNTS 一致。
  */
-const GIFT_AMOUNTS: readonly number[] = [5, 20, 100]
+const GIFT_AMOUNTS: readonly number[] = [5, 10, 20, 50, 100, 200, 500]
 /** 房间送礼限流：每人每分钟最多 6 次（余额/收件箱限流在目录 DO 还有两道）。 */
 const GIFT_RATE_MAX = 6
 const GIFT_RATE_WINDOW_MS = 60_000

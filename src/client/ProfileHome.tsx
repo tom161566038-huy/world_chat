@@ -880,7 +880,7 @@ export default function ProfileHome({
                 <button
                   key={item.amount}
                   type="button"
-                  className="gift-sheet-btn"
+                  className={`gift-cell gift-cell--${item.tone}`}
                   disabled={busy || (balance !== null && balance < item.amount)}
                   onClick={() => setPendingGift(item.amount)}
                 >

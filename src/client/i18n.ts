@@ -349,6 +349,10 @@ interface Strings {
   giftsEmpty: string
   giftFrom: string // {name} {count}
   giftItemFlower: string
+  giftItemCandy: string
+  giftItemTeddy: string
+  giftItemDiamond: string
+  giftItemCrown: string
   giftItemChoco: string
   giftItemCar: string
   giftFromItem: string // {name} {item} {count}
@@ -702,6 +706,10 @@ const STRINGS: Record<string, Strings> = {
     giftsEmpty: "还没收到过礼物。",
     giftFrom: "{name} 送了 {count} ✦",
     giftItemFlower: "小花",
+    giftItemCandy: "棒棒糖",
+    giftItemTeddy: "小熊玩偶",
+    giftItemDiamond: "钻石",
+    giftItemCrown: "王冠",
     giftItemChoco: "巧克力",
     giftItemCar: "小汽车",
     giftFromItem: "{name} 送了你一份 {item}（{count} ✦）",
@@ -1077,6 +1085,10 @@ const STRINGS: Record<string, Strings> = {
     giftsEmpty: "No gifts yet.",
     giftFrom: "{name} sent {count} ✦",
     giftItemFlower: "Flower",
+    giftItemCandy: "Candy",
+    giftItemTeddy: "Teddy bear",
+    giftItemDiamond: "Diamond",
+    giftItemCrown: "Crown",
     giftItemChoco: "Chocolate",
     giftItemCar: "Car",
     giftFromItem: "{name} sent you a {item} ({count} ✦)",
@@ -1453,6 +1465,10 @@ const STRINGS: Record<string, Strings> = {
     giftsEmpty: "まだギフトはありません。",
     giftFrom: "{name} が {count} ✦ 送りました",
     giftItemFlower: "花",
+    giftItemCandy: "キャンディ",
+    giftItemTeddy: "テディベア",
+    giftItemDiamond: "ダイヤモンド",
+    giftItemCrown: "クラウン",
     giftItemChoco: "チョコレート",
     giftItemCar: "車",
     giftFromItem: "{name} が {item}（{count} ✦）を送りました",
@@ -1828,6 +1844,10 @@ const STRINGS: Record<string, Strings> = {
     giftsEmpty: "Todavía no hay regalos.",
     giftFrom: "{name} envió {count} ✦",
     giftItemFlower: "Flor",
+    giftItemCandy: "Caramelo",
+    giftItemTeddy: "Osito",
+    giftItemDiamond: "Diamante",
+    giftItemCrown: "Corona",
     giftItemChoco: "Chocolate",
     giftItemCar: "Coche",
     giftFromItem: "{name} te envió un {item} ({count} ✦)",
@@ -2203,6 +2223,10 @@ const STRINGS: Record<string, Strings> = {
     giftsEmpty: "Pas encore de cadeaux.",
     giftFrom: "{name} a offert {count} ✦",
     giftItemFlower: "Fleur",
+    giftItemCandy: "Bonbon",
+    giftItemTeddy: "Ours en peluche",
+    giftItemDiamond: "Diamant",
+    giftItemCrown: "Couronne",
     giftItemChoco: "Chocolat",
     giftItemCar: "Voiture",
     giftFromItem: "{name} vous a offert un {item} ({count} ✦)",

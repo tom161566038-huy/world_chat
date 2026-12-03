@@ -248,8 +248,8 @@ const POST_BONUS_AMOUNT = 2
 /** 打招呼：附话 ≤60 字，发起固定花 5✦（对方回应免费）。 */
 const GREET_MAX_CHARS = 60
 const GREET_COST = 5
-/** 礼物三档（2026-12-03 道具化：花 N✦ 买，收礼人得实物道具，按原价 N✦ 卖出变现）。 */
-const GIFT_AMOUNTS: readonly number[] = [5, 20, 100]
+/** 礼物七档（2026-12-04 扩容；道具化：花 N✦ 买，收礼人得实物道具，按原价 N✦ 卖出变现）。 */
+const GIFT_AMOUNTS: readonly number[] = [5, 10, 20, 50, 100, 200, 500]
 /** 关注限流：60 秒最多 30 次；打招呼限流：60 秒最多 6 次（5✦ 之外再加一道）。 */
 const FOLLOW_RATE_MAX = 30
 const FOLLOW_RATE_WINDOW_MS = 60_000
