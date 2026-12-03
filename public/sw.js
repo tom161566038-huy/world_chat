@@ -97,7 +97,9 @@
 // v81：档案行浅灰底统一到每一行（性别行此前看着像漏掉）；
 // v82：「恢复默认」头像真清空（空值显式发 avatar:"" 给服务端清除分支，
 //      之前省略字段导致旧预设色残留）+ 遮罩判定改看真图片；
-const CACHE = "worldchat-shell-v82"
+// v83：遮罩补到我的页本体头像（MePage 自己渲染 56px 头像，之前只加了
+//      ProfileHome 头部而我的页嵌它时 hideHeader 根本不渲染）；
+const CACHE = "worldchat-shell-v83"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

@@ -131,14 +131,27 @@ export default function MePage({
 
         <section className="me-card me-profile-card">
           <div className="me-profile-row">
-            <Avatar
-              avatar={profile.avatar}
-              seed={myId}
-              label={name}
-              size={56}
-              onClick={onOpenSettings}
-              title={t(lang, "editProfile")}
-            />
+            <div className="profile-avatar-wrap">
+              <Avatar
+                avatar={profile.avatar}
+                seed={myId}
+                label={name}
+                size={56}
+                onClick={onOpenSettings}
+                title={t(lang, "editProfile")}
+              />
+              {/* 没设头像（无真图片）时：底部 1/3 遮罩「上传头像」——
+                  与他人主页形态同款；点击进设置 */}
+              {!(profile.avatar && profile.avatar.startsWith("data:image/")) && (
+                <button
+                  type="button"
+                  className="avatar-upload-hint"
+                  onClick={onOpenSettings}
+                >
+                  {t(lang, "avatarHintUpload")}
+                </button>
+              )}
+            </div>
             <div className="me-profile-info">
               <div className="me-name">
                 {name}
