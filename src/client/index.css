@@ -1690,7 +1690,9 @@ h1 {
    （2026-12-01 五修：内容 panel 从头像一半高度处开始）；底部预留固定操作条高度 */
 .profile-home-inner--back {
   padding-top: 0;
-  padding-bottom: 120px;
+  /* 2026-12-03 移动端反馈：120px 不够，最底部内容被固定操作条（关注/
+     打招呼/送礼）盖住拖不到——加到 160px + 安全区 */
+  padding-bottom: calc(160px + env(safe-area-inset-bottom));
 }
 
 .profile-back {
@@ -1720,6 +1722,38 @@ h1 {
 
 .profile-back:hover {
   background: #fff;
+}
+
+/* 头像容器（2026-12-03 移动端反馈）：给「上传头像」遮罩做定位基准 */
+.profile-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+/* 没设头像时：头像底部 1/3 浅色遮罩 + 「上传头像」，点击进设置 */
+.avatar-upload-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+  border: none;
+  background: rgba(255, 252, 248, 0.82);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.avatar-upload-hint:hover {
+  background: rgba(255, 252, 248, 0.95);
 }
 
 .profile-home-inner .profile-head {

@@ -199,6 +199,7 @@ interface Strings {
   settingsTitle: string
   avatarLabel: string
   avatarUpload: string
+  avatarHintUpload: string
   avatarReset: string
   avatarHint: string
   avatarTooLarge: string
@@ -566,6 +567,7 @@ const STRINGS: Record<string, Strings> = {
     settingsTitle: "我的主页",
     avatarLabel: "头像",
     avatarUpload: "上传图片",
+    avatarHintUpload: "上传头像",
     avatarReset: "恢复默认",
     avatarHint: "上传的图片会自动压到 192px、约 100KB 以内；不选就用系统为你的身份生成的色块头像。",
     avatarTooLarge: "图片太大或处理失败，换一张试试",
@@ -918,6 +920,7 @@ const STRINGS: Record<string, Strings> = {
     settingsTitle: "My profile",
     avatarLabel: "Avatar",
     avatarUpload: "Upload image",
+    avatarHintUpload: "Set avatar",
     avatarReset: "Use default",
     avatarHint: "Uploaded images are compressed to 192px and about 100KB; otherwise a color-block avatar is generated for your identity.",
     avatarTooLarge: "Image too large or failed to process — try another one",
@@ -1271,6 +1274,7 @@ const STRINGS: Record<string, Strings> = {
     settingsTitle: "マイページ",
     avatarLabel: "アイコン",
     avatarUpload: "画像をアップロード",
+    avatarHintUpload: "アイコン設定",
     avatarReset: "デフォルトに戻す",
     avatarHint: "アップロードした画像は 192px・約 100KB まで圧縮されます。選ばない場合は本人ごとに決まる色アイコンになります。",
     avatarTooLarge: "画像が大きすぎるか処理に失敗しました。別の画像でお試しください",
@@ -1623,6 +1627,7 @@ const STRINGS: Record<string, Strings> = {
     settingsTitle: "Mi perfil",
     avatarLabel: "Avatar",
     avatarUpload: "Subir imagen",
+    avatarHintUpload: "Poner foto",
     avatarReset: "Usar el predeterminado",
     avatarHint: "Las imágenes se comprimen a 192px y unos 100KB; si no eliges ninguna, se genera un avatar de color para tu identidad.",
     avatarTooLarge: "Imagen demasiado grande o error al procesarla; prueba con otra",
@@ -1975,6 +1980,7 @@ const STRINGS: Record<string, Strings> = {
     settingsTitle: "Mon profil",
     avatarLabel: "Avatar",
     avatarUpload: "Téléverser une image",
+    avatarHintUpload: "Ajouter une photo",
     avatarReset: "Par défaut",
     avatarHint: "Les images sont comprimées à 192px et environ 100 Ko ; sinon un avatar en aplat de couleur est généré pour votre identité.",
     avatarTooLarge: "Image trop grande ou échec du traitement — essayez une autre",

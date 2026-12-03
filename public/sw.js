@@ -91,7 +91,10 @@
 //      「所在地」行（性别/年龄之后）；
 // v79：侧栏品牌改原 h1 蓝→紫→粉渐变字 + 语言切换器钉侧栏底部（首页顶部
 //      桌面撤掉）；
-const CACHE = "worldchat-shell-v79"
+// v80：移动端三修——未设头像自己主页头像底部 1/3 浅色遮罩「上传头像」
+//      （点击进设置）+ 主页内容底部让位加到 160px（之前被操作条盖住拖
+//      不到底）；
+const CACHE = "worldchat-shell-v80"
 // Workers 静态资源会把 /offline.html 307 到 /offline（pretty URL），
 // 这里直接用 /offline，避免预缓存到重定向响应
 const SHELL = ["/", "/offline"]

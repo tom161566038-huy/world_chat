@@ -444,12 +444,25 @@ export default function ProfileHome({
             overlay 形态加 --dock：上滑接近顶部时吸顶铺白（2026-12-01） */}
         {!hideHeader && (
           <div className={"profile-head profile-head--split" + (embedded ? "" : " profile-head--dock")}>
-            <Avatar
-              avatar={merged.avatar}
-              seed={merged.userId}
-              label={merged.displayName}
-              size={88}
-            />
+            <div className="profile-avatar-wrap">
+              <Avatar
+                avatar={merged.avatar}
+                seed={merged.userId}
+                label={merged.displayName}
+                size={88}
+              />
+              {/* 没设头像时（2026-12-03 移动端反馈）：自己主页头像下 1/3 浅色
+                  遮罩写「上传头像」，点击进设置——很多人不知道头像是能设的 */}
+              {isSelf && !merged.avatar && (
+                <button
+                  type="button"
+                  className="avatar-upload-hint"
+                  onClick={onEditProfile}
+                >
+                  {t(language, "avatarHintUpload")}
+                </button>
+              )}
+            </div>
             <div className="profile-head-info">
               <span className="profile-name profile-name-lg">
                 {merged.displayName}

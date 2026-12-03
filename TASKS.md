@@ -933,3 +933,9 @@ SQLite 不引 D1；protocol.ts 不动（join 热路径零变化）；零 AI 调�
       撤放大路线，尺寸完全对齐参考站原规格——侧栏 232px（padding 22px 14px）/
       品牌 20px / 导航项 14.5px 字 + 18px 图标 + 10px 12px 内距，内容区
       max-width 760px + 28px 留白不缩放；偏移同步 232px；sw.js v77
+- [x] 七版（用户反馈：①被删的首页 h1 美术更好，给侧栏品牌用上；②语言
+      切换器只在首页，PC 应放侧栏）：.tabbar-brand 应用原 .page-top h1
+      的蓝→紫→粉 background-clip 渐变字；TabBar 加可选 onLanguageChange
+      渲染 .tabbar-lang（LanguageSwitcher 钉侧栏底部 margin-top:auto +
+      分割线，kayoujia side-foot 位），App 传入写回 profile；桌面隐藏
+      首页 page-top-actions（仅首页在用，内容即语言切换器）；sw.js v79
