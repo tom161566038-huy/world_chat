@@ -276,6 +276,9 @@ export default function ProfileHome({
     }
   }
 
+  /** 已选档位待确认（2026-12-04 二次确认）：点档位先记下，确定才真送。 */
+  const [pendingGift, setPendingGift] = useState<number | null>(null)
+
   async function doGreet(): Promise<void> {
     const body = greetText.trim()
     if (busy || !viewer || !body) return
@@ -879,7 +882,7 @@ export default function ProfileHome({
                   type="button"
                   className="gift-sheet-btn"
                   disabled={busy || (balance !== null && balance < item.amount)}
-                  onClick={() => void doGift(item.amount)}
+                  onClick={() => setPendingGift(item.amount)}
                 >
                   <span className="gift-sheet-item" aria-hidden="true">
                     {item.sym}
@@ -891,6 +894,37 @@ export default function ProfileHome({
                 </button>
               ))}
             </div>
+            {/* 二次确认（2026-12-04）：选档位后先问一句，确定才扣款送出 */}
+            {pendingGift !== null && (
+              <div className="gift-confirm">
+                <p className="gift-confirm-ask">
+                  {goldStars(
+                    t(language, "giftConfirmAsk", {
+                      name: merged.displayName,
+                      item: giftItemOf(language, pendingGift)?.name ?? "",
+                      count: String(pendingGift),
+                    }),
+                  )}
+                </p>
+                <div className="gift-confirm-row">
+                  <button type="button" className="gift-confirm-no" onClick={() => setPendingGift(null)}>
+                    {t(language, "giftConfirmNo")}
+                  </button>
+                  <button
+                    type="button"
+                    className="gift-confirm-yes"
+                    disabled={busy}
+                    onClick={() => {
+                      const amount = pendingGift
+                      setPendingGift(null)
+                      void doGift(amount)
+                    }}
+                  >
+                    {t(language, "giftConfirmYes")}
+                  </button>
+                </div>
+              </div>
+            )}
             {note && <p className="profile-action-note">{goldStars(note)}</p>}
           </div>
         )}

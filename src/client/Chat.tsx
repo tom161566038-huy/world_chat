@@ -356,7 +356,9 @@ export default function Chat({
    * - giftBanner：room_gift 全房横幅（大字，几秒后消失）
    * - fireworks：递增 key，触发烟花动画层（仅 🚗100✦ 档）
    */
-  const [giftPanel, setGiftPanel] = useState<{ target: string | null } | null>(null)
+  const [giftPanel, setGiftPanel] = useState<{ target: string | null; pending: number | null } | null>(
+    null,
+  )
   const [giftNote, setGiftNote] = useState("")
   const [giftBanner, setGiftBanner] = useState<{
     fromName: string
@@ -1244,7 +1246,7 @@ export default function Chat({
           title={t(language, "roomGiftTitle")}
           onClick={() => {
             // 刚 @ 过谁就默认送谁（可换，2026-12-02）
-            setGiftPanel({ target: giftTargetOf(lastMentionRef.current) })
+            setGiftPanel({ target: giftTargetOf(lastMentionRef.current), pending: null })
             setGiftNote("")
           }}
         >
@@ -1286,7 +1288,7 @@ export default function Chat({
                     key={m.userId}
                     type="button"
                     className={`gift-target${giftPanel.target === m.userId ? " gift-target--on" : ""}`}
-                    onClick={() => setGiftPanel({ target: m.userId })}
+                    onClick={() => setGiftPanel({ target: m.userId, pending: null })}
                   >
                     <Avatar avatar={m.avatar} seed={m.userId} label={m.displayName} size={36} />
                     <span className="gift-target-name">{m.displayName}</span>
@@ -1303,10 +1305,7 @@ export default function Chat({
                   type="button"
                   className="gift-sheet-btn"
                   disabled={giftPanel.target === null}
-                  onClick={() => {
-                    if (giftPanel.target === null) return
-                    sendRoomGift(giftPanel.target, item.amount)
-                  }}
+                  onClick={() => setGiftPanel({ target: giftPanel.target, pending: item.amount })}
                 >
                   <span className="gift-sheet-item" aria-hidden="true">
                     {item.sym}
@@ -1318,6 +1317,41 @@ export default function Chat({
                 </button>
               ))}
             </div>
+            {/* 二次确认（2026-12-04）：选档位后先问一句，确定才上报扣款 */}
+            {giftPanel.pending !== null && giftPanel.target !== null && (
+              <div className="gift-confirm">
+                <p className="gift-confirm-ask">
+                  {goldStars(
+                    t(language, "giftConfirmAsk", {
+                      name: members[giftPanel.target]?.displayName ?? "",
+                      item: giftItemOf(language, giftPanel.pending)?.name ?? "",
+                      count: String(giftPanel.pending),
+                    }),
+                  )}
+                </p>
+                <div className="gift-confirm-row">
+                  <button
+                    type="button"
+                    className="gift-confirm-no"
+                    onClick={() => setGiftPanel({ target: giftPanel.target, pending: null })}
+                  >
+                    {t(language, "giftConfirmNo")}
+                  </button>
+                  <button
+                    type="button"
+                    className="gift-confirm-yes"
+                    onClick={() => {
+                      const { target, pending } = giftPanel
+                      if (target === null || pending === null) return
+                      setGiftPanel({ target, pending: null })
+                      sendRoomGift(target, pending)
+                    }}
+                  >
+                    {t(language, "giftConfirmYes")}
+                  </button>
+                </div>
+              </div>
+            )}
             {giftNote && <p className="profile-action-note">{goldStars(giftNote)}</p>}
           </div>
         </div>

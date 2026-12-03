@@ -340,6 +340,10 @@ interface Strings {
   aiBadge: string
   giftTitle: string
   giftBalance: string // {count}
+  /** 送礼二次确认（2026-12-04）。 */
+  giftConfirmAsk: string // {name} {item} {count}
+  giftConfirmYes: string
+  giftConfirmNo: string
   giftSent: string
   giftsHeading: string
   giftsEmpty: string
@@ -690,7 +694,10 @@ const STRINGS: Record<string, Strings> = {
     aiBadge: "AI 管理员",
     giftTitle: "送礼物",
     giftBalance: "我的余额：{count} ✦",
-    giftSent: "已送出，对方全额到账",
+    giftConfirmAsk: "确定送出{item}（{count}✦）给 {name} 吗？",
+    giftConfirmYes: "确定送出",
+    giftConfirmNo: "再想想",
+    giftSent: "已送出，礼物放进了对方的道具栏",
     giftsHeading: "收到的礼物",
     giftsEmpty: "还没收到过礼物。",
     giftFrom: "{name} 送了 {count} ✦",
@@ -1062,7 +1069,10 @@ const STRINGS: Record<string, Strings> = {
     aiBadge: "AI Admin",
     giftTitle: "Send a gift",
     giftBalance: "My balance: {count} ✦",
-    giftSent: "Sent — they receive the full amount",
+    giftConfirmAsk: "Send {item} ({count}✦) to {name}?",
+    giftConfirmYes: "Send it",
+    giftConfirmNo: "Not now",
+    giftSent: "Sent — the gift is now in their items",
     giftsHeading: "Gifts received",
     giftsEmpty: "No gifts yet.",
     giftFrom: "{name} sent {count} ✦",
@@ -1435,7 +1445,10 @@ const STRINGS: Record<string, Strings> = {
     aiBadge: "AI 管理者",
     giftTitle: "ギフトを贈る",
     giftBalance: "残高：{count} ✦",
-    giftSent: "送信しました。相手に全額届きます",
+    giftConfirmAsk: "{item}（{count}✦）を {name} に贈りますか？",
+    giftConfirmYes: "贈る",
+    giftConfirmNo: "やめる",
+    giftSent: "送信しました。ギフトは相手のアイテムに入ります",
     giftsHeading: "受け取ったギフト",
     giftsEmpty: "まだギフトはありません。",
     giftFrom: "{name} が {count} ✦ 送りました",
@@ -1807,7 +1820,10 @@ const STRINGS: Record<string, Strings> = {
     aiBadge: "Admin IA",
     giftTitle: "Enviar regalo",
     giftBalance: "Mi saldo: {count} ✦",
-    giftSent: "Enviado: la otra persona recibe el importe completo",
+    giftConfirmAsk: "¿Enviar {item} ({count}✦) a {name}?",
+    giftConfirmYes: "Enviar",
+    giftConfirmNo: "Mejor no",
+    giftSent: "Enviado: el regalo ya está en sus artículos",
     giftsHeading: "Regalos recibidos",
     giftsEmpty: "Todavía no hay regalos.",
     giftFrom: "{name} envió {count} ✦",
@@ -2179,7 +2195,10 @@ const STRINGS: Record<string, Strings> = {
     aiBadge: "Admin IA",
     giftTitle: "Offrir un cadeau",
     giftBalance: "Mon solde : {count} ✦",
-    giftSent: "Envoyé — l'autre personne reçoit le montant intégral",
+    giftConfirmAsk: "Envoyer {item} ({count}✦) à {name} ?",
+    giftConfirmYes: "Envoyer",
+    giftConfirmNo: "Annuler",
+    giftSent: "Envoyé — le cadeau est dans son inventaire",
     giftsHeading: "Cadeaux reçus",
     giftsEmpty: "Pas encore de cadeaux.",
     giftFrom: "{name} a offert {count} ✦",
